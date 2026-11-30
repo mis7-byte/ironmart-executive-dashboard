@@ -26,6 +26,14 @@
       color: #ffffff;
       z-index: 10;
     }
+    th.sortable-th {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease;
+    }
+    th.sortable-th:hover {
+      background-color: #27272a !important;
+    }
     .receipt-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -93,7 +101,7 @@
           Reset All Filters
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">From Date</label>
           <input type="date" id="filterFromDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
@@ -123,6 +131,10 @@
           <select id="filterStatus" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
             <option value="">All Statuses</option>
           </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Due Days (&gt; Days)</label>
+          <input type="number" id="filterDueDaysMin" onkeyup="applyFilters()" onchange="applyFilters()" min="0" step="1" placeholder="e.g. 10" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
       </div>
     </section>
@@ -272,7 +284,7 @@
           <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
             <i class="fas fa-user-check text-[#f38218]"></i> Customer Payment Discipline Analysis
           </h2>
-          <p class="text-xs text-slate-500">Comparing Invoice Due Dates against Receipt Received Dates & Current Overdue Status</p>
+          <p class="text-xs text-slate-500">Comparing Invoice Due Dates against Receipt Received Dates & Current Overdue Status • Click headers to sort</p>
         </div>
         <div class="flex gap-4 mt-2 sm:mt-0 text-xs font-semibold">
           <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">On-Time Customers: <strong id="countOnTimeCust">0</strong></span>
@@ -291,10 +303,10 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="main-thead">
                 <tr>
-                  <th class="py-2 px-3 !bg-emerald-800">Customer Name</th>
-                  <th class="py-2 px-3 !bg-emerald-800 text-right">Invoices Paid</th>
-                  <th class="py-2 px-3 !bg-emerald-800 text-right">Total Paid Amount</th>
-                  <th class="py-2 px-3 !bg-emerald-800 text-right">Avg Days Early</th>
+                  <th onclick="sortTable('ontime', 'name')" class="sortable-th py-2 px-3 !bg-emerald-800 hover:!bg-emerald-900">Customer Name <span id="sort-ontime-name" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('ontime', 'onTimeInvoices')" class="sortable-th py-2 px-3 !bg-emerald-800 hover:!bg-emerald-900 text-right">Invoices Paid <span id="sort-ontime-onTimeInvoices" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('ontime', 'totalPaid')" class="sortable-th py-2 px-3 !bg-emerald-800 hover:!bg-emerald-900 text-right">Total Paid Amount <span id="sort-ontime-totalPaid" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('ontime', 'avgEarly')" class="sortable-th py-2 px-3 !bg-emerald-800 hover:!bg-emerald-900 text-right">Avg Days Early <span id="sort-ontime-avgEarly" class="ml-1 text-[10px] opacity-80">⇅</span></th>
                 </tr>
               </thead>
               <tbody id="tbodyOnTimeCustomers" class="divide-y divide-slate-100"></tbody>
@@ -312,10 +324,10 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="main-thead">
                 <tr>
-                  <th class="py-2 px-3 !bg-rose-900">Customer Name</th>
-                  <th class="py-2 px-3 !bg-rose-900 text-right">Delayed Invoices</th>
-                  <th class="py-2 px-3 !bg-rose-900 text-right">Remaining Due</th>
-                  <th class="py-2 px-3 !bg-rose-900 text-right">Max Days Delayed</th>
+                  <th onclick="sortTable('late', 'name')" class="sortable-th py-2 px-3 !bg-rose-900 hover:!bg-rose-950">Customer Name <span id="sort-late-name" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('late', 'lateInvoices')" class="sortable-th py-2 px-3 !bg-rose-900 hover:!bg-rose-950 text-right">Delayed Invoices <span id="sort-late-lateInvoices" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('late', 'remainingDue')" class="sortable-th py-2 px-3 !bg-rose-900 hover:!bg-rose-950 text-right">Remaining Due <span id="sort-late-remainingDue" class="ml-1 text-[10px] opacity-80">⇅</span></th>
+                  <th onclick="sortTable('late', 'maxDelayDays')" class="sortable-th py-2 px-3 !bg-rose-900 hover:!bg-rose-950 text-right">Max Days Delayed <span id="sort-late-maxDelayDays" class="ml-1 text-[10px] opacity-80">⇅</span></th>
                 </tr>
               </thead>
               <tbody id="tbodyLateCustomers" class="divide-y divide-slate-100"></tbody>
@@ -332,7 +344,7 @@
         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-slate-800">
-              Invoices Ledger <span class="text-xs font-normal text-slate-500 ml-1">• Click any row for inline Receipt Breakdown</span>
+              Invoices Ledger <span class="text-xs font-normal text-slate-500 ml-1">• Click any row for inline Receipt Breakdown • Click headers to sort</span>
             </h3>
             <p class="text-xs text-slate-500">Showing <span id="invoiceTableCount" class="font-bold text-slate-700">0</span> filtered invoice records</p>
           </div>
@@ -351,17 +363,17 @@
             <thead class="main-thead">
               <tr>
                 <th class="py-2.5 px-3 w-9 text-center"></th>
-                <th class="py-2.5 px-3">Customer Name</th>
-                <th class="py-2.5 px-3">Invoice No</th>
-                <th class="py-2.5 px-3">Sales Executive</th>
-                <th class="py-2.5 px-3">Dispatch Date</th>
-                <th class="py-2.5 px-3">Due Date</th>
-                <th class="py-2.5 px-3 text-right">Due Days</th>
-                <th class="py-2.5 px-3">Invoices</th>
-                <th class="py-2.5 px-3">Status</th>
-                <th class="py-2.5 px-3 text-right">Invoice Amount</th>
-                <th class="py-2.5 px-3 text-right">Total Received</th>
-                <th class="py-2.5 px-3 text-right">Remaining Amount</th>
+                <th onclick="sortTable('invoices', 'customerName')" class="sortable-th py-2.5 px-3">Customer Name <span id="sort-invoices-customerName" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'invoiceNo')" class="sortable-th py-2.5 px-3">Invoice No <span id="sort-invoices-invoiceNo" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'salesExec')" class="sortable-th py-2.5 px-3">Sales Executive <span id="sort-invoices-salesExec" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'dispatchDate')" class="sortable-th py-2.5 px-3">Dispatch Date <span id="sort-invoices-dispatchDate" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'dueDate')" class="sortable-th py-2.5 px-3">Due Date <span id="sort-invoices-dueDate" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'dueDays')" class="sortable-th py-2.5 px-3 text-right">Due Days <span id="sort-invoices-dueDays" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'invoiceKey')" class="sortable-th py-2.5 px-3">Invoices <span id="sort-invoices-invoiceKey" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'status')" class="sortable-th py-2.5 px-3">Status <span id="sort-invoices-status" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'invoiceAmount')" class="sortable-th py-2.5 px-3 text-right">Invoice Amount <span id="sort-invoices-invoiceAmount" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'totalReceived')" class="sortable-th py-2.5 px-3 text-right">Total Received <span id="sort-invoices-totalReceived" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('invoices', 'remainingAmount')" class="sortable-th py-2.5 px-3 text-right">Remaining Amount <span id="sort-invoices-remainingAmount" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
               </tr>
             </thead>
             <tbody id="tbodyInvoices" class="divide-y divide-slate-200"></tbody>
@@ -371,23 +383,31 @@
 
       <!-- Table 2: FollowUpRecord -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-base font-bold text-slate-800">Customer Follow-Up Records</h3>
+            <h3 class="text-base font-bold text-slate-800">
+              Customer Follow-Up Records <span class="text-xs font-normal text-slate-500 ml-1">• Click headers to sort</span>
+            </h3>
             <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Total Overdue Remaining)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="filterFollowUpStatus" class="text-xs font-semibold text-slate-600">Follow-Up Status:</label>
+            <select id="filterFollowUpStatus" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
+              <option value="">All Follow-Up Statuses</option>
+            </select>
           </div>
         </div>
         <div class="table-container">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="main-thead">
               <tr>
-                <th class="py-2.5 px-3 whitespace-nowrap">Customer Name</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Follow-Up Date</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Follow-Up Status</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">Committed Amount</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Next Follow-Up Date</th>
-                <th class="py-2.5 px-3">Remarks</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">Total Overdue Remaining</th>
+                <th onclick="sortTable('followup', 'customerName')" class="sortable-th py-2.5 px-3 whitespace-nowrap">Customer Name <span id="sort-followup-customerName" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'followUpDate')" class="sortable-th py-2.5 px-3 whitespace-nowrap">Follow-Up Date <span id="sort-followup-followUpDate" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'followUpStatus')" class="sortable-th py-2.5 px-3 whitespace-nowrap">Follow-Up Status <span id="sort-followup-followUpStatus" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'committedAmount')" class="sortable-th py-2.5 px-3 text-right whitespace-nowrap">Committed Amount <span id="sort-followup-committedAmount" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'nextFollowUpDate')" class="sortable-th py-2.5 px-3 whitespace-nowrap">Next Follow-Up Date <span id="sort-followup-nextFollowUpDate" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'remarks')" class="sortable-th py-2.5 px-3">Remarks <span id="sort-followup-remarks" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'overdueSum')" class="sortable-th py-2.5 px-3 text-right whitespace-nowrap">Total Overdue Remaining <span id="sort-followup-overdueSum" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
               </tr>
             </thead>
             <tbody id="tbodyFollowUp" class="divide-y divide-slate-200"></tbody>
@@ -411,6 +431,20 @@
     let rawInvoices = [];
     let rawReceipts = [];
     let rawFollowUps = [];
+
+    // Current Filtered & Enriched Datasets for Sorting
+    let currentInvoicesView = [];
+    let currentFollowUpsView = [];
+    let currentOnTimeView = [];
+    let currentLateView = [];
+
+    // Sort State per Table
+    const sortState = {
+      invoices: { key: null, dir: 'asc' },
+      followup: { key: null, dir: 'asc' },
+      ontime: { key: 'totalPaid', dir: 'desc' },
+      late: { key: 'remainingDue', dir: 'desc' }
+    };
 
     // Chart Instances
     let chartActive = null;
@@ -617,10 +651,12 @@
       const custSel = document.getElementById('filterCustomer');
       const execSel = document.getElementById('filterSalesExec');
       const statSel = document.getElementById('filterStatus');
+      const fuStatSel = document.getElementById('filterFollowUpStatus');
 
       const prevCust = custSel.value;
       const prevExec = execSel.value;
       const prevStat = statSel.value;
+      const prevFuStat = fuStatSel.value;
 
       const customers = new Set([
         ...rawInvoices.map(i => i.customerName),
@@ -630,6 +666,7 @@
 
       const executives = new Set(rawInvoices.map(i => i.salesExec).filter(Boolean));
       const statuses = new Set(rawInvoices.map(i => i.status).filter(Boolean));
+      const fuStatuses = new Set(rawFollowUps.map(f => f.followUpStatus).filter(Boolean));
 
       custSel.innerHTML = '<option value="">All Customers</option>' +
         Array.from(customers).sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
@@ -640,9 +677,13 @@
       statSel.innerHTML = '<option value="">All Statuses</option>' +
         Array.from(statuses).sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
 
+      fuStatSel.innerHTML = '<option value="">All Follow-Up Statuses</option>' +
+        Array.from(fuStatuses).sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
       custSel.value = prevCust;
       execSel.value = prevExec;
       statSel.value = prevStat;
+      fuStatSel.value = prevFuStat;
     }
 
     function resetFilters() {
@@ -652,7 +693,9 @@
       document.getElementById('filterSalesExec').value = '';
       document.getElementById('filterInvoiceNo').value = '';
       document.getElementById('filterStatus').value = '';
+      document.getElementById('filterDueDaysMin').value = '';
       document.getElementById('tableQuickSearch').value = '';
+      document.getElementById('filterFollowUpStatus').value = '';
       applyFilters();
     }
 
@@ -673,7 +716,12 @@
       const fExec = document.getElementById('filterSalesExec').value.toLowerCase();
       const fInvNo = document.getElementById('filterInvoiceNo').value.trim().toLowerCase();
       const fStatus = document.getElementById('filterStatus').value.toLowerCase();
+      const dueDaysRaw = document.getElementById('filterDueDaysMin').value.trim();
+      const hasDueDaysFilter = dueDaysRaw !== '' && !isNaN(Number(dueDaysRaw));
+      const minDueDays = hasDueDaysFilter ? Number(dueDaysRaw) : null;
+
       const qSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
+      const fFuStatus = document.getElementById('filterFollowUpStatus').value.toLowerCase();
 
       const fromDate = fromStr ? new Date(fromStr + 'T00:00:00') : null;
       const toDate = toStr ? new Date(toStr + 'T23:59:59') : null;
@@ -686,7 +734,7 @@
         if (inv.invoiceNo) invoiceByNo[inv.invoiceNo.toLowerCase()] = inv;
       });
 
-      // 1. Filter Invoices
+      // 1. Filter Invoices (DueDays > minDueDays when specified)
       const filteredInvoices = rawInvoices.filter(inv => {
         const refDate = inv.dispatchDate.dateObj || inv.timestamp.dateObj;
         if (!isDateInRange(refDate, fromDate, toDate)) return false;
@@ -694,12 +742,19 @@
         if (fExec && inv.salesExec.toLowerCase() !== fExec) return false;
         if (fInvNo && !inv.invoiceNo.toLowerCase().includes(fInvNo) && !inv.invoiceKey.toLowerCase().includes(fInvNo)) return false;
         if (fStatus && inv.status.toLowerCase() !== fStatus) return false;
+        if (hasDueDaysFilter && !(inv.dueDays > minDueDays)) return false;
         if (qSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
           if (!hay.includes(qSearch)) return false;
         }
         return true;
       });
+
+      // Allowed invoice keys/nos & customers after invoice filtering (so KPIs/charts/receipts respond to DueDays & invoice filters)
+      const matchedInvoiceKeys = new Set(filteredInvoices.map(i => i.invoiceKey.toLowerCase()).filter(Boolean));
+      const matchedInvoiceNos = new Set(filteredInvoices.map(i => i.invoiceNo.toLowerCase()).filter(Boolean));
+      const allowedCustomersFromInv = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()));
+      const hasInvoiceSpecificFilter = Boolean(fExec || fStatus || fInvNo || qSearch || hasDueDaysFilter);
 
       // 2. Filter Receipts (for KPIs)
       const filteredReceipts = rawReceipts.filter(rec => {
@@ -710,31 +765,139 @@
         const cust = (rec.customerName || (linkedInv ? linkedInv.customerName : '')).toLowerCase();
         if (fCust && cust !== fCust) return false;
 
-        if (fExec) {
-          if (!linkedInv || linkedInv.salesExec.toLowerCase() !== fExec) return false;
+        if (hasInvoiceSpecificFilter) {
+          const matchesKey = rec.invoiceID && matchedInvoiceKeys.has(rec.invoiceID.toLowerCase());
+          const matchesNo = rec.invoiceNo && matchedInvoiceNos.has(rec.invoiceNo.toLowerCase());
+          if (!matchesKey && !matchesNo) return false;
         }
-        if (fStatus) {
-          if (!linkedInv || linkedInv.status.toLowerCase() !== fStatus) return false;
-        }
-        if (fInvNo && !rec.invoiceNo.toLowerCase().includes(fInvNo) && !rec.invoiceID.toLowerCase().includes(fInvNo)) return false;
         return true;
       });
 
-      const allowedCustomersFromInv = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()));
-      const hasInvoiceSpecificFilter = Boolean(fExec || fStatus || fInvNo || qSearch);
+      // Compute Overdue Remaining per Customer (from full rawInvoices for accurate customer-level overdue)
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const customerOverdueMap = {};
+      const customerTotalRemainingMap = {};
 
-      // 3. Filter FollowUpRecords
-      const filteredFollowUps = rawFollowUps.filter(fu => {
-        if (!isDateInRange(fu.followUpDate.dateObj, fromDate, toDate)) return false;
-        if (fCust && fu.customerName.toLowerCase() !== fCust) return false;
-        if (hasInvoiceSpecificFilter && !allowedCustomersFromInv.has(fu.customerName.toLowerCase())) return false;
-        return true;
+      rawInvoices.forEach(inv => {
+        const key = inv.customerName.trim().toLowerCase();
+        if (!key) return;
+        customerTotalRemainingMap[key] = (customerTotalRemainingMap[key] || 0) + inv.remainingAmount;
+
+        const isOverdue = (inv.dueDate.dateObj && inv.dueDate.dateObj < today) || inv.dueDays > 0;
+        if (isOverdue && inv.remainingAmount > 0) {
+          customerOverdueMap[key] = (customerOverdueMap[key] || 0) + inv.remainingAmount;
+        }
       });
+
+      // 3. Filter FollowUpRecords (includes FollowUpStatus filter)
+      const filteredFollowUps = rawFollowUps
+        .filter(fu => {
+          if (!isDateInRange(fu.followUpDate.dateObj, fromDate, toDate)) return false;
+          if (fCust && fu.customerName.toLowerCase() !== fCust) return false;
+          if (fFuStatus && fu.followUpStatus.toLowerCase() !== fFuStatus) return false;
+          if (hasInvoiceSpecificFilter && !allowedCustomersFromInv.has(fu.customerName.toLowerCase())) return false;
+          return true;
+        })
+        .map(fu => {
+          const custKey = fu.customerName.trim().toLowerCase();
+          const overdueSum = customerOverdueMap[custKey] !== undefined
+            ? customerOverdueMap[custKey]
+            : (customerTotalRemainingMap[custKey] || 0);
+          return { ...fu, overdueSum };
+        });
+
+      currentInvoicesView = [...filteredInvoices];
+      currentFollowUpsView = [...filteredFollowUps];
 
       updateKPIs(filteredInvoices, filteredReceipts, filteredFollowUps);
       updateCharts(filteredInvoices, filteredFollowUps);
-      renderTables(filteredInvoices, rawReceipts, filteredFollowUps);
-      renderCustomerDiscipline(filteredInvoices, rawReceipts);
+      buildCustomerDisciplineLists(filteredInvoices, rawReceipts);
+
+      applySortToView('invoices');
+      applySortToView('followup');
+      applySortToView('ontime');
+      applySortToView('late');
+
+      renderInvoicesTable();
+      renderFollowUpTable();
+      renderDisciplineTables();
+    }
+
+    // Generic Sort Handler when clicking any Table Header
+    function sortTable(tableKey, field) {
+      const state = sortState[tableKey];
+      if (state.key === field) {
+        state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.key = field;
+        state.dir = 'asc';
+      }
+
+      applySortToView(tableKey);
+      updateSortIcons(tableKey);
+
+      if (tableKey === 'invoices') renderInvoicesTable();
+      else if (tableKey === 'followup') renderFollowUpTable();
+      else if (tableKey === 'ontime' || tableKey === 'late') renderDisciplineTables();
+    }
+
+    function applySortToView(tableKey) {
+      const state = sortState[tableKey];
+      if (!state.key) return;
+
+      let arr = null;
+      if (tableKey === 'invoices') arr = currentInvoicesView;
+      else if (tableKey === 'followup') arr = currentFollowUpsView;
+      else if (tableKey === 'ontime') arr = currentOnTimeView;
+      else if (tableKey === 'late') arr = currentLateView;
+
+      if (!arr) return;
+
+      arr.sort((a, b) => compareValues(a[state.key], b[state.key], state.dir));
+    }
+
+    function compareValues(valA, valB, dir) {
+      // Handle parsed date objects { dateObj, formatted }
+      if (valA && typeof valA === 'object' && 'dateObj' in valA) {
+        const tA = valA.dateObj instanceof Date && !isNaN(valA.dateObj) ? valA.dateObj.getTime() : null;
+        const tB = valB && valB.dateObj instanceof Date && !isNaN(valB.dateObj) ? valB.dateObj.getTime() : null;
+        if (tA === null && tB === null) return 0;
+        if (tA === null) return 1;
+        if (tB === null) return -1;
+        return dir === 'asc' ? tA - tB : tB - tA;
+      }
+
+      const numA = typeof valA === 'number' ? valA : (valA !== '' && !isNaN(Number(valA)) ? Number(valA) : NaN);
+      const numB = typeof valB === 'number' ? valB : (valB !== '' && !isNaN(Number(valB)) ? Number(valB) : NaN);
+
+      if (!isNaN(numA) && !isNaN(numB)) {
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+
+      const strA = String(valA || '').toLowerCase();
+      const strB = String(valB || '').toLowerCase();
+      if (strA < strB) return dir === 'asc' ? -1 : 1;
+      if (strA > strB) return dir === 'asc' ? 1 : -1;
+      return 0;
+    }
+
+    function updateSortIcons(tableKey) {
+      const prefix = `sort-${tableKey}-`;
+      document.querySelectorAll(`[id^="${prefix}"]`).forEach(el => {
+        el.textContent = '⇅';
+        el.classList.remove('text-[#f38218]', 'font-bold');
+      });
+
+      const activeKey = sortState[tableKey].key;
+      const activeDir = sortState[tableKey].dir;
+      if (activeKey) {
+        const iconEl = document.getElementById(`${prefix}${activeKey}`);
+        if (iconEl) {
+          iconEl.textContent = activeDir === 'asc' ? '▲' : '▼';
+          iconEl.classList.add('text-[#f38218]', 'font-bold');
+        }
+      }
     }
 
     // Update all 9 KPIs
@@ -899,13 +1062,12 @@
       });
     }
 
-    // Render Invoices (with Inline Card-Grid Receipts) & FollowUpRecord Tables
-    function renderTables(invoices, allReceipts, followups) {
-      // Group Receipts by InvoiceID (Invoices key) and InvoiceNo
+    // Render Invoices Table with Inline Receipt Cards Grid
+    function renderInvoicesTable() {
       const receiptsByKey = {};
       const receiptsByNo = {};
 
-      allReceipts.forEach(rec => {
+      rawReceipts.forEach(rec => {
         if (rec.invoiceID) {
           const k = rec.invoiceID.trim().toLowerCase();
           if (!receiptsByKey[k]) receiptsByKey[k] = [];
@@ -918,172 +1080,146 @@
         }
       });
 
-      // 1. Invoices Table with Inline Receipt Cards Grid
-      document.getElementById('invoiceTableCount').textContent = invoices.length;
+      document.getElementById('invoiceTableCount').textContent = currentInvoicesView.length;
       const tbodyInv = document.getElementById('tbodyInvoices');
 
-      if (invoices.length === 0) {
+      if (currentInvoicesView.length === 0) {
         tbodyInv.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-400">No matching invoice records found.</td></tr>`;
-      } else {
-        tbodyInv.innerHTML = invoices.map((inv, idx) => {
-          const matchedMap = new Map();
-          const byK = inv.invoiceKey ? (receiptsByKey[inv.invoiceKey.trim().toLowerCase()] || []) : [];
-          const byN = inv.invoiceNo ? (receiptsByNo[inv.invoiceNo.trim().toLowerCase()] || []) : [];
-          [...byK, ...byN].forEach((r, rIdx) => {
-            const uid = r.receiptID || `${r.invoiceID}-${r.invoiceNo}-${r.amountReceived}-${rIdx}`;
-            if (!matchedMap.has(uid)) matchedMap.set(uid, r);
-          });
-          const linkedReceipts = Array.from(matchedMap.values());
-          const recCount = linkedReceipts.length;
-
-          // Build Card-Grid Inline Receipt Breakdown HTML
-          let inlineReceiptHtml = '';
-          if (recCount === 0) {
-            inlineReceiptHtml = `
-              <div class="text-xs text-slate-500 py-3 px-4 bg-white rounded-lg border border-dashed border-slate-300 flex items-center justify-between">
-                <span>No receipt entries recorded against <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong> yet.</span>
-                <span class="text-[11px] text-slate-400">Invoice ID: ${escapeHtml(inv.invoiceKey || '-')}</span>
-              </div>
-            `;
-          } else {
-            const totalRecAmt = linkedReceipts.reduce((s, r) => s + r.amountReceived, 0);
-            const totalTdsAmt = linkedReceipts.reduce((s, r) => s + r.tdsDeducted, 0);
-
-            const cardsHtml = linkedReceipts.map(r => {
-              const extraParts = [];
-              if (r.tdsDeducted > 0) extraParts.push(`TDS: ${formatINR(r.tdsDeducted)}`);
-              if (r.creditNoteAmount > 0) extraParts.push(`CN: ${formatINR(r.creditNoteAmount)}`);
-              if (r.debitNoteAmount > 0) extraParts.push(`DN: ${formatINR(r.debitNoteAmount)}`);
-              const metaSubline = extraParts.length ? extraParts.join(' • ') : 'No TDS / CN / DN';
-
-              return `
-                <div class="receipt-card flex flex-col justify-between gap-2 whitespace-normal">
-                  <!-- Top Row: Receipt ID | Received Date | Payment Type Badge -->
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100">
-                      ${escapeHtml(r.receiptID || 'RECEIPT')}
-                    </span>
-                    <span class="text-[11px] font-medium text-slate-500">
-                      ${escapeHtml(r.receivedDate.formatted)}
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      ${escapeHtml(r.paymentType || 'Receipt')}
-                    </span>
-                  </div>
-
-                  <!-- Middle Row: Amount Received & Adjustments -->
-                  <div class="flex items-baseline justify-between gap-2 pt-0.5">
-                    <div class="text-sm font-bold text-slate-900">
-                      ${formatINR(r.amountReceived)}
-                    </div>
-                    <div class="text-[11px] font-medium text-slate-500 text-right">
-                      ${escapeHtml(metaSubline)}
-                    </div>
-                  </div>
-
-                  <!-- Bottom Row: Remarks -->
-                  <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-1.5">
-                    <span class="font-semibold text-slate-600">Remarks:</span> ${escapeHtml(r.remarks || '-')}
-                  </div>
-                </div>
-              `;
-            }).join('');
-
-            inlineReceiptHtml = `
-              <div class="py-1">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-800">Receipt Breakdown</span>
-                    <span class="text-[11px] text-slate-500">• ${recCount} ${recCount === 1 ? 'entry' : 'entries'} for <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong></span>
-                  </div>
-                  <div class="text-[11px] font-semibold text-slate-600">
-                    Total Received: <span class="text-emerald-700">${formatINR(totalRecAmt)}</span>
-                    <span class="mx-1.5 text-slate-300">|</span>
-                    Total TDS: <span class="text-cyan-700">${formatINR(totalTdsAmt)}</span>
-                  </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  ${cardsHtml}
-                </div>
-              </div>
-            `;
-          }
-
-          return `
-            <tr onclick="toggleReceiptRow(${idx})" class="hover:bg-orange-50/40 transition cursor-pointer select-none">
-              <td class="py-2 px-3 text-center">
-                <i id="receipt-icon-${idx}" class="fas fa-plus-circle receipt-toggle-icon text-slate-400 hover:text-[#f38218] transition text-xs"></i>
-              </td>
-              <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(inv.customerName)}</td>
-              <td class="py-2 px-3 font-semibold text-blue-700">${escapeHtml(inv.invoiceNo)}</td>
-              <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.salesExec)}</td>
-              <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dispatchDate.formatted)}</td>
-              <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dueDate.formatted)}</td>
-              <td class="py-2 px-3 text-right font-semibold ${inv.dueDays > 0 && inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-700'}">${inv.dueDays}</td>
-              <td class="py-2 px-3 text-slate-500">${escapeHtml(inv.invoiceKey)}</td>
-              <td class="py-2 px-3">${getStatusBadge(inv.status)}</td>
-              <td class="py-2 px-3 text-right font-medium">${formatINR(inv.invoiceAmount)}</td>
-              <td class="py-2 px-3 text-right text-emerald-700 font-medium">
-                ${formatINR(inv.totalReceived)}
-                <span class="ml-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${recCount}</span>
-              </td>
-              <td class="py-2 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'}">${formatINR(inv.remainingAmount)}</td>
-            </tr>
-            <tr id="receipt-detail-${idx}" class="receipt-detail-row hidden bg-slate-50/90">
-              <td colspan="12" class="px-5 py-3 border-b border-slate-200">
-                ${inlineReceiptHtml}
-              </td>
-            </tr>
-          `;
-        }).join('');
+        return;
       }
 
-      // 2. FollowUpRecord Table (TotalOverDueRemaining = Sum of RemainingAmount for that customer)
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      tbodyInv.innerHTML = currentInvoicesView.map((inv, idx) => {
+        const matchedMap = new Map();
+        const byK = inv.invoiceKey ? (receiptsByKey[inv.invoiceKey.trim().toLowerCase()] || []) : [];
+        const byN = inv.invoiceNo ? (receiptsByNo[inv.invoiceNo.trim().toLowerCase()] || []) : [];
+        [...byK, ...byN].forEach((r, rIdx) => {
+          const uid = r.receiptID || `${r.invoiceID}-${r.invoiceNo}-${r.amountReceived}-${rIdx}`;
+          if (!matchedMap.has(uid)) matchedMap.set(uid, r);
+        });
+        const linkedReceipts = Array.from(matchedMap.values());
+        const recCount = linkedReceipts.length;
 
-      const customerOverdueMap = {};
-      const customerTotalRemainingMap = {};
+        let inlineReceiptHtml = '';
+        if (recCount === 0) {
+          inlineReceiptHtml = `
+            <div class="text-xs text-slate-500 py-3 px-4 bg-white rounded-lg border border-dashed border-slate-300 flex items-center justify-between">
+              <span>No receipt entries recorded against <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong> yet.</span>
+              <span class="text-[11px] text-slate-400">Invoice ID: ${escapeHtml(inv.invoiceKey || '-')}</span>
+            </div>
+          `;
+        } else {
+          const totalRecAmt = linkedReceipts.reduce((s, r) => s + r.amountReceived, 0);
+          const totalTdsAmt = linkedReceipts.reduce((s, r) => s + r.tdsDeducted, 0);
 
-      rawInvoices.forEach(inv => {
-        const key = inv.customerName.trim().toLowerCase();
-        if (!key) return;
-        customerTotalRemainingMap[key] = (customerTotalRemainingMap[key] || 0) + inv.remainingAmount;
+          const cardsHtml = linkedReceipts.map(r => {
+            const extraParts = [];
+            if (r.tdsDeducted > 0) extraParts.push(`TDS: ${formatINR(r.tdsDeducted)}`);
+            if (r.creditNoteAmount > 0) extraParts.push(`CN: ${formatINR(r.creditNoteAmount)}`);
+            if (r.debitNoteAmount > 0) extraParts.push(`DN: ${formatINR(r.debitNoteAmount)}`);
+            const metaSubline = extraParts.length ? extraParts.join(' • ') : 'No TDS / CN / DN';
 
-        const isOverdue = (inv.dueDate.dateObj && inv.dueDate.dateObj < today) || inv.dueDays > 0;
-        if (isOverdue && inv.remainingAmount > 0) {
-          customerOverdueMap[key] = (customerOverdueMap[key] || 0) + inv.remainingAmount;
+            return `
+              <div class="receipt-card flex flex-col justify-between gap-2 whitespace-normal">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100">
+                    ${escapeHtml(r.receiptID || 'RECEIPT')}
+                  </span>
+                  <span class="text-[11px] font-medium text-slate-500">
+                    ${escapeHtml(r.receivedDate.formatted)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    ${escapeHtml(r.paymentType || 'Receipt')}
+                  </span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 pt-0.5">
+                  <div class="text-sm font-bold text-slate-900">
+                    ${formatINR(r.amountReceived)}
+                  </div>
+                  <div class="text-[11px] font-medium text-slate-500 text-right">
+                    ${escapeHtml(metaSubline)}
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-1.5">
+                  <span class="font-semibold text-slate-600">Remarks:</span> ${escapeHtml(r.remarks || '-')}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          inlineReceiptHtml = `
+            <div class="py-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-800">Receipt Breakdown</span>
+                  <span class="text-[11px] text-slate-500">• ${recCount} ${recCount === 1 ? 'entry' : 'entries'} for <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong></span>
+                </div>
+                <div class="text-[11px] font-semibold text-slate-600">
+                  Total Received: <span class="text-emerald-700">${formatINR(totalRecAmt)}</span>
+                  <span class="mx-1.5 text-slate-300">|</span>
+                  Total TDS: <span class="text-cyan-700">${formatINR(totalTdsAmt)}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                ${cardsHtml}
+              </div>
+            </div>
+          `;
         }
-      });
 
-      document.getElementById('followupTableCount').textContent = followups.length;
-      const tbodyFu = document.getElementById('tbodyFollowUp');
-      if (followups.length === 0) {
-        tbodyFu.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching follow-up records found.</td></tr>`;
-      } else {
-        tbodyFu.innerHTML = followups.map(fu => {
-          const custKey = fu.customerName.trim().toLowerCase();
-          const overdueSum = customerOverdueMap[custKey] !== undefined
-            ? customerOverdueMap[custKey]
-            : (customerTotalRemainingMap[custKey] || 0);
-
-          return `
-            <tr class="hover:bg-slate-50 transition">
-              <td class="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(fu.customerName)}</td>
-              <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.followUpDate.formatted)}</td>
-              <td class="py-2 px-3 whitespace-nowrap">${getStatusBadge(fu.followUpStatus)}</td>
-              <td class="py-2 px-3 text-right font-bold text-teal-700 whitespace-nowrap">${formatINR(fu.committedAmount)}</td>
-              <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.nextFollowUpDate.formatted)}</td>
-              <td class="py-2 px-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(fu.remarks)}">${escapeHtml(fu.remarks || '-')}</td>
-              <td class="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">${formatINR(overdueSum)}</td>
-            </tr>
-          `;
-        }).join('');
-      }
+        return `
+          <tr onclick="toggleReceiptRow(${idx})" class="hover:bg-orange-50/40 transition cursor-pointer select-none">
+            <td class="py-2 px-3 text-center">
+              <i id="receipt-icon-${idx}" class="fas fa-plus-circle receipt-toggle-icon text-slate-400 hover:text-[#f38218] transition text-xs"></i>
+            </td>
+            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(inv.customerName)}</td>
+            <td class="py-2 px-3 font-semibold text-blue-700">${escapeHtml(inv.invoiceNo)}</td>
+            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.salesExec)}</td>
+            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dispatchDate.formatted)}</td>
+            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dueDate.formatted)}</td>
+            <td class="py-2 px-3 text-right font-semibold ${inv.dueDays > 0 && inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-700'}">${inv.dueDays}</td>
+            <td class="py-2 px-3 text-slate-500">${escapeHtml(inv.invoiceKey)}</td>
+            <td class="py-2 px-3">${getStatusBadge(inv.status)}</td>
+            <td class="py-2 px-3 text-right font-medium">${formatINR(inv.invoiceAmount)}</td>
+            <td class="py-2 px-3 text-right text-emerald-700 font-medium">
+              ${formatINR(inv.totalReceived)}
+              <span class="ml-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${recCount}</span>
+            </td>
+            <td class="py-2 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'}">${formatINR(inv.remainingAmount)}</td>
+          </tr>
+          <tr id="receipt-detail-${idx}" class="receipt-detail-row hidden bg-slate-50/90">
+            <td colspan="12" class="px-5 py-3 border-b border-slate-200">
+              ${inlineReceiptHtml}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    // Customer Analysis: On-Time vs Not Paid On Due Date
-    function renderCustomerDiscipline(invoices, allReceipts) {
+    // Render FollowUpRecord Table
+    function renderFollowUpTable() {
+      document.getElementById('followupTableCount').textContent = currentFollowUpsView.length;
+      const tbodyFu = document.getElementById('tbodyFollowUp');
+
+      if (currentFollowUpsView.length === 0) {
+        tbodyFu.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching follow-up records found.</td></tr>`;
+        return;
+      }
+
+      tbodyFu.innerHTML = currentFollowUpsView.map(fu => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(fu.customerName)}</td>
+          <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.followUpDate.formatted)}</td>
+          <td class="py-2 px-3 whitespace-nowrap">${getStatusBadge(fu.followUpStatus)}</td>
+          <td class="py-2 px-3 text-right font-bold text-teal-700 whitespace-nowrap">${formatINR(fu.committedAmount)}</td>
+          <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.nextFollowUpDate.formatted)}</td>
+          <td class="py-2 px-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(fu.remarks)}">${escapeHtml(fu.remarks || '-')}</td>
+          <td class="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">${formatINR(fu.overdueSum)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Build On-Time & Delayed Customer Lists
+    function buildCustomerDisciplineLists(invoices, allReceipts) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
@@ -1120,7 +1256,8 @@
             totalPaid: 0,
             remainingDue: 0,
             earlyDaysList: [],
-            maxDelayDays: 0
+            maxDelayDays: 0,
+            avgEarly: 0
           };
         }
 
@@ -1161,6 +1298,10 @@
       const lateList = [];
 
       Object.values(customerStats).forEach(c => {
+        c.avgEarly = c.earlyDaysList.length
+          ? Math.round(c.earlyDaysList.reduce((a, b) => a + b, 0) / c.earlyDaysList.length)
+          : 0;
+
         if (c.lateInvoices > 0) {
           lateList.push(c);
         } else if (c.onTimeInvoices > 0) {
@@ -1168,38 +1309,34 @@
         }
       });
 
-      onTimeList.sort((a, b) => b.totalPaid - a.totalPaid);
-      lateList.sort((a, b) => b.remainingDue - a.remainingDue || b.maxDelayDays - a.maxDelayDays);
+      currentOnTimeView = onTimeList;
+      currentLateView = lateList;
 
-      document.getElementById('countOnTimeCust').textContent = onTimeList.length;
-      document.getElementById('countLateCust').textContent = lateList.length;
+      document.getElementById('countOnTimeCust').textContent = currentOnTimeView.length;
+      document.getElementById('countLateCust').textContent = currentLateView.length;
+    }
 
-      // Render On-Time Table
+    // Render On-Time & Delayed Customer Tables
+    function renderDisciplineTables() {
       const tbodyOnTime = document.getElementById('tbodyOnTimeCustomers');
-      if (onTimeList.length === 0) {
+      if (currentOnTimeView.length === 0) {
         tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-slate-400">No customers in this category for selected filters.</td></tr>`;
       } else {
-        tbodyOnTime.innerHTML = onTimeList.map(c => {
-          const avgEarly = c.earlyDaysList.length
-            ? Math.round(c.earlyDaysList.reduce((a, b) => a + b, 0) / c.earlyDaysList.length)
-            : 0;
-          return `
-            <tr class="hover:bg-emerald-50/40">
-              <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
-              <td class="py-2 px-3 text-right text-slate-700">${c.onTimeInvoices}</td>
-              <td class="py-2 px-3 text-right font-bold text-emerald-700">${formatINR(c.totalPaid)}</td>
-              <td class="py-2 px-3 text-right text-emerald-600 font-medium">${avgEarly} days</td>
-            </tr>
-          `;
-        }).join('');
+        tbodyOnTime.innerHTML = currentOnTimeView.map(c => `
+          <tr class="hover:bg-emerald-50/40">
+            <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
+            <td class="py-2 px-3 text-right text-slate-700">${c.onTimeInvoices}</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-700">${formatINR(c.totalPaid)}</td>
+            <td class="py-2 px-3 text-right text-emerald-600 font-medium">${c.avgEarly} days</td>
+          </tr>
+        `).join('');
       }
 
-      // Render Delayed / Overdue Table
       const tbodyLate = document.getElementById('tbodyLateCustomers');
-      if (lateList.length === 0) {
+      if (currentLateView.length === 0) {
         tbodyLate.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-slate-400">No delayed customers for selected filters.</td></tr>`;
       } else {
-        tbodyLate.innerHTML = lateList.map(c => `
+        tbodyLate.innerHTML = currentLateView.map(c => `
           <tr class="hover:bg-rose-50/40">
             <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
             <td class="py-2 px-3 text-right font-semibold text-rose-700">${c.lateInvoices}</td>
@@ -1229,7 +1366,11 @@
     }
 
     // Initialize on load
-    window.addEventListener('DOMContentLoaded', loadAllSheets);
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSortIcons('ontime');
+      updateSortIcons('late');
+      loadAllSheets();
+    });
   </script>
 </body>
 </html>
