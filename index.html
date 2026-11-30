@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ironmart Pvt. Ltd | Executive Dashboard</title>
+  <style>
+    :root {
+      --sidebar-width: 260px;
+      --sidebar-collapsed: 72px;
+      --brand-dark: #232323;
+      --brand-orange: #f38218;
+      --brand-gray: #6b7280;
+      --sidebar-bg: #18181b;
+      --sidebar-hover: #27272a;
+      --bg-main: #f8fafc;
+      --border-color: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-main);
+      color: var(--brand-dark);
+    }
+
+    /* ================= COLLAPSIBLE SIDEBAR ================= */
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--sidebar-bg);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      flex-shrink: 0;
+      z-index: 20;
+      border-right: 1px solid #27272a;
+    }
+
+    .sidebar.collapsed {
+      width: var(--sidebar-collapsed);
+    }
+
+    /* Sidebar Brand Header */
+    .sidebar-brand {
+      padding: 18px 16px;
+      border-bottom: 1px solid #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 76px;
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+
+    .sidebar.collapsed .brand-info {
+      display: none;
+    }
+
+    .sidebar.collapsed .sidebar-brand {
+      justify-content: center;
+      padding: 18px 0;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+      margin-top: 6px;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--brand-orange);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .toggle-btn {
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      color: #e4e4e7;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .toggle-btn:hover {
+      background: var(--brand-orange);
+      border-color: var(--brand-orange);
+      color: #ffffff;
+    }
+
+    /* Navigation Menu */
+    .nav-section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #71717a;
+      padding: 18px 18px 6px;
+      font-weight: 700;
+    }
+
+    .sidebar.collapsed .nav-section-label {
+      display: none;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #a1a1aa;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 12px 0;
+    }
+
+    .sidebar.collapsed .nav-label {
+      display: none;
+    }
+
+    .nav-item:hover {
+      background-color: var(--sidebar-hover);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background-color: var(--brand-orange);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(243, 130, 24, 0.28);
+    }
+
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid #27272a;
+      font-size: 11px;
+      color: #71717a;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .sidebar-footer {
+      display: none;
+    }
+
+    /* ================= MAIN WORKSPACE AREA ================= */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 56px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+
+    .page-breadcrumb {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--brand-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-breadcrumb span {
+      color: var(--brand-orange);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Content Viewport */
+    .viewport-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* HOME PAGE HERO VIEW */
+    #homeView {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
+      padding: 32px;
+      text-align: center;
+    }
+
+    .hero-logo-box {
+      background: #ffffff;
+      padding: 48px 64px;
+      border-radius: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e2e8f0;
+      max-width: 680px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-tagline {
+      margin-top: 24px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #475569;
+      letter-spacing: 0.4px;
+    }
+
+    .quick-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 32px;
+      width: 100%;
+    }
+
+    .quick-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quick-card:hover {
+      border-color: var(--brand-orange);
+      background: #fff7ed;
+      transform: translateY(-2px);
+    }
+
+    .quick-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      margin-bottom: 4px;
+    }
+
+    .quick-card-desc {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* MODULE IFRAME CONTAINER */
+    #moduleFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+      background: #ffffff;
+    }
+
+    @media (max-width: 768px) {
+      .quick-cards { grid-template-columns: 1fr; }
+      .hero-logo-box { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= LEFT COLLAPSIBLE SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-info">
+        <!-- Crisp Vector Brand Mark (Matches IronmartLogo1.png) -->
+        <svg width="135" height="32" viewBox="0 0 320 75" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 'i' stem & orange dot -->
+          <rect x="4" y="24" width="13" height="44" rx="2" fill="#FFFFFF"/>
+          <circle cx="10.5" cy="11" r="7.5" fill="#F38218"/>
+          <!-- 'ronm' -->
+          <text x="24" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56" letter-spacing="-1">ronm</text>
+          <!-- 'a' with orange counter dot -->
+          <text x="192" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56">a</text>
+          <circle cx="211" cy="52" r="6.5" fill="#F38218"/>
+          <!-- 'rt' -->
+          <text x="232" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56" letter-spacing="-1">rt</text>
+        </svg>
+        <div class="brand-title">Ironmart Pvt. Ltd</div>
+        <div class="brand-subtitle">Executive Dashboard</div>
+      </div>
+      <button class="toggle-btn" id="toggleBtn" title="Collapse / Expand Menu">☰</button>
+    </div>
+
+    <div class="nav-section-label">Navigation</div>
+    <ul class="nav-list" id="navList">
+      <li>
+        <a class="nav-item active" data-type="home" data-title="Home Overview">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+          </span>
+          <span class="nav-label">Home</span>
+        </a>
+      </li>
+
+      <li>
+        <a class="nav-item" data-type="module" data-src="pages/enquiry.html" data-title="Enquiry Analytics">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </span>
+          <span class="nav-label">Enquiry</span>
+        </a>
+      </li>
+
+      <li>
+        <a class="nav-item" data-type="module" data-src="pages/receivable.html" data-title="Accounts Receivable">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+          </span>
+          <span class="nav-label">Receivable</span>
+        </a>
+      </li>
+
+      <li>
+        <a class="nav-item" data-type="module" data-src="pages/gatepass.html" data-title="Gatepass & Logistics">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="3" width="15" height="13"></rect>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+              <circle cx="5.5" cy="18.5" r="2.5"></circle>
+              <circle cx="18.5" cy="18.5" r="2.5"></circle>
+            </svg>
+          </span>
+          <span class="nav-label">Gatepass</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      Ironmart MIS • Central Portal
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT AREA ================= -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="page-breadcrumb">
+        Ironmart Pvt. Ltd <span>/</span> <div id="currentTitle">Home Overview</div>
+      </div>
+      <div class="status-pill">Executive Portal</div>
+    </header>
+
+    <main class="viewport-container">
+      <!-- HOME PAGE CENTERPIECE -->
+      <section id="homeView">
+        <div class="hero-logo-box">
+          <!-- Large Centerpiece Logo matching IronmartLogo1.png -->
+          <svg width="380" height="115" viewBox="0 0 420 125" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
+            <!-- 'i' stem & orange dot -->
+            <rect x="26" y="30" width="16" height="54" rx="2" fill="#232323"/>
+            <circle cx="34" cy="14" r="9.5" fill="#F38218"/>
+            <!-- 'ronm' -->
+            <text x="50" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68" letter-spacing="-1.5">ronm</text>
+            <!-- 'a' with orange counter dot -->
+            <text x="256" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68">a</text>
+            <circle cx="279" cy="65" r="8" fill="#F38218"/>
+            <!-- 'rt' -->
+            <text x="304" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68" letter-spacing="-1.5">rt</text>
+            <!-- PRIVATE LIMITED subtitle -->
+            <text x="210" y="114" text-anchor="middle" fill="#6B7280" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="18" letter-spacing="9.5">PRIVATE LIMITED</text>
+          </svg>
+
+          <p class="hero-tagline">Executive Operations & MIS Command Center</p>
+
+          <!-- Quick Launch Cards -->
+          <div class="quick-cards">
+            <div class="quick-card" onclick="navigateTo('pages/enquiry.html')">
+              <div class="quick-card-title">📊 Enquiry</div>
+              <div class="quick-card-desc">Sales pipeline & conversion</div>
+            </div>
+            <div class="quick-card" onclick="navigateTo('pages/receivable.html')">
+              <div class="quick-card-title">💰 Receivable</div>
+              <div class="quick-card-desc">Outstanding & aging tracker</div>
+            </div>
+            <div class="quick-card" onclick="navigateTo('pages/gatepass.html')">
+              <div class="quick-card-title">🚚 Gatepass</div>
+              <div class="quick-card-desc">Vehicle movement & logs</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE VIEWPORT (Loads pages/*.html seamlessly) -->
+      <iframe id="moduleFrame" title="Dashboard Module"></iframe>
+    </main>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const navItems = document.querySelectorAll('.nav-item');
+    const homeView = document.getElementById('homeView');
+    const moduleFrame = document.getElementById('moduleFrame');
+    const currentTitle = document.getElementById('currentTitle');
+
+    // 1. Toggle Sidebar Collapse
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+    });
+
+    // 2. Switch Between Home & Module Pages
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        // Update active highlight
+        navItems.forEach(nav => nav.classList.remove('active'));
+        item.classList.add('active');
+
+        const type = item.getAttribute('data-type');
+        const title = item.getAttribute('data-title');
+        currentTitle.textContent = title;
+
+        if (type === 'home') {
+          moduleFrame.style.display = 'none';
+          moduleFrame.src = '';
+          homeView.style.display = 'flex';
+          window.location.hash = 'home';
+        } else {
+          const src = item.getAttribute('data-src');
+          homeView.style.display = 'none';
+          moduleFrame.style.display = 'block';
+          moduleFrame.src = src;
+          window.location.hash = src.replace('pages/', '').replace('.html', '');
+        }
+      });
+    });
+
+    // Helper for Home Page Quick Cards
+    function navigateTo(targetSrc) {
+      const targetNav = document.querySelector(`.nav-item[data-src="${targetSrc}"]`);
+      if (targetNav) targetNav.click();
+    }
+
+    // 3. Preserve Active Page on Browser Refresh
+    window.addEventListener('DOMContentLoaded', () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash && hash !== 'home') {
+        const target = document.querySelector(`.nav-item[data-src="pages/${hash}.html"]`);
+        if (target) target.click();
+      }
+    });
+  </script>
+</body>
+</html>
