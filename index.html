@@ -386,7 +386,7 @@
       </li>
 
       <li>
-        <a class="nav-item" data-type="module" data-src="pages/enquiry.html" data-title="Enquiry Analytics">
+        <a class="nav-item" data-type="module" data-src="enquiry.html" data-title="Enquiry Analytics">
           <span class="nav-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -399,7 +399,7 @@
       </li>
 
       <li>
-        <a class="nav-item" data-type="module" data-src="pages/receivable.html" data-title="Accounts Receivable">
+        <a class="nav-item" data-type="module" data-src="receivable.html" data-title="Accounts Receivable">
           <span class="nav-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="2" y="5" width="20" height="14" rx="2"></rect>
@@ -411,7 +411,7 @@
       </li>
 
       <li>
-        <a class="nav-item" data-type="module" data-src="pages/gatepass.html" data-title="Gatepass & Logistics">
+        <a class="nav-item" data-type="module" data-src="gatepass.html" data-title="Gatepass & Logistics">
           <span class="nav-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="1" y="3" width="15" height="13"></rect>
@@ -451,15 +451,15 @@
 
           <!-- Quick Launch Cards -->
           <div class="quick-cards">
-            <div class="quick-card" onclick="navigateTo('pages/enquiry.html')">
+            <div class="quick-card" onclick="navigateTo('enquiry.html')">
               <div class="quick-card-title">📊 Enquiry</div>
               <div class="quick-card-desc">Sales pipeline & conversion</div>
             </div>
-            <div class="quick-card" onclick="navigateTo('pages/receivable.html')">
+            <div class="quick-card" onclick="navigateTo('receivable.html')">
               <div class="quick-card-title">💰 Receivable</div>
               <div class="quick-card-desc">Outstanding & aging tracker</div>
             </div>
-            <div class="quick-card" onclick="navigateTo('pages/gatepass.html')">
+            <div class="quick-card" onclick="navigateTo('gatepass.html')">
               <div class="quick-card-title">🚚 Gatepass</div>
               <div class="quick-card-desc">Vehicle movement & logs</div>
             </div>
@@ -467,7 +467,7 @@
         </div>
       </section>
 
-      <!-- MODULE VIEWPORT (Loads pages/*.html seamlessly) -->
+      <!-- MODULE VIEWPORT (Loads module HTML files seamlessly) -->
       <iframe id="moduleFrame" title="Dashboard Module"></iframe>
     </main>
   </div>
@@ -505,7 +505,7 @@
           homeView.style.display = 'none';
           moduleFrame.style.display = 'block';
           moduleFrame.src = src;
-          window.location.hash = src.replace('pages/', '').replace('.html', '');
+          window.location.hash = src.replace('.html', '');
         }
       });
     });
@@ -520,7 +520,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       const hash = window.location.hash.replace('#', '');
       if (hash && hash !== 'home') {
-        const target = document.querySelector(`.nav-item[data-src="pages/${hash}.html"]`);
+        const target = document.querySelector(`.nav-item[data-src="${hash}.html"]`);
         if (target) target.click();
       }
     });
