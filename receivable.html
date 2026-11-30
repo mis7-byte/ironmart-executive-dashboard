@@ -46,6 +46,30 @@
       border-color: #fdba74;
       box-shadow: 0 4px 10px rgba(243, 130, 24, 0.08);
     }
+    .ms-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 230px;
+      width: 100%;
+      max-height: 270px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ms-menu.open {
+      display: flex;
+    }
+    .ms-options {
+      overflow-y: auto;
+      max-height: 185px;
+      padding: 4px 0;
+    }
     /* Custom scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
@@ -110,28 +134,69 @@
           <label class="block text-xs font-semibold text-slate-500 mb-1">To Date</label>
           <input type="date" id="filterToDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
-        <div>
+
+        <!-- Multi-Select: Customer Name -->
+        <div class="relative" data-ms="customer">
           <label class="block text-xs font-semibold text-slate-500 mb-1">Customer Name</label>
-          <select id="filterCustomer" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
-            <option value="">All Customers</option>
-          </select>
+          <button type="button" onclick="toggleMultiSelect('customer', event)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
+            <span id="ms-label-customer" class="truncate text-slate-700">All Customers</span>
+            <i class="fas fa-chevron-down text-xs text-slate-400 shrink-0"></i>
+          </button>
+          <div id="ms-menu-customer" class="ms-menu" onclick="event.stopPropagation()">
+            <div class="p-2 border-b border-slate-100 bg-slate-50">
+              <input type="text" id="ms-search-customer" onkeyup="filterMultiSelectOptions('customer')" placeholder="Search customer..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
+            </div>
+            <div id="ms-options-customer" class="ms-options"></div>
+            <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
+              <button type="button" onclick="clearMultiSelect('customer')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
+              <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
+            </div>
+          </div>
         </div>
-        <div>
+
+        <!-- Multi-Select: Sales Executive -->
+        <div class="relative" data-ms="salesExec">
           <label class="block text-xs font-semibold text-slate-500 mb-1">Sales Executive</label>
-          <select id="filterSalesExec" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
-            <option value="">All Executives</option>
-          </select>
+          <button type="button" onclick="toggleMultiSelect('salesExec', event)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
+            <span id="ms-label-salesExec" class="truncate text-slate-700">All Executives</span>
+            <i class="fas fa-chevron-down text-xs text-slate-400 shrink-0"></i>
+          </button>
+          <div id="ms-menu-salesExec" class="ms-menu" onclick="event.stopPropagation()">
+            <div class="p-2 border-b border-slate-100 bg-slate-50">
+              <input type="text" id="ms-search-salesExec" onkeyup="filterMultiSelectOptions('salesExec')" placeholder="Search executive..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
+            </div>
+            <div id="ms-options-salesExec" class="ms-options"></div>
+            <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
+              <button type="button" onclick="clearMultiSelect('salesExec')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
+              <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
+            </div>
+          </div>
         </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Invoice No</label>
           <input type="text" id="filterInvoiceNo" onkeyup="applyFilters()" placeholder="Search Invoice No..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
-        <div>
+
+        <!-- Multi-Select: Status -->
+        <div class="relative" data-ms="status">
           <label class="block text-xs font-semibold text-slate-500 mb-1">Status</label>
-          <select id="filterStatus" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
-            <option value="">All Statuses</option>
-          </select>
+          <button type="button" onclick="toggleMultiSelect('status', event)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
+            <span id="ms-label-status" class="truncate text-slate-700">All Statuses</span>
+            <i class="fas fa-chevron-down text-xs text-slate-400 shrink-0"></i>
+          </button>
+          <div id="ms-menu-status" class="ms-menu" onclick="event.stopPropagation()">
+            <div class="p-2 border-b border-slate-100 bg-slate-50">
+              <input type="text" id="ms-search-status" onkeyup="filterMultiSelectOptions('status')" placeholder="Search status..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
+            </div>
+            <div id="ms-options-status" class="ms-options"></div>
+            <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
+              <button type="button" onclick="clearMultiSelect('status')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
+              <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
+            </div>
+          </div>
         </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Due Days (&gt; Days)</label>
           <input type="number" id="filterDueDaysMin" onkeyup="applyFilters()" onchange="applyFilters()" min="0" step="1" placeholder="e.g. 10" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
@@ -339,7 +404,7 @@
 
     <!-- TABLES SECTION -->
     <section class="space-y-6">
-      <!-- Table 1: Invoices WITH INLINE CARD-GRID RECEIPTS -->
+      <!-- Table 1: Invoices WITH INLINE CARD-GRID RECEIPTS (DueDays placed right after DueDate) -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -390,11 +455,25 @@
             </h3>
             <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Total Overdue Remaining)</p>
           </div>
-          <div class="flex items-center gap-2">
-            <label for="filterFollowUpStatus" class="text-xs font-semibold text-slate-600">Follow-Up Status:</label>
-            <select id="filterFollowUpStatus" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
-              <option value="">All Follow-Up Statuses</option>
-            </select>
+          <!-- Multi-Select: Follow-Up Status -->
+          <div class="relative flex items-center gap-2" data-ms="followUpStatus">
+            <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
+            <div class="relative min-w-[200px]">
+              <button type="button" onclick="toggleMultiSelect('followUpStatus', event)" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
+                <span id="ms-label-followUpStatus" class="truncate text-slate-700">All Follow-Up Statuses</span>
+                <i class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+              </button>
+              <div id="ms-menu-followUpStatus" class="ms-menu right-0 left-auto" onclick="event.stopPropagation()">
+                <div class="p-2 border-b border-slate-100 bg-slate-50">
+                  <input type="text" id="ms-search-followUpStatus" onkeyup="filterMultiSelectOptions('followUpStatus')" placeholder="Search status..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
+                </div>
+                <div id="ms-options-followUpStatus" class="ms-options"></div>
+                <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
+                  <button type="button" onclick="clearMultiSelect('followUpStatus')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
+                  <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="table-container">
@@ -431,6 +510,21 @@
     let rawInvoices = [];
     let rawReceipts = [];
     let rawFollowUps = [];
+
+    // Multi-Select State
+    const multiSelectState = {
+      customer: new Set(),
+      salesExec: new Set(),
+      status: new Set(),
+      followUpStatus: new Set()
+    };
+
+    const multiSelectDefaults = {
+      customer: 'All Customers',
+      salesExec: 'All Executives',
+      status: 'All Statuses',
+      followUpStatus: 'All Follow-Up Statuses'
+    };
 
     // Current Filtered & Enriched Datasets for Sorting
     let currentInvoicesView = [];
@@ -646,56 +740,138 @@
       }
     }
 
-    // Populate Dropdown Options dynamically
+    // Multi-Select Helpers
+    function toggleMultiSelect(key, event) {
+      event.stopPropagation();
+      const menu = document.getElementById(`ms-menu-${key}`);
+      const wasOpen = menu.classList.contains('open');
+      closeAllMultiSelects();
+      if (!wasOpen) {
+        menu.classList.add('open');
+        const searchInput = document.getElementById(`ms-search-${key}`);
+        if (searchInput) {
+          searchInput.value = '';
+          filterMultiSelectOptions(key);
+          searchInput.focus();
+        }
+      }
+    }
+
+    function closeAllMultiSelects() {
+      document.querySelectorAll('.ms-menu.open').forEach(m => m.classList.remove('open'));
+    }
+
+    document.addEventListener('click', () => closeAllMultiSelects());
+
+    function renderMultiSelectOptions(key, values) {
+      const selectedSet = multiSelectState[key];
+      // Prune selections that no longer exist in sheet
+      const validLower = new Set(values.map(v => v.toLowerCase()));
+      Array.from(selectedSet).forEach(val => {
+        if (!validLower.has(val.toLowerCase())) selectedSet.delete(val);
+      });
+
+      const container = document.getElementById(`ms-options-${key}`);
+      if (!container) return;
+
+      if (values.length === 0) {
+        container.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400">No options available</div>`;
+      } else {
+        container.innerHTML = values.map(val => {
+          const isChecked = Array.from(selectedSet).some(s => s.toLowerCase() === val.toLowerCase());
+          return `
+            <label class="ms-option-item flex items-center gap-2 px-3 py-1.5 text-xs text-slate-700 hover:bg-orange-50 cursor-pointer select-none" data-label="${escapeHtml(val.toLowerCase())}">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onMultiSelectChange('${key}', this.checked, decodeURIComponent('${encodeURIComponent(val)}'))" class="rounded border-slate-300 text-[#f38218] focus:ring-[#f38218] cursor-pointer" />
+              <span class="truncate">${escapeHtml(val)}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      updateMultiSelectLabel(key);
+    }
+
+    function onMultiSelectChange(key, checked, value) {
+      const set = multiSelectState[key];
+      if (checked) set.add(value);
+      else {
+        Array.from(set).forEach(item => {
+          if (item.toLowerCase() === value.toLowerCase()) set.delete(item);
+        });
+      }
+      updateMultiSelectLabel(key);
+      applyFilters();
+    }
+
+    function filterMultiSelectOptions(key) {
+      const q = (document.getElementById(`ms-search-${key}`)?.value || '').trim().toLowerCase();
+      document.querySelectorAll(`#ms-options-${key} .ms-option-item`).forEach(el => {
+        const lbl = el.getAttribute('data-label') || '';
+        el.style.display = (!q || lbl.includes(q)) ? 'flex' : 'none';
+      });
+    }
+
+    function clearMultiSelect(key) {
+      multiSelectState[key].clear();
+      document.querySelectorAll(`#ms-options-${key} input[type="checkbox"]`).forEach(cb => {
+        cb.checked = false;
+      });
+      updateMultiSelectLabel(key);
+      applyFilters();
+    }
+
+    function updateMultiSelectLabel(key) {
+      const labelEl = document.getElementById(`ms-label-${key}`);
+      if (!labelEl) return;
+      const arr = Array.from(multiSelectState[key]);
+      if (arr.length === 0) {
+        labelEl.textContent = multiSelectDefaults[key];
+        labelEl.classList.remove('font-semibold', 'text-[#f38218]');
+        labelEl.classList.add('text-slate-700');
+      } else if (arr.length === 1) {
+        labelEl.textContent = arr[0];
+        labelEl.classList.remove('text-slate-700');
+        labelEl.classList.add('font-semibold', 'text-[#f38218]');
+      } else {
+        labelEl.textContent = `${arr.length} selected`;
+        labelEl.classList.remove('text-slate-700');
+        labelEl.classList.add('font-semibold', 'text-[#f38218]');
+      }
+    }
+
+    // Populate Multi-Select Options dynamically
     function populateFilterDropdowns() {
-      const custSel = document.getElementById('filterCustomer');
-      const execSel = document.getElementById('filterSalesExec');
-      const statSel = document.getElementById('filterStatus');
-      const fuStatSel = document.getElementById('filterFollowUpStatus');
-
-      const prevCust = custSel.value;
-      const prevExec = execSel.value;
-      const prevStat = statSel.value;
-      const prevFuStat = fuStatSel.value;
-
-      const customers = new Set([
+      const customers = Array.from(new Set([
         ...rawInvoices.map(i => i.customerName),
         ...rawReceipts.map(r => r.customerName),
         ...rawFollowUps.map(f => f.customerName)
-      ].filter(Boolean));
+      ].filter(Boolean))).sort();
 
-      const executives = new Set(rawInvoices.map(i => i.salesExec).filter(Boolean));
-      const statuses = new Set(rawInvoices.map(i => i.status).filter(Boolean));
-      const fuStatuses = new Set(rawFollowUps.map(f => f.followUpStatus).filter(Boolean));
+      const executives = Array.from(new Set(rawInvoices.map(i => i.salesExec).filter(Boolean))).sort();
+      const statuses = Array.from(new Set(rawInvoices.map(i => i.status).filter(Boolean))).sort();
+      const fuStatuses = Array.from(new Set(rawFollowUps.map(f => f.followUpStatus).filter(Boolean))).sort();
 
-      custSel.innerHTML = '<option value="">All Customers</option>' +
-        Array.from(customers).sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
-      execSel.innerHTML = '<option value="">All Executives</option>' +
-        Array.from(executives).sort().map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
-
-      statSel.innerHTML = '<option value="">All Statuses</option>' +
-        Array.from(statuses).sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-
-      fuStatSel.innerHTML = '<option value="">All Follow-Up Statuses</option>' +
-        Array.from(fuStatuses).sort().map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-
-      custSel.value = prevCust;
-      execSel.value = prevExec;
-      statSel.value = prevStat;
-      fuStatSel.value = prevFuStat;
+      renderMultiSelectOptions('customer', customers);
+      renderMultiSelectOptions('salesExec', executives);
+      renderMultiSelectOptions('status', statuses);
+      renderMultiSelectOptions('followUpStatus', fuStatuses);
     }
 
     function resetFilters() {
       document.getElementById('filterFromDate').value = '';
       document.getElementById('filterToDate').value = '';
-      document.getElementById('filterCustomer').value = '';
-      document.getElementById('filterSalesExec').value = '';
       document.getElementById('filterInvoiceNo').value = '';
-      document.getElementById('filterStatus').value = '';
       document.getElementById('filterDueDaysMin').value = '';
       document.getElementById('tableQuickSearch').value = '';
-      document.getElementById('filterFollowUpStatus').value = '';
+
+      Object.keys(multiSelectState).forEach(key => {
+        multiSelectState[key].clear();
+        document.querySelectorAll(`#ms-options-${key} input[type="checkbox"]`).forEach(cb => {
+          cb.checked = false;
+        });
+        updateMultiSelectLabel(key);
+      });
+
       applyFilters();
     }
 
@@ -708,20 +884,26 @@
       return true;
     }
 
+    function matchesMultiSelect(set, value) {
+      if (!set || set.size === 0) return true;
+      const v = String(value || '').trim().toLowerCase();
+      return Array.from(set).some(s => s.trim().toLowerCase() === v);
+    }
+
     // Core Filter & Render Engine
     function applyFilters() {
       const fromStr = document.getElementById('filterFromDate').value;
       const toStr = document.getElementById('filterToDate').value;
-      const fCust = document.getElementById('filterCustomer').value.toLowerCase();
-      const fExec = document.getElementById('filterSalesExec').value.toLowerCase();
+      const selCustomers = multiSelectState.customer;
+      const selExecs = multiSelectState.salesExec;
       const fInvNo = document.getElementById('filterInvoiceNo').value.trim().toLowerCase();
-      const fStatus = document.getElementById('filterStatus').value.toLowerCase();
+      const selStatuses = multiSelectState.status;
       const dueDaysRaw = document.getElementById('filterDueDaysMin').value.trim();
       const hasDueDaysFilter = dueDaysRaw !== '' && !isNaN(Number(dueDaysRaw));
       const minDueDays = hasDueDaysFilter ? Number(dueDaysRaw) : null;
 
       const qSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
-      const fFuStatus = document.getElementById('filterFollowUpStatus').value.toLowerCase();
+      const selFuStatuses = multiSelectState.followUpStatus;
 
       const fromDate = fromStr ? new Date(fromStr + 'T00:00:00') : null;
       const toDate = toStr ? new Date(toStr + 'T23:59:59') : null;
@@ -738,10 +920,10 @@
       const filteredInvoices = rawInvoices.filter(inv => {
         const refDate = inv.dispatchDate.dateObj || inv.timestamp.dateObj;
         if (!isDateInRange(refDate, fromDate, toDate)) return false;
-        if (fCust && inv.customerName.toLowerCase() !== fCust) return false;
-        if (fExec && inv.salesExec.toLowerCase() !== fExec) return false;
+        if (!matchesMultiSelect(selCustomers, inv.customerName)) return false;
+        if (!matchesMultiSelect(selExecs, inv.salesExec)) return false;
         if (fInvNo && !inv.invoiceNo.toLowerCase().includes(fInvNo) && !inv.invoiceKey.toLowerCase().includes(fInvNo)) return false;
-        if (fStatus && inv.status.toLowerCase() !== fStatus) return false;
+        if (!matchesMultiSelect(selStatuses, inv.status)) return false;
         if (hasDueDaysFilter && !(inv.dueDays > minDueDays)) return false;
         if (qSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
@@ -750,11 +932,10 @@
         return true;
       });
 
-      // Allowed invoice keys/nos & customers after invoice filtering (so KPIs/charts/receipts respond to DueDays & invoice filters)
       const matchedInvoiceKeys = new Set(filteredInvoices.map(i => i.invoiceKey.toLowerCase()).filter(Boolean));
       const matchedInvoiceNos = new Set(filteredInvoices.map(i => i.invoiceNo.toLowerCase()).filter(Boolean));
       const allowedCustomersFromInv = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()));
-      const hasInvoiceSpecificFilter = Boolean(fExec || fStatus || fInvNo || qSearch || hasDueDaysFilter);
+      const hasInvoiceSpecificFilter = Boolean(selExecs.size > 0 || selStatuses.size > 0 || fInvNo || qSearch || hasDueDaysFilter);
 
       // 2. Filter Receipts (for KPIs)
       const filteredReceipts = rawReceipts.filter(rec => {
@@ -762,8 +943,8 @@
         const refDate = rec.receivedDate.dateObj || (linkedInv ? linkedInv.dispatchDate.dateObj : null);
         if (!isDateInRange(refDate, fromDate, toDate)) return false;
 
-        const cust = (rec.customerName || (linkedInv ? linkedInv.customerName : '')).toLowerCase();
-        if (fCust && cust !== fCust) return false;
+        const cust = rec.customerName || (linkedInv ? linkedInv.customerName : '');
+        if (!matchesMultiSelect(selCustomers, cust)) return false;
 
         if (hasInvoiceSpecificFilter) {
           const matchesKey = rec.invoiceID && matchedInvoiceKeys.has(rec.invoiceID.toLowerCase());
@@ -773,7 +954,7 @@
         return true;
       });
 
-      // Compute Overdue Remaining per Customer (from full rawInvoices for accurate customer-level overdue)
+      // Compute Overdue Remaining per Customer
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const customerOverdueMap = {};
@@ -790,12 +971,12 @@
         }
       });
 
-      // 3. Filter FollowUpRecords (includes FollowUpStatus filter)
+      // 3. Filter FollowUpRecords
       const filteredFollowUps = rawFollowUps
         .filter(fu => {
           if (!isDateInRange(fu.followUpDate.dateObj, fromDate, toDate)) return false;
-          if (fCust && fu.customerName.toLowerCase() !== fCust) return false;
-          if (fFuStatus && fu.followUpStatus.toLowerCase() !== fFuStatus) return false;
+          if (!matchesMultiSelect(selCustomers, fu.customerName)) return false;
+          if (!matchesMultiSelect(selFuStatuses, fu.followUpStatus)) return false;
           if (hasInvoiceSpecificFilter && !allowedCustomersFromInv.has(fu.customerName.toLowerCase())) return false;
           return true;
         })
@@ -858,7 +1039,6 @@
     }
 
     function compareValues(valA, valB, dir) {
-      // Handle parsed date objects { dateObj, formatted }
       if (valA && typeof valA === 'object' && 'dateObj' in valA) {
         const tA = valA.dateObj instanceof Date && !isNaN(valA.dateObj) ? valA.dateObj.getTime() : null;
         const tB = valB && valB.dateObj instanceof Date && !isNaN(valB.dateObj) ? valB.dateObj.getTime() : null;
@@ -910,25 +1090,19 @@
       const sumInvoiceAmount = invoices.reduce((acc, i) => acc + i.invoiceAmount, 0);
       const sumRemainingAmount = invoices.reduce((acc, i) => acc + i.remainingAmount, 0);
 
-      // Sum of Amount Received where Payment Type is "Against Invoice"
       const sumReceivedAgainstInv = receipts
         .filter(r => r.paymentType.trim().toLowerCase() === 'against invoice')
         .reduce((acc, r) => acc + r.amountReceived, 0);
 
-      // Sum of Debit Note where Payment Type is "Debit Note"
       const sumDebitNote = receipts
         .filter(r => r.paymentType.trim().toLowerCase() === 'debit note')
         .reduce((acc, r) => acc + (r.debitNoteAmount || r.amountReceived), 0);
 
-      // Sum of Credit Note where Payment Type is "Credit Note"
       const sumCreditNote = receipts
         .filter(r => r.paymentType.trim().toLowerCase() === 'credit note')
         .reduce((acc, r) => acc + (r.creditNoteAmount || r.amountReceived), 0);
 
-      // Sum of TDS Deducted
       const sumTdsDeducted = receipts.reduce((acc, r) => acc + r.tdsDeducted, 0);
-
-      // Sum of Committed Amount
       const sumCommitted = followups.reduce((acc, f) => acc + f.committedAmount, 0);
 
       document.getElementById('kpiInvoiceCount').textContent = countInvoiceNo.toLocaleString('en-IN');
@@ -944,7 +1118,6 @@
 
     // Update all 3 Bar Charts
     function updateCharts(invoices, followups) {
-      // 1. Top Customers With Active Outstanding (Exclude Status == 'Pending')
       const activeMap = {};
       invoices.forEach(inv => {
         if (inv.status.trim().toLowerCase() === 'pending') return;
@@ -954,7 +1127,6 @@
       });
       const topActive = Object.entries(activeMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
-      // 2. Top Customers With Committed Amount
       const committedMap = {};
       followups.forEach(fu => {
         if (fu.committedAmount <= 0) return;
@@ -963,7 +1135,6 @@
       });
       const topCommitted = Object.entries(committedMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
-      // 3. Top Customers With Overall Remaining Amount
       const overallMap = {};
       invoices.forEach(inv => {
         if (inv.remainingAmount <= 0) return;
@@ -1062,7 +1233,7 @@
       });
     }
 
-    // Render Invoices Table with Inline Receipt Cards Grid
+    // Render Invoices Table with Inline Receipt Cards Grid (DueDays right after DueDate)
     function renderInvoicesTable() {
       const receiptsByKey = {};
       const receiptsByNo = {};
