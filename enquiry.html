@@ -429,10 +429,10 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 
 <script>
 // =================== GOOGLE SHEET CONFIGURATION ===================
-const GOOGLE_SHEET_ID = '1rR_f9mq0N4-kI6yo7IRMnN6SBSlvv0Oywt8eDeKfXsY';
+const DEFAULT_SHEET_ID = '1rR_f9mq0N4-kI6yo7IRMnN6SBSlvv0Oywt8eDeKfXsY';
+const GOOGLE_SHEET_ID = new URLSearchParams(window.location.search).get('sheetId') || DEFAULT_SHEET_ID;
 const SHEET_MASTER = 'enquiry_master';
 const SHEET_LINE_ITEM = 'enquiry_line_item';
-
 function getSheetCsvUrl(tabName) {
   return `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
 }
