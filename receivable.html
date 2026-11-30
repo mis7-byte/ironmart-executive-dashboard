@@ -6,8 +6,9 @@
   <title>Ironmart Pvt Ltd - Receivable Dashboard</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
   <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
@@ -70,7 +71,6 @@
       max-height: 185px;
       padding: 4px 0;
     }
-    /* Custom scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -92,19 +92,19 @@
   <!-- Main Content -->
   <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-    <!-- Compact Sub-Header Bar (Synced with index.html shell) -->
+    <!-- Compact Sub-Header Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200">
       <div class="flex items-center gap-3">
         <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Accounts Receivable Executive Dashboard</h1>
-          <p class="text-xs text-slate-500">Live Google Sheets Receivables, Inline Receipt Cards & Follow-Up Tracker</p>
+          <p class="text-xs text-slate-500">Live Google Sheets Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
         </div>
       </div>
       <div class="flex items-center gap-3">
         <span id="lastUpdated" class="text-xs text-slate-500 font-medium">Loading data...</span>
         <button onclick="loadAllSheets()" class="bg-[#f38218] hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fas fa-sync-alt" id="refreshIcon"></i> Refresh Data
+          <i class="fas fa-sync-alt" id="refreshIcon"></i> Sync Data
         </button>
       </div>
     </div>
@@ -206,109 +206,99 @@
 
     <!-- KPI CARDS SECTION (9 KPIs) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-      <!-- 1. Count of Invoice No -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-slate-800">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Count of Invoices</p>
-            <h3 id="kpiInvoiceCount" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+            <h3 id="kpiInvoiceCount" class="text-2xl font-bold text-slate-800 mt-1 tabular-nums">0</h3>
           </div>
           <span class="p-2 bg-slate-100 text-slate-700 rounded-lg"><i class="fas fa-file-invoice"></i></span>
         </div>
       </div>
 
-      <!-- 2. Count of Customer Name -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-indigo-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Unique Customers</p>
-            <h3 id="kpiCustomerCount" class="text-2xl font-bold text-indigo-700 mt-1">0</h3>
+            <h3 id="kpiCustomerCount" class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">0</h3>
           </div>
           <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i class="fas fa-users"></i></span>
         </div>
       </div>
 
-      <!-- 3. Sum of Invoice Amount -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-blue-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Total Invoice Amount</p>
-            <h3 id="kpiInvoiceAmount" class="text-xl font-bold text-blue-700 mt-1">₹0</h3>
+            <h3 id="kpiInvoiceAmount" class="text-xl font-bold text-blue-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i class="fas fa-rupee-sign"></i></span>
         </div>
       </div>
 
-      <!-- 4. Sum of Remaining Amount -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-rose-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Total Remaining Amount</p>
-            <h3 id="kpiRemainingAmount" class="text-xl font-bold text-rose-600 mt-1">₹0</h3>
+            <h3 id="kpiRemainingAmount" class="text-xl font-bold text-rose-600 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-rose-50 text-rose-600 rounded-lg"><i class="fas fa-exclamation-circle"></i></span>
         </div>
       </div>
 
-      <!-- 5. Sum of Amount Received (Against Invoice) -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-emerald-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Received (Against Invoice)</p>
-            <h3 id="kpiReceivedAgainstInv" class="text-xl font-bold text-emerald-700 mt-1">₹0</h3>
+            <h3 id="kpiReceivedAgainstInv" class="text-xl font-bold text-emerald-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fas fa-check-circle"></i></span>
         </div>
       </div>
 
-      <!-- 6. Sum of Debit Note (Payment Type = Debit Note) -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-[#f38218]">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Debit Note Amount</p>
-            <h3 id="kpiDebitNote" class="text-xl font-bold text-orange-700 mt-1">₹0</h3>
+            <h3 id="kpiDebitNote" class="text-xl font-bold text-orange-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-orange-50 text-[#f38218] rounded-lg"><i class="fas fa-file-medical"></i></span>
         </div>
       </div>
 
-      <!-- 7. Sum of Credit Note (Payment Type = Credit Note) -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-purple-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Credit Note Amount</p>
-            <h3 id="kpiCreditNote" class="text-xl font-bold text-purple-700 mt-1">₹0</h3>
+            <h3 id="kpiCreditNote" class="text-xl font-bold text-purple-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i class="fas fa-receipt"></i></span>
         </div>
       </div>
 
-      <!-- 8. Sum of Committed Amount -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-teal-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Committed Amount</p>
-            <h3 id="kpiCommittedAmount" class="text-xl font-bold text-teal-700 mt-1">₹0</h3>
+            <h3 id="kpiCommittedAmount" class="text-xl font-bold text-teal-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-teal-50 text-teal-600 rounded-lg"><i class="fas fa-handshake"></i></span>
         </div>
       </div>
 
-      <!-- 9. Sum of TDS Deducted -->
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-cyan-600">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Total TDS Deducted</p>
-            <h3 id="kpiTdsDeducted" class="text-xl font-bold text-cyan-700 mt-1">₹0</h3>
+            <h3 id="kpiTdsDeducted" class="text-xl font-bold text-cyan-700 mt-1 tabular-nums">₹0</h3>
           </div>
           <span class="p-2 bg-cyan-50 text-cyan-600 rounded-lg"><i class="fas fa-percent"></i></span>
         </div>
       </div>
     </section>
 
-    <!-- GRAPHS SECTION (3 Charts) -->
+    <!-- GRAPHS SECTION ROW 1: TOP CUSTOMERS (WITH DARK PILL DATALABELS) -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Graph 1: Top Customers With Active Outstanding (Exclude Status = Pending) -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
         <div class="mb-2">
           <h3 class="text-sm font-bold text-slate-800">Top Customers - Active Outstanding</h3>
@@ -319,7 +309,6 @@
         </div>
       </div>
 
-      <!-- Graph 2: Top Customers With Committed Amount -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
         <div class="mb-2">
           <h3 class="text-sm font-bold text-slate-800">Top Customers - Committed Amount</h3>
@@ -330,7 +319,6 @@
         </div>
       </div>
 
-      <!-- Graph 3: Top Customers With Overall Remaining Amount -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
         <div class="mb-2">
           <h3 class="text-sm font-bold text-slate-800">Top Customers - Overall Remaining</h3>
@@ -342,6 +330,39 @@
       </div>
     </section>
 
+    <!-- GRAPHS SECTION ROW 2: STACKED EXEC, STATUS DOUGHNUT & AGING STACKED (DARK PILL DATALABELS) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
+        <div class="mb-2">
+          <h3 class="text-sm font-bold text-slate-800">Sales Exec: Remaining by Status</h3>
+          <p class="text-xs text-slate-500">Stacked Remaining Amount across statuses</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="chartExecStatus"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
+        <div class="mb-2">
+          <h3 class="text-sm font-bold text-slate-800">Status Share by Remaining (%)</h3>
+          <p class="text-xs text-slate-500">Percentage breakdown of remaining receivables</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="chartStatusPct"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
+        <div class="mb-2">
+          <h3 class="text-sm font-bold text-slate-800">Aging Bucket Remaining</h3>
+          <p class="text-xs text-slate-500">Remaining Amount grouped by Due Days bucket</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="chartAgingBucket"></canvas>
+        </div>
+      </div>
+    </section>
+
     <!-- CUSTOMER PAYMENT BEHAVIOR ANALYSIS -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-slate-100 pb-3">
@@ -349,7 +370,7 @@
           <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
             <i class="fas fa-user-check text-[#f38218]"></i> Customer Payment Discipline Analysis
           </h2>
-          <p class="text-xs text-slate-500">Comparing Invoice Due Dates against Receipt Received Dates & Current Overdue Status • Click headers to sort</p>
+          <p class="text-xs text-slate-500">Comparing Invoice Due Dates against Receipt Received Dates &amp; Current Overdue Status • Click headers to sort</p>
         </div>
         <div class="flex gap-4 mt-2 sm:mt-0 text-xs font-semibold">
           <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">On-Time Customers: <strong id="countOnTimeCust">0</strong></span>
@@ -404,7 +425,7 @@
 
     <!-- TABLES SECTION -->
     <section class="space-y-6">
-      <!-- Table 1: Invoices WITH INLINE CARD-GRID RECEIPTS (DueDays placed right after DueDate) -->
+      <!-- Table 1: Invoices WITH INLINE CARD-GRID RECEIPTS -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -455,7 +476,6 @@
             </h3>
             <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Total Overdue Remaining)</p>
           </div>
-          <!-- Multi-Select: Follow-Up Status -->
           <div class="relative flex items-center gap-2" data-ms="followUpStatus">
             <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
             <div class="relative min-w-[200px]">
@@ -498,6 +518,11 @@
   </main>
 
   <script>
+    if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+      Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif";
+    }
+
     // Google Sheet Configuration
     const SHEET_ID = '1HounUFARRvpi1yUqIYV3qMREjMPoLH9_eQuhCq7Lc0s';
     const SHEETS = {
@@ -511,12 +536,30 @@
     let rawReceipts = [];
     let rawFollowUps = [];
 
+    // Filtered & Enriched Store
+    let filteredInvoices = [];
+    let filteredFollowUps = [];
+    let receiptsByInvoiceKey = {};
+    let customerOverdueMap = {};
+    let onTimeCustomersList = [];
+    let lateCustomersList = [];
+
+    // Expanded Invoice Rows Set
+    const expandedInvoiceIds = new Set();
+
     // Multi-Select State
     const multiSelectState = {
       customer: new Set(),
       salesExec: new Set(),
       status: new Set(),
       followUpStatus: new Set()
+    };
+
+    const multiSelectOptions = {
+      customer: [],
+      salesExec: [],
+      status: [],
+      followUpStatus: []
     };
 
     const multiSelectDefaults = {
@@ -526,233 +569,234 @@
       followUpStatus: 'All Follow-Up Statuses'
     };
 
-    // Current Filtered & Enriched Datasets for Sorting
-    let currentInvoicesView = [];
-    let currentFollowUpsView = [];
-    let currentOnTimeView = [];
-    let currentLateView = [];
-
     // Sort State per Table
     const sortState = {
-      invoices: { key: null, dir: 'asc' },
-      followup: { key: null, dir: 'asc' },
+      invoices: { key: 'remainingAmount', dir: 'desc' },
+      followup: { key: 'followUpDate', dir: 'desc' },
       ontime: { key: 'totalPaid', dir: 'desc' },
       late: { key: 'remainingDue', dir: 'desc' }
     };
 
-    // Chart Instances
-    let chartActive = null;
-    let chartCommitted = null;
-    let chartOverall = null;
+    // Chart instances
+    let chartActiveOutInstance = null;
+    let chartCommittedInstance = null;
+    let chartOverallRemInstance = null;
+    let chartExecStatusInstance = null;
+    let chartStatusPctInstance = null;
+    let chartAgingBucketInstance = null;
 
-    // Currency Formatter (Indian Rupee)
-    const formatINR = (num) => {
-      const val = Number(num) || 0;
-      return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    // Dark pill data label style matching your charts
+    const PILL_DATALABEL = {
+      display: true,
+      color: '#ffffff',
+      backgroundColor: 'rgba(15, 23, 42, 0.90)',
+      borderRadius: 4,
+      padding: { top: 2, bottom: 2, left: 5, right: 5 },
+      font: { weight: '700', size: 10 },
+      clip: false
     };
 
-    // Safe Number Parser
-    const parseNum = (val) => {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') return val;
-      const cleaned = String(val).replace(/[^0-9.-]+/g, '');
-      return parseFloat(cleaned) || 0;
-    };
+    // Format currency in INR
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      const abs = Math.abs(n);
+      return sign + '₹' + abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
 
-    // Parse Google Visualization Date or Standard Date Strings
-    function parseSheetDate(cell) {
-      if (!cell) return { dateObj: null, formatted: '-' };
-      let val = cell.v !== undefined ? cell.v : cell;
-      let fmt = cell.f || '';
+    // Compact Indian Rupee / Lakh label for bar callouts (e.g. ₹145.2L or ₹85,400)
+    function formatRupeeBadge(val) {
+      const n = Number(val) || 0;
+      if (n <= 0) return '';
+      const abs = Math.abs(n);
+      const sign = n < 0 ? '-' : '';
+      if (abs >= 100000) {
+        return `${sign}₹${(abs / 100000).toFixed(1)}L`;
+      }
+      return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+    }
 
-      if (typeof val === 'string' && val.startsWith('Date(')) {
-        const parts = val.match(/Date\((\d+),(\d+),(\d+)/);
-        if (parts) {
-          const d = new Date(Number(parts[1]), Number(parts[2]), Number(parts[3]));
-          return { dateObj: d, formatted: formatDateDisplay(d) };
-        }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseNumber(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      if (!val) return 0;
+      const cleaned = String(val).replace(/[₹,\s]/g, '').trim();
+      const parsed = parseFloat(cleaned);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    function parseDate(val) {
+      if (!val) return null;
+      if (val instanceof Date && !isNaN(val)) return val;
+      const str = String(val).trim();
+      if (!str) return null;
+
+      const gvizMatch = str.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)$/);
+      if (gvizMatch) {
+        return new Date(
+          Number(gvizMatch[1]),
+          Number(gvizMatch[2]),
+          Number(gvizMatch[3]),
+          Number(gvizMatch[4] || 0),
+          Number(gvizMatch[5] || 0),
+          Number(gvizMatch[6] || 0)
+        );
       }
 
-      if (val instanceof Date && !isNaN(val)) {
-        return { dateObj: val, formatted: formatDateDisplay(val) };
-      }
-
-      const str = String(fmt || val).trim();
-      if (!str) return { dateObj: null, formatted: '-' };
-
-      // Handle DD/MM/YYYY or DD-MM-YYYY
-      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (dmy) {
-        let year = Number(dmy[3]);
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (dmyMatch) {
+        let day = parseInt(dmyMatch[1], 10);
+        let month = parseInt(dmyMatch[2], 10) - 1;
+        let year = parseInt(dmyMatch[3], 10);
         if (year < 100) year += 2000;
-        const d = new Date(year, Number(dmy[2]) - 1, Number(dmy[1]));
-        if (!isNaN(d)) return { dateObj: d, formatted: formatDateDisplay(d) };
+        const d = new Date(year, month, day);
+        if (!isNaN(d)) return d;
       }
 
-      const parsed = new Date(str);
-      if (!isNaN(parsed)) {
-        return { dateObj: parsed, formatted: formatDateDisplay(parsed) };
-      }
-
-      return { dateObj: null, formatted: str };
+      const nativeDate = new Date(str);
+      if (!isNaN(nativeDate)) return nativeDate;
+      return null;
     }
 
     function formatDateDisplay(dateObj) {
       if (!dateObj || isNaN(dateObj)) return '-';
-      const dd = String(dateObj.getDate()).padStart(2, '0');
-      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const yyyy = dateObj.getFullYear();
-      return `${dd}/${mm}/${yyyy}`;
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const y = dateObj.getFullYear();
+      return `${d}/${m}/${y}`;
     }
 
-    // Fetch a single tab via Google Visualization JSON endpoint
-    async function fetchSheetTab(sheetName) {
-      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${sheetName}`);
-      const text = await response.text();
-      const jsonStr = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
-      const data = JSON.parse(jsonStr);
+    function formatDateInput(dateObj) {
+      if (!dateObj || isNaN(dateObj)) return '';
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const y = dateObj.getFullYear();
+      return `${y}-${m}-${d}`;
+    }
 
-      if (data.status === 'error') {
-        throw new Error(data.errors?.[0]?.detailed_message || `Error reading tab ${sheetName}`);
+    function getField(row, candidates) {
+      const keys = Object.keys(row);
+      for (const cand of candidates) {
+        const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+        for (const k of keys) {
+          const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (normKey === target) return row[k];
+        }
       }
-
-      const cols = data.table.cols.map(c => (c.label || c.id || '').trim());
-      const rows = data.table.rows || [];
-
-      return rows.map(r => {
-        const obj = {};
-        cols.forEach((colName, idx) => {
-          const cell = r.c ? r.c[idx] : null;
-          obj[colName] = cell;
-        });
-        return obj;
-      });
-    }
-
-    function getCellStr(cell) {
-      if (!cell) return '';
-      if (cell.f !== undefined && cell.f !== null && String(cell.f).trim() !== '') return String(cell.f).trim();
-      if (cell.v !== undefined && cell.v !== null) return String(cell.v).trim();
+      for (const cand of candidates) {
+        const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+        for (const k of keys) {
+          const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (normKey.includes(target)) return row[k];
+        }
+      }
       return '';
     }
 
-    function getCellRaw(cell) {
-      if (!cell) return '';
-      return cell.v !== undefined && cell.v !== null ? cell.v : '';
+    function fetchSheetData(sheetName) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'gvizCallback_' + sheetName + '_' + Math.random().toString(36).substring(2, 9);
+        const script = document.createElement('script');
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
+
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Timeout loading sheet "${sheetName}". Ensure the Google Sheet is shared as "Anyone with the link can view".`));
+        }, 15000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = function(response) {
+          cleanup();
+          if (!response || response.status === 'error') {
+            const msg = response && response.errors && response.errors[0] ? response.errors[0].message : `Failed to load "${sheetName}"`;
+            reject(new Error(msg));
+            return;
+          }
+          try {
+            const table = response.table;
+            const cols = table.cols.map((c, idx) => (c.label && c.label.trim()) ? c.label.trim() : `Col_${idx}`);
+            const rows = (table.rows || []).map(r => {
+              const obj = {};
+              (r.c || []).forEach((cell, idx) => {
+                const colName = cols[idx] || `Col_${idx}`;
+                obj[colName] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : '') : '';
+              });
+              return obj;
+            });
+            resolve(rows);
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        script.src = url;
+        script.onerror = function() {
+          cleanup();
+          reject(new Error(`Network/Permission error accessing sheet "${sheetName}". Check Google Sheet sharing permissions.`));
+        };
+
+        document.body.appendChild(script);
+      });
     }
 
-    // Load all 3 Google Sheet Tabs
     async function loadAllSheets() {
       const icon = document.getElementById('refreshIcon');
       const banner = document.getElementById('statusBanner');
-      icon.classList.add('fa-spin');
-      banner.classList.add('hidden');
+      if (icon) icon.classList.add('fa-spin');
+      if (banner) banner.classList.add('hidden');
 
       try {
-        const [invRows, recRows, fuRows] = await Promise.all([
-          fetchSheetTab(SHEETS.invoices),
-          fetchSheetTab(SHEETS.receipts),
-          fetchSheetTab(SHEETS.followup)
+        const [invData, recData, fupData] = await Promise.all([
+          fetchSheetData(SHEETS.invoices),
+          fetchSheetData(SHEETS.receipts),
+          fetchSheetData(SHEETS.followup)
         ]);
 
-        // Map Invoices
-        rawInvoices = invRows
-          .map(r => {
-            const dispatch = parseSheetDate(r['DispatchDate']);
-            const due = parseSheetDate(r['DueDate']);
-            const ts = parseSheetDate(r['Timestamp']);
-            return {
-              timestamp: ts,
-              invoiceKey: getCellStr(r['Invoices']),
-              customerName: getCellStr(r['CustomerName']),
-              salesExec: getCellStr(r['Sales Executive']),
-              email: getCellStr(r['Email']),
-              contactNo: getCellStr(r['ContactNo']),
-              paymentTermDays: parseNum(getCellRaw(r['PaymentTermDays'])),
-              invoiceNo: getCellStr(r['InvoiceNo']),
-              dispatchDate: dispatch,
-              type: getCellStr(r['Type']),
-              invoiceAmount: parseNum(getCellRaw(r['InvoiceAmount'])),
-              debitNoteAmount: parseNum(getCellRaw(r['DebitNoteAmount'])),
-              adjustedAdvances: parseNum(getCellRaw(r['AdjustedAdvances'])),
-              dueDate: due,
-              dueDays: parseNum(getCellRaw(r['DueDays'])),
-              totalReceived: parseNum(getCellRaw(r['TotalReceived'])),
-              remainingAmount: parseNum(getCellRaw(r['RemainingAmount'])),
-              status: getCellStr(r['Status']),
-              remarks: getCellStr(r['Remarks'])
-            };
-          })
-          .filter(item => item.invoiceKey || item.invoiceNo || item.customerName);
+        rawInvoices = invData.filter(r => String(getField(r, ['Customer Name', 'Customer', 'Invoice No', 'Invoices']) || '').trim() !== '');
+        rawReceipts = recData.filter(r => String(getField(r, ['Invoices', 'Invoice No', 'Invoice', 'Customer Name', 'Amount Received', 'Payment Type']) || '').trim() !== '');
+        rawFollowUps = fupData.filter(r => String(getField(r, ['Customer Name', 'Customer', 'Committed Amount', 'Remarks']) || '').trim() !== '');
 
-        // Map Receipts
-        rawReceipts = recRows
-          .map(r => {
-            const recDate = parseSheetDate(r['ReceivedDate']);
-            return {
-              receiptID: getCellStr(r['ReceiptID']),
-              invoiceID: getCellStr(r['InvoiceID']),
-              customerName: getCellStr(r['Customername'] || r['CustomerName']),
-              invoiceNo: getCellStr(r['InvoiceNo']),
-              paymentType: getCellStr(r['PaymentType']),
-              amountReceived: parseNum(getCellRaw(r['AmountReceived'])),
-              tdsDeducted: parseNum(getCellRaw(r['TDSDeducted'])),
-              creditNoteAmount: parseNum(getCellRaw(r['CreditNoteAmount'])),
-              debitNoteAmount: parseNum(getCellRaw(r['DebitNoteAmount'])),
-              receivedDate: recDate,
-              remarks: getCellStr(r['Remarks'])
-            };
-          })
-          .filter(item => item.receiptID || item.invoiceNo || item.customerName);
-
-        // Map FollowUpRecord
-        rawFollowUps = fuRows
-          .map(r => {
-            const fuDate = parseSheetDate(r['FollowUpDate']);
-            const nextFuDate = parseSheetDate(r['NextFollowUPDate'] || r['NextFollowUpDate']);
-            return {
-              followUpID: getCellStr(r['FollowUpID']),
-              customerName: getCellStr(r['CustomerName']),
-              followUpDate: fuDate,
-              followUpStatus: getCellStr(r['FollowUpStatus']),
-              committedAmount: parseNum(getCellRaw(r['CommittedAmount'])),
-              nextFollowUpDate: nextFuDate,
-              remarks: getCellStr(r['Remarks'])
-            };
-          })
-          .filter(item => item.followUpID || item.customerName);
-
-        populateFilterDropdowns();
+        populateFilterOptions();
         applyFilters();
 
-        document.getElementById('lastUpdated').textContent = 'Last synced: ' + new Date().toLocaleTimeString();
+        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastUpdated').textContent = `Synced at ${nowStr}`;
       } catch (err) {
         console.error(err);
-        banner.classList.remove('hidden');
-        document.getElementById('statusMessage').innerHTML = `
-          Unable to load data from Google Sheets (${err.message}).<br/>
-          <strong>Fix:</strong> Open your Google Sheet &rarr; Click <b>Share</b> &rarr; Change General Access to <b>"Anyone with the link" (Viewer)</b>, and verify tab names are exactly <code>Invoices</code>, <code>Receipts</code>, and <code>FollowUpRecord</code>.
-        `;
+        document.getElementById('statusMessage').textContent = err.message;
+        document.getElementById('statusBanner').classList.remove('hidden');
+        document.getElementById('lastUpdated').textContent = 'Sync failed';
       } finally {
-        icon.classList.remove('fa-spin');
+        if (icon) icon.classList.remove('fa-spin');
       }
     }
 
     // Multi-Select Helpers
     function toggleMultiSelect(key, event) {
-      event.stopPropagation();
+      if (event) event.stopPropagation();
       const menu = document.getElementById(`ms-menu-${key}`);
-      const wasOpen = menu.classList.contains('open');
+      const wasOpen = menu && menu.classList.contains('open');
       closeAllMultiSelects();
-      if (!wasOpen) {
+      if (menu && !wasOpen) {
         menu.classList.add('open');
         const searchInput = document.getElementById(`ms-search-${key}`);
         if (searchInput) {
           searchInput.value = '';
           filterMultiSelectOptions(key);
-          searchInput.focus();
+          setTimeout(() => searchInput.focus(), 10);
         }
       }
     }
@@ -763,59 +807,47 @@
 
     document.addEventListener('click', () => closeAllMultiSelects());
 
-    function renderMultiSelectOptions(key, values) {
-      const selectedSet = multiSelectState[key];
-      // Prune selections that no longer exist in sheet
-      const validLower = new Set(values.map(v => v.toLowerCase()));
-      Array.from(selectedSet).forEach(val => {
-        if (!validLower.has(val.toLowerCase())) selectedSet.delete(val);
-      });
-
+    function renderMultiSelectOptions(key, filterText = '') {
       const container = document.getElementById(`ms-options-${key}`);
       if (!container) return;
+      const q = filterText.trim().toLowerCase();
+      const opts = multiSelectOptions[key].filter(v => String(v).toLowerCase().includes(q));
+      const selectedSet = multiSelectState[key];
 
-      if (values.length === 0) {
-        container.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400">No options available</div>`;
-      } else {
-        container.innerHTML = values.map(val => {
-          const isChecked = Array.from(selectedSet).some(s => s.toLowerCase() === val.toLowerCase());
-          return `
-            <label class="ms-option-item flex items-center gap-2 px-3 py-1.5 text-xs text-slate-700 hover:bg-orange-50 cursor-pointer select-none" data-label="${escapeHtml(val.toLowerCase())}">
-              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onMultiSelectChange('${key}', this.checked, decodeURIComponent('${encodeURIComponent(val)}'))" class="rounded border-slate-300 text-[#f38218] focus:ring-[#f38218] cursor-pointer" />
-              <span class="truncate">${escapeHtml(val)}</span>
-            </label>
-          `;
-        }).join('');
+      if (opts.length === 0) {
+        container.innerHTML = `<div class="px-3 py-2 text-xs text-slate-400 italic">No matching options</div>`;
+        return;
       }
 
-      updateMultiSelectLabel(key);
+      container.innerHTML = opts.map(opt => {
+        const checked = selectedSet.has(opt) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 px-3 py-1.5 text-xs text-slate-700 hover:bg-orange-50 cursor-pointer select-none">
+            <input type="checkbox" value="${escapeHtml(opt)}" ${checked} onchange="onMultiSelectOptionChange('${key}', this)" class="rounded border-slate-300 text-[#f38218] focus:ring-[#f38218] cursor-pointer" />
+            <span class="truncate">${escapeHtml(opt)}</span>
+          </label>
+        `;
+      }).join('');
     }
 
-    function onMultiSelectChange(key, checked, value) {
-      const set = multiSelectState[key];
-      if (checked) set.add(value);
-      else {
-        Array.from(set).forEach(item => {
-          if (item.toLowerCase() === value.toLowerCase()) set.delete(item);
-        });
-      }
+    function filterMultiSelectOptions(key) {
+      const input = document.getElementById(`ms-search-${key}`);
+      renderMultiSelectOptions(key, input ? input.value : '');
+    }
+
+    function onMultiSelectOptionChange(key, checkbox) {
+      const val = checkbox.value;
+      if (checkbox.checked) multiSelectState[key].add(val);
+      else multiSelectState[key].delete(val);
       updateMultiSelectLabel(key);
       applyFilters();
     }
 
-    function filterMultiSelectOptions(key) {
-      const q = (document.getElementById(`ms-search-${key}`)?.value || '').trim().toLowerCase();
-      document.querySelectorAll(`#ms-options-${key} .ms-option-item`).forEach(el => {
-        const lbl = el.getAttribute('data-label') || '';
-        el.style.display = (!q || lbl.includes(q)) ? 'flex' : 'none';
-      });
-    }
-
     function clearMultiSelect(key) {
       multiSelectState[key].clear();
-      document.querySelectorAll(`#ms-options-${key} input[type="checkbox"]`).forEach(cb => {
-        cb.checked = false;
-      });
+      const searchInput = document.getElementById(`ms-search-${key}`);
+      if (searchInput) searchInput.value = '';
+      renderMultiSelectOptions(key, '');
       updateMultiSelectLabel(key);
       applyFilters();
     }
@@ -823,38 +855,54 @@
     function updateMultiSelectLabel(key) {
       const labelEl = document.getElementById(`ms-label-${key}`);
       if (!labelEl) return;
-      const arr = Array.from(multiSelectState[key]);
-      if (arr.length === 0) {
+      const sel = Array.from(multiSelectState[key]);
+      if (sel.length === 0) {
         labelEl.textContent = multiSelectDefaults[key];
         labelEl.classList.remove('font-semibold', 'text-[#f38218]');
         labelEl.classList.add('text-slate-700');
-      } else if (arr.length === 1) {
-        labelEl.textContent = arr[0];
+      } else if (sel.length === 1) {
+        labelEl.textContent = sel[0];
         labelEl.classList.remove('text-slate-700');
         labelEl.classList.add('font-semibold', 'text-[#f38218]');
       } else {
-        labelEl.textContent = `${arr.length} selected`;
+        labelEl.textContent = `${sel.length} selected`;
         labelEl.classList.remove('text-slate-700');
         labelEl.classList.add('font-semibold', 'text-[#f38218]');
       }
     }
 
-    // Populate Multi-Select Options dynamically
-    function populateFilterDropdowns() {
-      const customers = Array.from(new Set([
-        ...rawInvoices.map(i => i.customerName),
-        ...rawReceipts.map(r => r.customerName),
-        ...rawFollowUps.map(f => f.customerName)
-      ].filter(Boolean))).sort();
+    function populateFilterOptions() {
+      const customers = new Set();
+      const execs = new Set();
+      const statuses = new Set();
+      const fupStatuses = new Set();
 
-      const executives = Array.from(new Set(rawInvoices.map(i => i.salesExec).filter(Boolean))).sort();
-      const statuses = Array.from(new Set(rawInvoices.map(i => i.status).filter(Boolean))).sort();
-      const fuStatuses = Array.from(new Set(rawFollowUps.map(f => f.followUpStatus).filter(Boolean))).sort();
+      rawInvoices.forEach(r => {
+        const c = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+        const e = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson']) || '').trim();
+        const s = String(getField(r, ['Status', 'Invoice Status']) || '').trim();
+        if (c) customers.add(c);
+        if (e) execs.add(e);
+        if (s) statuses.add(s);
+      });
 
-      renderMultiSelectOptions('customer', customers);
-      renderMultiSelectOptions('salesExec', executives);
-      renderMultiSelectOptions('status', statuses);
-      renderMultiSelectOptions('followUpStatus', fuStatuses);
+      rawFollowUps.forEach(r => {
+        const c = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+        const fs = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status']) || '').trim();
+        if (c) customers.add(c);
+        if (fs) fupStatuses.add(fs);
+      });
+
+      multiSelectOptions.customer = Array.from(customers).sort((a, b) => a.localeCompare(b));
+      multiSelectOptions.salesExec = Array.from(execs).sort((a, b) => a.localeCompare(b));
+      multiSelectOptions.status = Array.from(statuses).sort((a, b) => a.localeCompare(b));
+      multiSelectOptions.followUpStatus = Array.from(fupStatuses).sort((a, b) => a.localeCompare(b));
+
+      ['customer', 'salesExec', 'status', 'followUpStatus'].forEach(key => {
+        multiSelectState[key].clear();
+        renderMultiSelectOptions(key, '');
+        updateMultiSelectLabel(key);
+      });
     }
 
     function resetFilters() {
@@ -863,328 +911,595 @@
       document.getElementById('filterInvoiceNo').value = '';
       document.getElementById('filterDueDaysMin').value = '';
       document.getElementById('tableQuickSearch').value = '';
-
-      Object.keys(multiSelectState).forEach(key => {
+      ['customer', 'salesExec', 'status', 'followUpStatus'].forEach(key => {
         multiSelectState[key].clear();
-        document.querySelectorAll(`#ms-options-${key} input[type="checkbox"]`).forEach(cb => {
-          cb.checked = false;
-        });
+        const searchInput = document.getElementById(`ms-search-${key}`);
+        if (searchInput) searchInput.value = '';
+        renderMultiSelectOptions(key, '');
         updateMultiSelectLabel(key);
       });
-
       applyFilters();
     }
 
-    function isDateInRange(dateObj, fromDate, toDate) {
-      if (!fromDate && !toDate) return true;
-      if (!dateObj) return false;
-      const t = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()).getTime();
-      if (fromDate && t < fromDate.getTime()) return false;
-      if (toDate && t > toDate.getTime()) return false;
-      return true;
-    }
-
-    function matchesMultiSelect(set, value) {
-      if (!set || set.size === 0) return true;
-      const v = String(value || '').trim().toLowerCase();
-      return Array.from(set).some(s => s.trim().toLowerCase() === v);
-    }
-
-    // Core Filter & Render Engine
     function applyFilters() {
-      const fromStr = document.getElementById('filterFromDate').value;
-      const toStr = document.getElementById('filterToDate').value;
-      const selCustomers = multiSelectState.customer;
-      const selExecs = multiSelectState.salesExec;
-      const fInvNo = document.getElementById('filterInvoiceNo').value.trim().toLowerCase();
-      const selStatuses = multiSelectState.status;
-      const dueDaysRaw = document.getElementById('filterDueDaysMin').value.trim();
-      const hasDueDaysFilter = dueDaysRaw !== '' && !isNaN(Number(dueDaysRaw));
-      const minDueDays = hasDueDaysFilter ? Number(dueDaysRaw) : null;
+      const fromDateVal = document.getElementById('filterFromDate').value;
+      const toDateVal = document.getElementById('filterToDate').value;
+      const selectedCustomers = multiSelectState.customer;
+      const selectedExecs = multiSelectState.salesExec;
+      const invoiceNoFilter = document.getElementById('filterInvoiceNo').value.trim().toLowerCase();
+      const selectedStatuses = multiSelectState.status;
+      const dueDaysMinRaw = document.getElementById('filterDueDaysMin').value.trim();
+      const hasDueDaysMin = dueDaysMinRaw !== '' && !isNaN(Number(dueDaysMinRaw));
+      const dueDaysMinVal = hasDueDaysMin ? Number(dueDaysMinRaw) : null;
+      const selectedFupStatuses = multiSelectState.followUpStatus;
+      const quickSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
 
-      const qSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
-      const selFuStatuses = multiSelectState.followUpStatus;
+      const fromDate = fromDateVal ? new Date(fromDateVal + 'T00:00:00') : null;
+      const toDate = toDateVal ? new Date(toDateVal + 'T23:59:59') : null;
 
-      const fromDate = fromStr ? new Date(fromStr + 'T00:00:00') : null;
-      const toDate = toStr ? new Date(toStr + 'T23:59:59') : null;
+      receiptsByInvoiceKey = {};
+      rawReceipts.forEach(r => {
+        const invKey = String(getField(r, ['Invoices', 'Invoice No', 'Invoice']) || '').trim();
+        const payType = String(getField(r, ['Payment Type', 'Type', 'Receipt Type']) || '').trim();
+        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Amount', 'Paid Amount']));
+        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS']));
+        const recDate = parseDate(getField(r, ['Received Date', 'Receipt Date', 'Date', 'Payment Date']));
+        const mode = String(getField(r, ['Payment Mode', 'Mode']) || '').trim();
+        const remarks = String(getField(r, ['Remarks', 'Note', 'Notes']) || '').trim();
 
-      // Build lookup map from InvoiceKey / InvoiceNo to Invoice metadata
-      const invoiceByKey = {};
-      const invoiceByNo = {};
-      rawInvoices.forEach(inv => {
-        if (inv.invoiceKey) invoiceByKey[inv.invoiceKey.toLowerCase()] = inv;
-        if (inv.invoiceNo) invoiceByNo[inv.invoiceNo.toLowerCase()] = inv;
+        const normKey = invKey.toLowerCase();
+        if (!normKey) return;
+        if (!receiptsByInvoiceKey[normKey]) receiptsByInvoiceKey[normKey] = [];
+        receiptsByInvoiceKey[normKey].push({
+          raw: r,
+          invoiceKey: invKey,
+          paymentType: payType,
+          amountReceived: amtReceived,
+          tdsDeducted: tds,
+          receivedDate: recDate,
+          paymentMode: mode,
+          remarks: remarks
+        });
       });
 
-      // 1. Filter Invoices (DueDays > minDueDays when specified)
-      const filteredInvoices = rawInvoices.filter(inv => {
-        const refDate = inv.dispatchDate.dateObj || inv.timestamp.dateObj;
-        if (!isDateInRange(refDate, fromDate, toDate)) return false;
-        if (!matchesMultiSelect(selCustomers, inv.customerName)) return false;
-        if (!matchesMultiSelect(selExecs, inv.salesExec)) return false;
-        if (fInvNo && !inv.invoiceNo.toLowerCase().includes(fInvNo) && !inv.invoiceKey.toLowerCase().includes(fInvNo)) return false;
-        if (!matchesMultiSelect(selStatuses, inv.status)) return false;
-        if (hasDueDaysFilter && !(inv.dueDays > minDueDays)) return false;
-        if (qSearch) {
+      const allEnrichedInvoices = rawInvoices.map((r, idx) => {
+        const customerName = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+        const invoiceNo = String(getField(r, ['Invoice No', 'Invoice Number']) || '').trim();
+        const invoiceKey = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice']) || invoiceNo).trim();
+        const salesExec = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson']) || '').trim();
+        const dispatchDate = parseDate(getField(r, ['Dispatch Date', 'Invoice Date', 'Date']));
+        const dueDate = parseDate(getField(r, ['Due Date', 'DueDate']));
+        const status = String(getField(r, ['Status', 'Invoice Status']) || '').trim();
+        const invoiceAmount = parseNumber(getField(r, ['Invoice Amount', 'Bill Amount', 'Amount', 'Total Amount']));
+        const remainingAmount = parseNumber(getField(r, ['Remaining Amount', 'Balance Amount', 'Pending Amount', 'Remaining']));
+
+        const sheetDueDaysRaw = getField(r, ['Due Days', 'DueDays', 'Overdue Days', 'Days']);
+        let dueDays = 0;
+        if (sheetDueDaysRaw !== '' && sheetDueDaysRaw !== null && sheetDueDaysRaw !== undefined) {
+          dueDays = parseNumber(sheetDueDaysRaw);
+        } else if (dueDate) {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const due = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+          dueDays = Math.floor((today - due) / (1000 * 60 * 60 * 24));
+        }
+
+        const lookupKey = (invoiceKey || invoiceNo).toLowerCase();
+        const linkedReceipts = lookupKey && receiptsByInvoiceKey[lookupKey] ? receiptsByInvoiceKey[lookupKey] : [];
+        const totalReceived = linkedReceipts.reduce((sum, rec) => sum + rec.amountReceived, 0);
+
+        return {
+          _uid: `${invoiceKey || invoiceNo || 'row'}_${idx}`,
+          customerName,
+          invoiceNo,
+          invoiceKey,
+          salesExec,
+          dispatchDate,
+          dueDate,
+          dueDays,
+          status,
+          invoiceAmount,
+          totalReceived,
+          remainingAmount,
+          linkedReceipts
+        };
+      });
+
+      filteredInvoices = allEnrichedInvoices.filter(inv => {
+        if (fromDate && (!inv.dispatchDate || inv.dispatchDate < fromDate)) return false;
+        if (toDate && (!inv.dispatchDate || inv.dispatchDate > toDate)) return false;
+        if (selectedCustomers.size > 0 && !selectedCustomers.has(inv.customerName)) return false;
+        if (selectedExecs.size > 0 && !selectedExecs.has(inv.salesExec)) return false;
+        if (invoiceNoFilter && !inv.invoiceNo.toLowerCase().includes(invoiceNoFilter) && !inv.invoiceKey.toLowerCase().includes(invoiceNoFilter)) return false;
+        if (selectedStatuses.size > 0 && !selectedStatuses.has(inv.status)) return false;
+        if (hasDueDaysMin && !(inv.dueDays > dueDaysMinVal)) return false;
+        if (quickSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
-          if (!hay.includes(qSearch)) return false;
+          if (!hay.includes(quickSearch)) return false;
         }
         return true;
       });
 
-      const matchedInvoiceKeys = new Set(filteredInvoices.map(i => i.invoiceKey.toLowerCase()).filter(Boolean));
-      const matchedInvoiceNos = new Set(filteredInvoices.map(i => i.invoiceNo.toLowerCase()).filter(Boolean));
-      const allowedCustomersFromInv = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()));
-      const hasInvoiceSpecificFilter = Boolean(selExecs.size > 0 || selStatuses.size > 0 || fInvNo || qSearch || hasDueDaysFilter);
-
-      // 2. Filter Receipts (for KPIs)
-      const filteredReceipts = rawReceipts.filter(rec => {
-        const linkedInv = invoiceByKey[rec.invoiceID.toLowerCase()] || invoiceByNo[rec.invoiceNo.toLowerCase()];
-        const refDate = rec.receivedDate.dateObj || (linkedInv ? linkedInv.dispatchDate.dateObj : null);
-        if (!isDateInRange(refDate, fromDate, toDate)) return false;
-
-        const cust = rec.customerName || (linkedInv ? linkedInv.customerName : '');
-        if (!matchesMultiSelect(selCustomers, cust)) return false;
-
-        if (hasInvoiceSpecificFilter) {
-          const matchesKey = rec.invoiceID && matchedInvoiceKeys.has(rec.invoiceID.toLowerCase());
-          const matchesNo = rec.invoiceNo && matchedInvoiceNos.has(rec.invoiceNo.toLowerCase());
-          if (!matchesKey && !matchesNo) return false;
-        }
-        return true;
-      });
-
-      // Compute Overdue Remaining per Customer
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const customerOverdueMap = {};
-      const customerTotalRemainingMap = {};
-
-      rawInvoices.forEach(inv => {
-        const key = inv.customerName.trim().toLowerCase();
-        if (!key) return;
-        customerTotalRemainingMap[key] = (customerTotalRemainingMap[key] || 0) + inv.remainingAmount;
-
-        const isOverdue = (inv.dueDate.dateObj && inv.dueDate.dateObj < today) || inv.dueDays > 0;
-        if (isOverdue && inv.remainingAmount > 0) {
-          customerOverdueMap[key] = (customerOverdueMap[key] || 0) + inv.remainingAmount;
+      customerOverdueMap = {};
+      filteredInvoices.forEach(inv => {
+        if (inv.dueDays > 0 && inv.remainingAmount > 0) {
+          const cKey = inv.customerName.toLowerCase();
+          customerOverdueMap[cKey] = (customerOverdueMap[cKey] || 0) + inv.remainingAmount;
         }
       });
 
-      // 3. Filter FollowUpRecords
-      const filteredFollowUps = rawFollowUps
-        .filter(fu => {
-          if (!isDateInRange(fu.followUpDate.dateObj, fromDate, toDate)) return false;
-          if (!matchesMultiSelect(selCustomers, fu.customerName)) return false;
-          if (!matchesMultiSelect(selFuStatuses, fu.followUpStatus)) return false;
-          if (hasInvoiceSpecificFilter && !allowedCustomersFromInv.has(fu.customerName.toLowerCase())) return false;
-          return true;
+      const activeFilteredCustomerKeys = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()).filter(Boolean));
+      const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || quickSearch);
+
+      filteredFollowUps = rawFollowUps
+        .map(r => {
+          const customerName = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+          const followUpDate = parseDate(getField(r, ['Follow-Up Date', 'FollowUp Date', 'Date']));
+          const followUpStatus = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status']) || '').trim();
+          const committedAmount = parseNumber(getField(r, ['Committed Amount', 'Commitment Amount', 'Committed']));
+          const nextFollowUpDate = parseDate(getField(r, ['Next Follow-Up Date', 'Next FollowUp Date', 'Next Date']));
+          const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes', 'Note']) || '').trim();
+          const overdueSum = customerOverdueMap[customerName.toLowerCase()] || 0;
+
+          return {
+            customerName,
+            followUpDate,
+            followUpStatus,
+            committedAmount,
+            nextFollowUpDate,
+            remarks,
+            overdueSum
+          };
         })
-        .map(fu => {
-          const custKey = fu.customerName.trim().toLowerCase();
-          const overdueSum = customerOverdueMap[custKey] !== undefined
-            ? customerOverdueMap[custKey]
-            : (customerTotalRemainingMap[custKey] || 0);
-          return { ...fu, overdueSum };
+        .filter(fup => {
+          if (selectedCustomers.size > 0 && !selectedCustomers.has(fup.customerName)) return false;
+          if (selectedFupStatuses.size > 0 && !selectedFupStatuses.has(fup.followUpStatus)) return false;
+          if (hasInvoiceFilters && activeFilteredCustomerKeys.size > 0 && !activeFilteredCustomerKeys.has(fup.customerName.toLowerCase())) {
+            return false;
+          }
+          if (quickSearch) {
+            const hay = `${fup.customerName} ${fup.followUpStatus} ${fup.remarks}`.toLowerCase();
+            if (!hay.includes(quickSearch)) return false;
+          }
+          return true;
         });
 
-      currentInvoicesView = [...filteredInvoices];
-      currentFollowUpsView = [...filteredFollowUps];
-
-      updateKPIs(filteredInvoices, filteredReceipts, filteredFollowUps);
-      updateCharts(filteredInvoices, filteredFollowUps);
-      buildCustomerDisciplineLists(filteredInvoices, rawReceipts);
-
-      applySortToView('invoices');
-      applySortToView('followup');
-      applySortToView('ontime');
-      applySortToView('late');
-
+      computePaymentDiscipline(filteredInvoices);
+      updateKPIs();
+      updateCharts();
+      renderPaymentDisciplineTables();
       renderInvoicesTable();
       renderFollowUpTable();
-      renderDisciplineTables();
     }
 
-    // Generic Sort Handler when clicking any Table Header
-    function sortTable(tableKey, field) {
-      const state = sortState[tableKey];
-      if (state.key === field) {
-        state.dir = state.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        state.key = field;
-        state.dir = 'asc';
-      }
+    function computePaymentDiscipline(invoicesList) {
+      const custMap = {};
 
-      applySortToView(tableKey);
-      updateSortIcons(tableKey);
+      invoicesList.forEach(inv => {
+        const cName = inv.customerName || 'Unknown Customer';
+        if (!custMap[cName]) {
+          custMap[cName] = {
+            name: cName,
+            onTimeInvoices: 0,
+            lateInvoices: 0,
+            totalPaid: 0,
+            remainingDue: 0,
+            earlyDaysList: [],
+            maxDelayDays: 0
+          };
+        }
+        const entry = custMap[cName];
+        entry.totalPaid += inv.totalReceived;
 
-      if (tableKey === 'invoices') renderInvoicesTable();
-      else if (tableKey === 'followup') renderFollowUpTable();
-      else if (tableKey === 'ontime' || tableKey === 'late') renderDisciplineTables();
-    }
+        const isOverdueUnpaid = inv.remainingAmount > 0 && inv.dueDays > 0;
+        if (isOverdueUnpaid) {
+          entry.remainingDue += inv.remainingAmount;
+          entry.lateInvoices += 1;
+          if (inv.dueDays > entry.maxDelayDays) entry.maxDelayDays = inv.dueDays;
+        }
 
-    function applySortToView(tableKey) {
-      const state = sortState[tableKey];
-      if (!state.key) return;
+        let invHadLateReceipt = false;
+        let invHadOnTimeReceipt = false;
 
-      let arr = null;
-      if (tableKey === 'invoices') arr = currentInvoicesView;
-      else if (tableKey === 'followup') arr = currentFollowUpsView;
-      else if (tableKey === 'ontime') arr = currentOnTimeView;
-      else if (tableKey === 'late') arr = currentLateView;
+        inv.linkedReceipts.forEach(rec => {
+          if (rec.amountReceived > 0 && rec.receivedDate && inv.dueDate) {
+            const recDay = new Date(rec.receivedDate.getFullYear(), rec.receivedDate.getMonth(), rec.receivedDate.getDate());
+            const dueDay = new Date(inv.dueDate.getFullYear(), inv.dueDate.getMonth(), inv.dueDate.getDate());
+            const diffDays = Math.floor((recDay - dueDay) / (1000 * 60 * 60 * 24));
 
-      if (!arr) return;
+            if (diffDays > 0) {
+              invHadLateReceipt = true;
+              if (diffDays > entry.maxDelayDays) entry.maxDelayDays = diffDays;
+            } else {
+              invHadOnTimeReceipt = true;
+              entry.earlyDaysList.push(Math.abs(diffDays));
+            }
+          }
+        });
 
-      arr.sort((a, b) => compareValues(a[state.key], b[state.key], state.dir));
-    }
-
-    function compareValues(valA, valB, dir) {
-      if (valA && typeof valA === 'object' && 'dateObj' in valA) {
-        const tA = valA.dateObj instanceof Date && !isNaN(valA.dateObj) ? valA.dateObj.getTime() : null;
-        const tB = valB && valB.dateObj instanceof Date && !isNaN(valB.dateObj) ? valB.dateObj.getTime() : null;
-        if (tA === null && tB === null) return 0;
-        if (tA === null) return 1;
-        if (tB === null) return -1;
-        return dir === 'asc' ? tA - tB : tB - tA;
-      }
-
-      const numA = typeof valA === 'number' ? valA : (valA !== '' && !isNaN(Number(valA)) ? Number(valA) : NaN);
-      const numB = typeof valB === 'number' ? valB : (valB !== '' && !isNaN(Number(valB)) ? Number(valB) : NaN);
-
-      if (!isNaN(numA) && !isNaN(numB)) {
-        return dir === 'asc' ? numA - numB : numB - numA;
-      }
-
-      const strA = String(valA || '').toLowerCase();
-      const strB = String(valB || '').toLowerCase();
-      if (strA < strB) return dir === 'asc' ? -1 : 1;
-      if (strA > strB) return dir === 'asc' ? 1 : -1;
-      return 0;
-    }
-
-    function updateSortIcons(tableKey) {
-      const prefix = `sort-${tableKey}-`;
-      document.querySelectorAll(`[id^="${prefix}"]`).forEach(el => {
-        el.textContent = '⇅';
-        el.classList.remove('text-[#f38218]', 'font-bold');
+        if (invHadLateReceipt) {
+          entry.lateInvoices += 1;
+        } else if (invHadOnTimeReceipt && inv.remainingAmount <= 0) {
+          entry.onTimeInvoices += 1;
+        }
       });
 
-      const activeKey = sortState[tableKey].key;
-      const activeDir = sortState[tableKey].dir;
-      if (activeKey) {
-        const iconEl = document.getElementById(`${prefix}${activeKey}`);
-        if (iconEl) {
-          iconEl.textContent = activeDir === 'asc' ? '▲' : '▼';
-          iconEl.classList.add('text-[#f38218]', 'font-bold');
+      onTimeCustomersList = [];
+      lateCustomersList = [];
+
+      Object.values(custMap).forEach(c => {
+        c.avgEarly = c.earlyDaysList.length > 0
+          ? Math.round(c.earlyDaysList.reduce((a, b) => a + b, 0) / c.earlyDaysList.length)
+          : 0;
+
+        if (c.lateInvoices > 0 || c.remainingDue > 0) {
+          lateCustomersList.push(c);
+        } else if (c.onTimeInvoices > 0 || c.totalPaid > 0) {
+          onTimeCustomersList.push(c);
         }
-      }
+      });
+
+      document.getElementById('countOnTimeCust').textContent = onTimeCustomersList.length;
+      document.getElementById('countLateCust').textContent = lateCustomersList.length;
     }
 
-    // Update all 9 KPIs
-    function updateKPIs(invoices, receipts, followups) {
-      const validInvoiceNos = invoices.filter(i => i.invoiceNo !== '');
-      const countInvoiceNo = validInvoiceNos.length || invoices.length;
+    function updateKPIs() {
+      const invoiceNumbersSet = new Set();
+      const customersSet = new Set();
+      let sumInvoiceAmount = 0;
+      let sumRemainingAmount = 0;
+      const filteredInvoiceKeysLower = new Set();
 
-      const uniqueCustomers = new Set(invoices.map(i => i.customerName.trim().toLowerCase()).filter(Boolean));
+      filteredInvoices.forEach(inv => {
+        if (inv.invoiceNo) invoiceNumbersSet.add(inv.invoiceNo.toLowerCase());
+        else if (inv.invoiceKey) invoiceNumbersSet.add(inv.invoiceKey.toLowerCase());
 
-      const sumInvoiceAmount = invoices.reduce((acc, i) => acc + i.invoiceAmount, 0);
-      const sumRemainingAmount = invoices.reduce((acc, i) => acc + i.remainingAmount, 0);
+        if (inv.customerName) customersSet.add(inv.customerName.toLowerCase());
 
-      const sumReceivedAgainstInv = receipts
-        .filter(r => r.paymentType.trim().toLowerCase() === 'against invoice')
-        .reduce((acc, r) => acc + r.amountReceived, 0);
+        sumInvoiceAmount += inv.invoiceAmount;
+        sumRemainingAmount += inv.remainingAmount;
 
-      const sumDebitNote = receipts
-        .filter(r => r.paymentType.trim().toLowerCase() === 'debit note')
-        .reduce((acc, r) => acc + (r.debitNoteAmount || r.amountReceived), 0);
+        if (inv.invoiceKey) filteredInvoiceKeysLower.add(inv.invoiceKey.toLowerCase());
+        if (inv.invoiceNo) filteredInvoiceKeysLower.add(inv.invoiceNo.toLowerCase());
+      });
 
-      const sumCreditNote = receipts
-        .filter(r => r.paymentType.trim().toLowerCase() === 'credit note')
-        .reduce((acc, r) => acc + (r.creditNoteAmount || r.amountReceived), 0);
+      let sumReceivedAgainstInv = 0;
+      let sumDebitNote = 0;
+      let sumCreditNote = 0;
+      let sumTdsDeducted = 0;
 
-      const sumTdsDeducted = receipts.reduce((acc, r) => acc + r.tdsDeducted, 0);
-      const sumCommitted = followups.reduce((acc, f) => acc + f.committedAmount, 0);
+      const selectedCustomers = multiSelectState.customer;
+      const fromDateVal = document.getElementById('filterFromDate').value;
+      const toDateVal = document.getElementById('filterToDate').value;
+      const invoiceNoFilter = document.getElementById('filterInvoiceNo').value.trim();
+      const selectedStatuses = multiSelectState.status;
+      const dueDaysMinRaw = document.getElementById('filterDueDaysMin').value.trim();
+      const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '');
 
-      document.getElementById('kpiInvoiceCount').textContent = countInvoiceNo.toLocaleString('en-IN');
-      document.getElementById('kpiCustomerCount').textContent = uniqueCustomers.size.toLocaleString('en-IN');
+      rawReceipts.forEach(r => {
+        const invKey = String(getField(r, ['Invoices', 'Invoice No', 'Invoice']) || '').trim().toLowerCase();
+        const payType = String(getField(r, ['Payment Type', 'Type', 'Receipt Type']) || '').trim().toLowerCase();
+        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Amount', 'Paid Amount']));
+        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS']));
+        const recCust = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+
+        const matchesInvoice = filteredInvoiceKeysLower.has(invKey);
+        const matchesCustomerOnly = !invKey && selectedCustomers.size > 0 && selectedCustomers.has(recCust);
+
+        if (anyInvoiceFilterActive) {
+          if (!matchesInvoice && !matchesCustomerOnly) return;
+        }
+
+        if (payType === 'against invoice') {
+          sumReceivedAgainstInv += amtReceived;
+        } else if (payType === 'debit note') {
+          sumDebitNote += amtReceived;
+        } else if (payType === 'credit note') {
+          sumCreditNote += amtReceived;
+        }
+        sumTdsDeducted += tds;
+      });
+
+      let sumCommittedAmount = 0;
+      filteredFollowUps.forEach(fup => {
+        sumCommittedAmount += fup.committedAmount;
+      });
+
+      document.getElementById('kpiInvoiceCount').textContent = invoiceNumbersSet.size.toLocaleString('en-IN');
+      document.getElementById('kpiCustomerCount').textContent = customersSet.size.toLocaleString('en-IN');
       document.getElementById('kpiInvoiceAmount').textContent = formatINR(sumInvoiceAmount);
       document.getElementById('kpiRemainingAmount').textContent = formatINR(sumRemainingAmount);
       document.getElementById('kpiReceivedAgainstInv').textContent = formatINR(sumReceivedAgainstInv);
       document.getElementById('kpiDebitNote').textContent = formatINR(sumDebitNote);
       document.getElementById('kpiCreditNote').textContent = formatINR(sumCreditNote);
-      document.getElementById('kpiCommittedAmount').textContent = formatINR(sumCommitted);
+      document.getElementById('kpiCommittedAmount').textContent = formatINR(sumCommittedAmount);
       document.getElementById('kpiTdsDeducted').textContent = formatINR(sumTdsDeducted);
     }
 
-    // Update all 3 Bar Charts
-    function updateCharts(invoices, followups) {
-      const activeMap = {};
-      invoices.forEach(inv => {
-        if (inv.status.trim().toLowerCase() === 'pending') return;
-        if (inv.remainingAmount <= 0) return;
-        const name = inv.customerName || 'Unknown';
-        activeMap[name] = (activeMap[name] || 0) + inv.remainingAmount;
+    function updateCharts() {
+      // 1. Top Customers - Active Outstanding (Exclude Status = Pending)
+      const activeOutMap = {};
+      filteredInvoices.forEach(inv => {
+        if (String(inv.status).trim().toLowerCase() === 'pending') return;
+        const c = inv.customerName || 'Unknown';
+        activeOutMap[c] = (activeOutMap[c] || 0) + inv.remainingAmount;
       });
-      const topActive = Object.entries(activeMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topActiveOut = Object.entries(activeOutMap)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
 
+      // 2. Top Customers - Committed Amount
       const committedMap = {};
-      followups.forEach(fu => {
-        if (fu.committedAmount <= 0) return;
-        const name = fu.customerName || 'Unknown';
-        committedMap[name] = (committedMap[name] || 0) + fu.committedAmount;
+      filteredFollowUps.forEach(fup => {
+        const c = fup.customerName || 'Unknown';
+        committedMap[c] = (committedMap[c] || 0) + fup.committedAmount;
       });
-      const topCommitted = Object.entries(committedMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topCommitted = Object.entries(committedMap)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
 
-      const overallMap = {};
-      invoices.forEach(inv => {
-        if (inv.remainingAmount <= 0) return;
-        const name = inv.customerName || 'Unknown';
-        overallMap[name] = (overallMap[name] || 0) + inv.remainingAmount;
+      // 3. Top Customers - Overall Remaining Amount
+      const overallRemMap = {};
+      filteredInvoices.forEach(inv => {
+        const c = inv.customerName || 'Unknown';
+        overallRemMap[c] = (overallRemMap[c] || 0) + inv.remainingAmount;
       });
-      const topOverall = Object.entries(overallMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topOverallRem = Object.entries(overallRemMap)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
 
-      chartActive = renderHorizontalBar(chartActive, 'chartActiveOutstanding', topActive, 'Active Outstanding (₹)', '#e11d48');
-      chartCommitted = renderHorizontalBar(chartCommitted, 'chartCommittedAmount', topCommitted, 'Committed Amount (₹)', '#0d9488');
-      chartOverall = renderHorizontalBar(chartOverall, 'chartOverallRemaining', topOverall, 'Overall Remaining (₹)', '#f38218');
-    }
+      chartActiveOutInstance = renderHorizontalBarChart(
+        chartActiveOutInstance,
+        'chartActiveOutstanding',
+        topActiveOut.map(x => x[0]),
+        topActiveOut.map(x => x[1]),
+        '#e11d48',
+        'Active Outstanding'
+      );
 
-    function renderHorizontalBar(instance, canvasId, entries, label, color) {
-      if (instance) instance.destroy();
-      const ctx = document.getElementById(canvasId).getContext('2d');
-      return new Chart(ctx, {
+      chartCommittedInstance = renderHorizontalBarChart(
+        chartCommittedInstance,
+        'chartCommittedAmount',
+        topCommitted.map(x => x[0]),
+        topCommitted.map(x => x[1]),
+        '#0d9488',
+        'Committed Amount'
+      );
+
+      chartOverallRemInstance = renderHorizontalBarChart(
+        chartOverallRemInstance,
+        'chartOverallRemaining',
+        topOverallRem.map(x => x[0]),
+        topOverallRem.map(x => x[1]),
+        '#f38218',
+        'Overall Remaining'
+      );
+
+      // 4. Sales Exec: Remaining by Status (Stacked Vertical Bar with dark pill labels)
+      const execStatusMap = {};
+      const allStatusKeys = new Set();
+      filteredInvoices.forEach(inv => {
+        const ex = inv.salesExec || 'UNASSIGNED';
+        const st = (inv.status || 'OTHER').toUpperCase();
+        allStatusKeys.add(st);
+        if (!execStatusMap[ex]) execStatusMap[ex] = { total: 0 };
+        execStatusMap[ex][st] = (execStatusMap[ex][st] || 0) + inv.remainingAmount;
+        execStatusMap[ex].total += inv.remainingAmount;
+      });
+      const topExecs = Object.entries(execStatusMap)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 8);
+      const statusList = Array.from(allStatusKeys);
+      const statusPalette = ['#15803d', '#d97706', '#dc2626', '#2563eb', '#7c3aed'];
+
+      if (chartExecStatusInstance) chartExecStatusInstance.destroy();
+      const ctxExec = document.getElementById('chartExecStatus').getContext('2d');
+      chartExecStatusInstance = new Chart(ctxExec, {
         type: 'bar',
         data: {
-          labels: entries.map(e => e[0].length > 22 ? e[0].substring(0, 22) + '...' : e[0]),
+          labels: topExecs.map(([k]) => k),
+          datasets: statusList.map((st, idx) => ({
+            label: st,
+            data: topExecs.map(([, obj]) => Math.round(obj[st] || 0)),
+            backgroundColor: statusPalette[idx % statusPalette.length],
+            borderRadius: 3
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${formatINR(ctx.raw)}`
+              }
+            },
+            datalabels: {
+              ...PILL_DATALABEL,
+              formatter: val => val > 0 ? formatRupeeBadge(val) : ''
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: {
+                font: { size: 10 },
+                callback: v => v >= 100000 ? `₹${(v / 100000).toFixed(0)}L` : `₹${v.toLocaleString('en-IN')}`
+              }
+            }
+          }
+        }
+      });
+
+      // 5. Status Share by Remaining (%) Doughnut with dark pill labels
+      const stShareMap = {};
+      filteredInvoices.forEach(inv => {
+        const st = (inv.status || 'OTHER').toUpperCase();
+        stShareMap[st] = (stShareMap[st] || 0) + inv.remainingAmount;
+      });
+      const stShareEntries = Object.entries(stShareMap).filter(([, v]) => v > 0);
+
+      if (chartStatusPctInstance) chartStatusPctInstance.destroy();
+      const ctxPct = document.getElementById('chartStatusPct').getContext('2d');
+      chartStatusPctInstance = new Chart(ctxPct, {
+        type: 'doughnut',
+        data: {
+          labels: stShareEntries.map(([k]) => k),
           datasets: [{
-            label: label,
-            data: entries.map(e => e[1]),
-            backgroundColor: color,
-            borderRadius: 4
+            data: stShareEntries.map(([, v]) => Math.round(v)),
+            backgroundColor: ['#15803d', '#d97706', '#dc2626', '#2563eb', '#7c3aed'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
           }]
         },
         options: {
-          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '52%',
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.label}: ${formatINR(ctx.raw)}`
+              }
+            },
+            datalabels: {
+              ...PILL_DATALABEL,
+              formatter: (val, ctx) => {
+                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                if (!total || val <= 0) return '';
+                const pct = Math.round((val / total) * 100);
+                return pct >= 2 ? `${pct}%` : '';
+              }
+            }
+          }
+        }
+      });
+
+      // 6. Aging Bucket Remaining with dark pill labels
+      const agingBuckets = {
+        '0–30 Days': 0,
+        '31–60 Days': 0,
+        '61–90 Days': 0,
+        '90+ Days': 0
+      };
+      filteredInvoices.forEach(inv => {
+        if (inv.remainingAmount <= 0) return;
+        const d = Number(inv.dueDays) || 0;
+        if (d <= 30) agingBuckets['0–30 Days'] += inv.remainingAmount;
+        else if (d <= 60) agingBuckets['31–60 Days'] += inv.remainingAmount;
+        else if (d <= 90) agingBuckets['61–90 Days'] += inv.remainingAmount;
+        else agingBuckets['90+ Days'] += inv.remainingAmount;
+      });
+      const agingEntries = Object.entries(agingBuckets);
+
+      if (chartAgingBucketInstance) chartAgingBucketInstance.destroy();
+      const ctxAging = document.getElementById('chartAgingBucket').getContext('2d');
+      chartAgingBucketInstance = new Chart(ctxAging, {
+        type: 'bar',
+        data: {
+          labels: agingEntries.map(([k]) => k),
+          datasets: [{
+            label: 'Remaining Amount',
+            data: agingEntries.map(([, v]) => Math.round(v)),
+            backgroundColor: ['#0284c7', '#d97706', '#ea580c', '#dc2626'],
+            borderRadius: 5
+          }]
+        },
+        options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                title: (items) => entries[items[0].dataIndex]?.[0] || '',
-                label: (ctx) => ' ' + formatINR(ctx.raw)
+                label: ctx => `Remaining: ${formatINR(ctx.raw)}`
               }
+            },
+            datalabels: {
+              ...PILL_DATALABEL,
+              anchor: 'end',
+              align: 'top',
+              offset: 4,
+              formatter: val => val > 0 ? formatRupeeBadge(val) : ''
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                font: { size: 10 },
+                callback: v => v >= 100000 ? `₹${(v / 100000).toFixed(0)}L` : `₹${v.toLocaleString('en-IN')}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHorizontalBarChart(existingInstance, canvasId, labels, data, colorHex, labelName) {
+      if (existingInstance) existingInstance.destroy();
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      return new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Data'],
+          datasets: [{
+            label: labelName,
+            data: data.length ? data : [0],
+            backgroundColor: colorHex,
+            borderRadius: 4,
+            barPercentage: 0.72
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 56 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${labelName}: ${formatINR(ctx.raw)}`
+              }
+            },
+            datalabels: {
+              ...PILL_DATALABEL,
+              anchor: 'end',
+              align: 'right',
+              offset: 6,
+              formatter: val => val > 0 ? formatRupeeBadge(val) : ''
             }
           },
           scales: {
             x: {
+              beginAtZero: true,
               ticks: {
-                callback: (val) => '₹' + (val >= 100000 ? (val / 100000).toFixed(1) + 'L' : val.toLocaleString('en-IN')),
-                font: { size: 10 }
+                font: { size: 10 },
+                callback: val => {
+                  if (val >= 100000) return `₹${(val / 100000).toFixed(0)}L`;
+                  if (val >= 1000) return `₹${(val / 1000).toFixed(0)}k`;
+                  return `₹${val}`;
+                }
               },
               grid: { color: '#f1f5f9' }
             },
             y: {
-              ticks: { font: { size: 11, weight: '500' } },
+              ticks: {
+                font: { size: 10.5 },
+                callback: function(value) {
+                  const lbl = this.getLabelForValue(value);
+                  return lbl && lbl.length > 26 ? lbl.substring(0, 25) + '…' : lbl;
+                }
+              },
               grid: { display: false }
             }
           }
@@ -1192,354 +1507,304 @@
       });
     }
 
-    // Toggle a single inline receipt breakdown row
-    function toggleReceiptRow(rowIdx) {
-      const detailRow = document.getElementById(`receipt-detail-${rowIdx}`);
-      const icon = document.getElementById(`receipt-icon-${rowIdx}`);
-      if (!detailRow) return;
-
-      const isHidden = detailRow.classList.contains('hidden');
-      if (isHidden) {
-        detailRow.classList.remove('hidden');
-        if (icon) {
-          icon.classList.remove('fa-plus-circle');
-          icon.classList.add('fa-minus-circle', 'text-[#f38218]');
-        }
+    function sortTable(tableKey, colKey) {
+      const st = sortState[tableKey];
+      if (!st) return;
+      if (st.key === colKey) {
+        st.dir = st.dir === 'asc' ? 'desc' : 'asc';
       } else {
-        detailRow.classList.add('hidden');
-        if (icon) {
-          icon.classList.remove('fa-minus-circle', 'text-[#f38218]');
-          icon.classList.add('fa-plus-circle');
+        st.key = colKey;
+        const stringCols = ['name', 'customerName', 'invoiceNo', 'salesExec', 'invoiceKey', 'status', 'followUpStatus', 'remarks'];
+        st.dir = stringCols.includes(colKey) ? 'asc' : 'desc';
+      }
+      if (tableKey === 'invoices') renderInvoicesTable();
+      else if (tableKey === 'followup') renderFollowUpTable();
+      else renderPaymentDisciplineTables();
+    }
+
+    function updateSortIndicators(tableKey, listToClear) {
+      const st = sortState[tableKey];
+      listToClear.forEach(k => {
+        const el = document.getElementById(`sort-${tableKey}-${k}`);
+        if (!el) return;
+        if (st && st.key === k) {
+          el.textContent = st.dir === 'asc' ? '▲' : '▼';
+          el.classList.remove('opacity-80', 'text-slate-400');
+          el.classList.add('text-[#f38218]', 'font-bold');
+        } else {
+          el.textContent = '⇅';
+          el.classList.remove('text-[#f38218]', 'font-bold');
+          el.classList.add('opacity-80');
         }
+      });
+    }
+
+    function compareValues(a, b, dir) {
+      const mult = dir === 'asc' ? 1 : -1;
+      const aNull = a === null || a === undefined || a === '';
+      const bNull = b === null || b === undefined || b === '';
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+
+      if (a instanceof Date || b instanceof Date) {
+        const ta = a instanceof Date ? a.getTime() : 0;
+        const tb = b instanceof Date ? b.getTime() : 0;
+        return (ta - tb) * mult;
+      }
+
+      if (typeof a === 'number' && typeof b === 'number') {
+        return (a - b) * mult;
+      }
+
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * mult;
+    }
+
+    function renderPaymentDisciplineTables() {
+      const tbodyOnTime = document.getElementById('tbodyOnTimeCustomers');
+      const tbodyLate = document.getElementById('tbodyLateCustomers');
+
+      updateSortIndicators('ontime', ['name', 'onTimeInvoices', 'totalPaid', 'avgEarly']);
+      updateSortIndicators('late', ['name', 'lateInvoices', 'remainingDue', 'maxDelayDays']);
+
+      const sortedOnTime = [...onTimeCustomersList].sort((a, b) => compareValues(a[sortState.ontime.key], b[sortState.ontime.key], sortState.ontime.dir));
+      const sortedLate = [...lateCustomersList].sort((a, b) => compareValues(a[sortState.late.key], b[sortState.late.key], sortState.late.dir));
+
+      if (sortedOnTime.length === 0) {
+        tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No customers with strictly on-time payments in selection</td></tr>`;
+      } else {
+        tbodyOnTime.innerHTML = sortedOnTime.map(c => `
+          <tr class="hover:bg-emerald-50/40">
+            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${c.onTimeInvoices}</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatINR(c.totalPaid)}</td>
+            <td class="py-2 px-3 text-right text-emerald-600 font-medium tabular-nums">${c.avgEarly} days</td>
+          </tr>
+        `).join('');
+      }
+
+      if (sortedLate.length === 0) {
+        tbodyLate.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No delayed or overdue customers in selection</td></tr>`;
+      } else {
+        tbodyLate.innerHTML = sortedLate.map(c => `
+          <tr class="hover:bg-rose-50/40">
+            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-rose-700 tabular-nums">${c.lateInvoices}</td>
+            <td class="py-2 px-3 text-right font-bold text-rose-600 tabular-nums">${formatINR(c.remainingDue)}</td>
+            <td class="py-2 px-3 text-right tabular-nums"><span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">${c.maxDelayDays}d</span></td>
+          </tr>
+        `).join('');
       }
     }
 
-    // Expand / Collapse all inline receipt rows
-    function toggleAllReceipts(expand) {
-      const detailRows = document.querySelectorAll('.receipt-detail-row');
-      const icons = document.querySelectorAll('.receipt-toggle-icon');
-      detailRows.forEach(row => {
-        if (expand) row.classList.remove('hidden');
-        else row.classList.add('hidden');
-      });
-      icons.forEach(icon => {
-        if (expand) {
-          icon.classList.remove('fa-plus-circle');
-          icon.classList.add('fa-minus-circle', 'text-[#f38218]');
-        } else {
-          icon.classList.remove('fa-minus-circle', 'text-[#f38218]');
-          icon.classList.add('fa-plus-circle');
-        }
-      });
+    function toggleInvoiceRow(uid) {
+      if (expandedInvoiceIds.has(uid)) {
+        expandedInvoiceIds.delete(uid);
+      } else {
+        expandedInvoiceIds.add(uid);
+      }
+      renderInvoicesTable();
     }
 
-    // Render Invoices Table with Inline Receipt Cards Grid (DueDays right after DueDate)
+    function toggleAllReceipts(expand) {
+      expandedInvoiceIds.clear();
+      if (expand) {
+        filteredInvoices.forEach(inv => expandedInvoiceIds.add(inv._uid));
+      }
+      renderInvoicesTable();
+    }
+
+    function renderReceiptsCardGrid(receipts) {
+      if (!receipts || receipts.length === 0) {
+        return `<div class="text-xs text-slate-400 italic py-2">No receipt records found for this invoice.</div>`;
+      }
+
+      const cardsHtml = receipts.map((rec, i) => {
+        const ptLower = (rec.paymentType || '').toLowerCase();
+        let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+        if (ptLower.includes('against invoice')) badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        else if (ptLower.includes('debit')) badgeClass = 'bg-orange-50 text-orange-700 border-orange-200';
+        else if (ptLower.includes('credit')) badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
+
+        return `
+          <div class="receipt-card flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receipt #${i + 1}</span>
+                <div class="text-sm font-bold text-slate-900 mt-0.5 tabular-nums">${formatINR(rec.amountReceived)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass} whitespace-nowrap">
+                ${escapeHtml(rec.paymentType || 'Receipt')}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
+              <div>
+                <span class="text-slate-400 block">Received Date</span>
+                <span class="font-semibold text-slate-700 tabular-nums">${formatDateDisplay(rec.receivedDate)}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">TDS Deducted</span>
+                <span class="font-semibold text-cyan-700 tabular-nums">${formatINR(rec.tdsDeducted)}</span>
+              </div>
+            </div>
+
+            ${rec.paymentMode ? `
+              <div class="text-[11px] text-slate-500">
+                <span class="text-slate-400">Mode:</span> <span class="font-medium text-slate-700">${escapeHtml(rec.paymentMode)}</span>
+              </div>
+            ` : ''}
+
+            ${rec.remarks ? `
+              <div class="text-[11px] text-slate-600 bg-slate-50 rounded-md px-2.5 py-1.5 border border-slate-100 break-words whitespace-normal">
+                <span class="font-semibold text-slate-500">Remarks:</span> ${escapeHtml(rec.remarks)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${cardsHtml}</div>`;
+    }
+
     function renderInvoicesTable() {
-      const receiptsByKey = {};
-      const receiptsByNo = {};
+      const tbody = document.getElementById('tbodyInvoices');
+      document.getElementById('invoiceTableCount').textContent = filteredInvoices.length.toLocaleString('en-IN');
 
-      rawReceipts.forEach(rec => {
-        if (rec.invoiceID) {
-          const k = rec.invoiceID.trim().toLowerCase();
-          if (!receiptsByKey[k]) receiptsByKey[k] = [];
-          receiptsByKey[k].push(rec);
-        }
-        if (rec.invoiceNo) {
-          const n = rec.invoiceNo.trim().toLowerCase();
-          if (!receiptsByNo[n]) receiptsByNo[n] = [];
-          receiptsByNo[n].push(rec);
-        }
-      });
+      updateSortIndicators('invoices', [
+        'customerName', 'invoiceNo', 'salesExec', 'dispatchDate', 'dueDate',
+        'dueDays', 'invoiceKey', 'status', 'invoiceAmount', 'totalReceived', 'remainingAmount'
+      ]);
 
-      document.getElementById('invoiceTableCount').textContent = currentInvoicesView.length;
-      const tbodyInv = document.getElementById('tbodyInvoices');
-
-      if (currentInvoicesView.length === 0) {
-        tbodyInv.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-400">No matching invoice records found.</td></tr>`;
+      if (filteredInvoices.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">No matching invoices found.</td></tr>`;
         return;
       }
 
-      tbodyInv.innerHTML = currentInvoicesView.map((inv, idx) => {
-        const matchedMap = new Map();
-        const byK = inv.invoiceKey ? (receiptsByKey[inv.invoiceKey.trim().toLowerCase()] || []) : [];
-        const byN = inv.invoiceNo ? (receiptsByNo[inv.invoiceNo.trim().toLowerCase()] || []) : [];
-        [...byK, ...byN].forEach((r, rIdx) => {
-          const uid = r.receiptID || `${r.invoiceID}-${r.invoiceNo}-${r.amountReceived}-${rIdx}`;
-          if (!matchedMap.has(uid)) matchedMap.set(uid, r);
-        });
-        const linkedReceipts = Array.from(matchedMap.values());
-        const recCount = linkedReceipts.length;
+      const sortedInvoices = [...filteredInvoices].sort((a, b) =>
+        compareValues(a[sortState.invoices.key], b[sortState.invoices.key], sortState.invoices.dir)
+      );
 
-        let inlineReceiptHtml = '';
-        if (recCount === 0) {
-          inlineReceiptHtml = `
-            <div class="text-xs text-slate-500 py-3 px-4 bg-white rounded-lg border border-dashed border-slate-300 flex items-center justify-between">
-              <span>No receipt entries recorded against <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong> yet.</span>
-              <span class="text-[11px] text-slate-400">Invoice ID: ${escapeHtml(inv.invoiceKey || '-')}</span>
-            </div>
-          `;
-        } else {
-          const totalRecAmt = linkedReceipts.reduce((s, r) => s + r.amountReceived, 0);
-          const totalTdsAmt = linkedReceipts.reduce((s, r) => s + r.tdsDeducted, 0);
+      let html = '';
+      sortedInvoices.forEach(inv => {
+        const isExpanded = expandedInvoiceIds.has(inv._uid);
+        const recCount = inv.linkedReceipts.length;
 
-          const cardsHtml = linkedReceipts.map(r => {
-            const extraParts = [];
-            if (r.tdsDeducted > 0) extraParts.push(`TDS: ${formatINR(r.tdsDeducted)}`);
-            if (r.creditNoteAmount > 0) extraParts.push(`CN: ${formatINR(r.creditNoteAmount)}`);
-            if (r.debitNoteAmount > 0) extraParts.push(`DN: ${formatINR(r.debitNoteAmount)}`);
-            const metaSubline = extraParts.length ? extraParts.join(' • ') : 'No TDS / CN / DN';
-
-            return `
-              <div class="receipt-card flex flex-col justify-between gap-2 whitespace-normal">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-100">
-                    ${escapeHtml(r.receiptID || 'RECEIPT')}
-                  </span>
-                  <span class="text-[11px] font-medium text-slate-500">
-                    ${escapeHtml(r.receivedDate.formatted)}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    ${escapeHtml(r.paymentType || 'Receipt')}
-                  </span>
-                </div>
-                <div class="flex items-baseline justify-between gap-2 pt-0.5">
-                  <div class="text-sm font-bold text-slate-900">
-                    ${formatINR(r.amountReceived)}
-                  </div>
-                  <div class="text-[11px] font-medium text-slate-500 text-right">
-                    ${escapeHtml(metaSubline)}
-                  </div>
-                </div>
-                <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-1.5">
-                  <span class="font-semibold text-slate-600">Remarks:</span> ${escapeHtml(r.remarks || '-')}
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          inlineReceiptHtml = `
-            <div class="py-1">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-800">Receipt Breakdown</span>
-                  <span class="text-[11px] text-slate-500">• ${recCount} ${recCount === 1 ? 'entry' : 'entries'} for <strong>${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</strong></span>
-                </div>
-                <div class="text-[11px] font-semibold text-slate-600">
-                  Total Received: <span class="text-emerald-700">${formatINR(totalRecAmt)}</span>
-                  <span class="mx-1.5 text-slate-300">|</span>
-                  Total TDS: <span class="text-cyan-700">${formatINR(totalTdsAmt)}</span>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                ${cardsHtml}
-              </div>
-            </div>
-          `;
+        const stLower = inv.status.toLowerCase();
+        let statusBadge = 'bg-slate-100 text-slate-700';
+        if (stLower.includes('paid') || stLower.includes('settled') || stLower.includes('clear')) {
+          statusBadge = 'bg-emerald-100 text-emerald-800';
+        } else if (stLower.includes('pending')) {
+          statusBadge = 'bg-amber-100 text-amber-800';
+        } else if (stLower.includes('overdue') || stLower.includes('due')) {
+          statusBadge = 'bg-rose-100 text-rose-800';
+        } else if (inv.status) {
+          statusBadge = 'bg-blue-100 text-blue-800';
         }
 
-        return `
-          <tr onclick="toggleReceiptRow(${idx})" class="hover:bg-orange-50/40 transition cursor-pointer select-none">
-            <td class="py-2 px-3 text-center">
-              <i id="receipt-icon-${idx}" class="fas fa-plus-circle receipt-toggle-icon text-slate-400 hover:text-[#f38218] transition text-xs"></i>
+        const dueDaysBadge = inv.dueDays > 0
+          ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${inv.dueDays}d</span>`
+          : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold tabular-nums">${inv.dueDays}d</span>`;
+
+        html += `
+          <tr onclick="toggleInvoiceRow('${inv._uid}')" class="hover:bg-orange-50/50 cursor-pointer transition ${isExpanded ? 'bg-orange-50/40' : ''}">
+            <td class="py-2.5 px-3 text-center text-slate-500">
+              <i class="fas ${isExpanded ? 'fa-chevron-down text-[#f38218]' : 'fa-chevron-right'} text-xs"></i>
             </td>
-            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(inv.customerName)}</td>
-            <td class="py-2 px-3 font-semibold text-blue-700">${escapeHtml(inv.invoiceNo)}</td>
-            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.salesExec)}</td>
-            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dispatchDate.formatted)}</td>
-            <td class="py-2 px-3 text-slate-600">${escapeHtml(inv.dueDate.formatted)}</td>
-            <td class="py-2 px-3 text-right font-semibold ${inv.dueDays > 0 && inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-700'}">${inv.dueDays}</td>
-            <td class="py-2 px-3 text-slate-500">${escapeHtml(inv.invoiceKey)}</td>
-            <td class="py-2 px-3">${getStatusBadge(inv.status)}</td>
-            <td class="py-2 px-3 text-right font-medium">${formatINR(inv.invoiceAmount)}</td>
-            <td class="py-2 px-3 text-right text-emerald-700 font-medium">
-              ${formatINR(inv.totalReceived)}
-              <span class="ml-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${recCount}</span>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(inv.customerName)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-700">${escapeHtml(inv.invoiceNo)}</td>
+            <td class="py-2.5 px-3 text-slate-600">${escapeHtml(inv.salesExec || '-')}</td>
+            <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDateDisplay(inv.dispatchDate)}</td>
+            <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDateDisplay(inv.dueDate)}</td>
+            <td class="py-2.5 px-3 text-right">${dueDaysBadge}</td>
+            <td class="py-2.5 px-3 text-slate-700">
+              ${escapeHtml(inv.invoiceKey || '-')}
+              ${recCount > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums">${recCount}</span>` : ''}
             </td>
-            <td class="py-2 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'}">${formatINR(inv.remainingAmount)}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusBadge}">${escapeHtml(inv.status || 'N/A')}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(inv.invoiceAmount)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatINR(inv.totalReceived)}</td>
+            <td class="py-2.5 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatINR(inv.remainingAmount)}</td>
           </tr>
-          <tr id="receipt-detail-${idx}" class="receipt-detail-row hidden bg-slate-50/90">
-            <td colspan="12" class="px-5 py-3 border-b border-slate-200">
-              ${inlineReceiptHtml}
+        `;
+
+        if (isExpanded) {
+          const sumRecAmt = inv.linkedReceipts.reduce((s, x) => s + x.amountReceived, 0);
+          const sumRecTds = inv.linkedReceipts.reduce((s, x) => s + x.tdsDeducted, 0);
+
+          html += `
+            <tr class="bg-slate-50/90">
+              <td colspan="12" class="p-4 border-t border-b border-orange-200/70">
+                <div class="bg-slate-100/80 rounded-xl p-3.5 border border-slate-200">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                      <i class="fas fa-receipt text-[#f38218]"></i>
+                      Linked Receipts for Invoice <span class="text-slate-900 font-mono">${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</span>
+                      <span class="text-slate-400 font-normal normal-case">(${recCount} ${recCount === 1 ? 'receipt' : 'receipts'})</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-semibold tabular-nums">
+                      <span class="text-emerald-700">Total Received: ${formatINR(sumRecAmt)}</span>
+                      <span class="text-cyan-700">Total TDS: ${formatINR(sumRecTds)}</span>
+                    </div>
+                  </div>
+                  ${renderReceiptsCardGrid(inv.linkedReceipts)}
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    function renderFollowUpTable() {
+      const tbody = document.getElementById('tbodyFollowUp');
+      document.getElementById('followupTableCount').textContent = filteredFollowUps.length.toLocaleString('en-IN');
+
+      updateSortIndicators('followup', [
+        'customerName', 'followUpDate', 'followUpStatus', 'committedAmount',
+        'nextFollowUpDate', 'remarks', 'overdueSum'
+      ]);
+
+      if (filteredFollowUps.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No follow-up records match the current filters.</td></tr>`;
+        return;
+      }
+
+      const sortedFollowUps = [...filteredFollowUps].sort((a, b) =>
+        compareValues(a[sortState.followup.key], b[sortState.followup.key], sortState.followup.dir)
+      );
+
+      tbody.innerHTML = sortedFollowUps.map(fup => {
+        const fsLower = fup.followUpStatus.toLowerCase();
+        let fupBadge = 'bg-slate-100 text-slate-700';
+        if (fsLower.includes('commit') || fsLower.includes('prom')) fupBadge = 'bg-teal-100 text-teal-800';
+        else if (fsLower.includes('escal') || fsLower.includes('hold') || fsLower.includes('disput')) fupBadge = 'bg-rose-100 text-rose-800';
+        else if (fsLower.includes('follow') || fsLower.includes('pend')) fupBadge = 'bg-amber-100 text-amber-800';
+        else if (fup.followUpStatus) fupBadge = 'bg-indigo-100 text-indigo-800';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(fup.customerName)}</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.followUpDate)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${fupBadge}">${escapeHtml(fup.followUpStatus || 'N/A')}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-teal-700 whitespace-nowrap tabular-nums">${formatINR(fup.committedAmount)}</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.nextFollowUpDate)}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-md whitespace-normal break-words">${escapeHtml(fup.remarks || '-')}</td>
+            <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap tabular-nums ${fup.overdueSum > 0 ? 'text-rose-600' : 'text-slate-500'}">
+              ${formatINR(fup.overdueSum)}
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    // Render FollowUpRecord Table
-    function renderFollowUpTable() {
-      document.getElementById('followupTableCount').textContent = currentFollowUpsView.length;
-      const tbodyFu = document.getElementById('tbodyFollowUp');
-
-      if (currentFollowUpsView.length === 0) {
-        tbodyFu.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching follow-up records found.</td></tr>`;
-        return;
-      }
-
-      tbodyFu.innerHTML = currentFollowUpsView.map(fu => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="py-2 px-3 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(fu.customerName)}</td>
-          <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.followUpDate.formatted)}</td>
-          <td class="py-2 px-3 whitespace-nowrap">${getStatusBadge(fu.followUpStatus)}</td>
-          <td class="py-2 px-3 text-right font-bold text-teal-700 whitespace-nowrap">${formatINR(fu.committedAmount)}</td>
-          <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(fu.nextFollowUpDate.formatted)}</td>
-          <td class="py-2 px-3 text-slate-600 max-w-xs truncate" title="${escapeHtml(fu.remarks)}">${escapeHtml(fu.remarks || '-')}</td>
-          <td class="py-2 px-3 text-right font-bold text-rose-600 whitespace-nowrap">${formatINR(fu.overdueSum)}</td>
-        </tr>
-      `).join('');
-    }
-
-    // Build On-Time & Delayed Customer Lists
-    function buildCustomerDisciplineLists(invoices, allReceipts) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const receiptsByInvKey = {};
-      const receiptsByInvNo = {};
-
-      allReceipts.forEach(r => {
-        if (!r.receivedDate.dateObj) return;
-        if (r.invoiceID) {
-          const k = r.invoiceID.toLowerCase();
-          if (!receiptsByInvKey[k] || r.receivedDate.dateObj > receiptsByInvKey[k]) {
-            receiptsByInvKey[k] = r.receivedDate.dateObj;
-          }
-        }
-        if (r.invoiceNo) {
-          const n = r.invoiceNo.toLowerCase();
-          if (!receiptsByInvNo[n] || r.receivedDate.dateObj > receiptsByInvNo[n]) {
-            receiptsByInvNo[n] = r.receivedDate.dateObj;
-          }
-        }
-      });
-
-      const customerStats = {};
-
-      invoices.forEach(inv => {
-        const name = inv.customerName.trim();
-        if (!name) return;
-
-        if (!customerStats[name]) {
-          customerStats[name] = {
-            name,
-            onTimeInvoices: 0,
-            lateInvoices: 0,
-            totalPaid: 0,
-            remainingDue: 0,
-            earlyDaysList: [],
-            maxDelayDays: 0,
-            avgEarly: 0
-          };
-        }
-
-        const st = customerStats[name];
-        st.totalPaid += inv.totalReceived;
-        st.remainingDue += inv.remainingAmount;
-
-        const due = inv.dueDate.dateObj;
-        const lastRecDate = receiptsByInvKey[inv.invoiceKey.toLowerCase()] || receiptsByInvNo[inv.invoiceNo.toLowerCase()] || null;
-
-        if (inv.remainingAmount <= 0) {
-          if (due && lastRecDate) {
-            const diffDays = Math.round((lastRecDate - due) / (1000 * 60 * 60 * 24));
-            if (diffDays <= 0) {
-              st.onTimeInvoices++;
-              st.earlyDaysList.push(Math.abs(diffDays));
-            } else {
-              st.lateInvoices++;
-              if (diffDays > st.maxDelayDays) st.maxDelayDays = diffDays;
-            }
-          } else {
-            st.onTimeInvoices++;
-            st.earlyDaysList.push(0);
-          }
-        } else {
-          if (due && today > due) {
-            const delay = Math.round((today - due) / (1000 * 60 * 60 * 24));
-            st.lateInvoices++;
-            if (delay > st.maxDelayDays) st.maxDelayDays = delay;
-          } else if (inv.dueDays > 0) {
-            st.lateInvoices++;
-            if (inv.dueDays > st.maxDelayDays) st.maxDelayDays = inv.dueDays;
-          }
-        }
-      });
-
-      const onTimeList = [];
-      const lateList = [];
-
-      Object.values(customerStats).forEach(c => {
-        c.avgEarly = c.earlyDaysList.length
-          ? Math.round(c.earlyDaysList.reduce((a, b) => a + b, 0) / c.earlyDaysList.length)
-          : 0;
-
-        if (c.lateInvoices > 0) {
-          lateList.push(c);
-        } else if (c.onTimeInvoices > 0) {
-          onTimeList.push(c);
-        }
-      });
-
-      currentOnTimeView = onTimeList;
-      currentLateView = lateList;
-
-      document.getElementById('countOnTimeCust').textContent = currentOnTimeView.length;
-      document.getElementById('countLateCust').textContent = currentLateView.length;
-    }
-
-    // Render On-Time & Delayed Customer Tables
-    function renderDisciplineTables() {
-      const tbodyOnTime = document.getElementById('tbodyOnTimeCustomers');
-      if (currentOnTimeView.length === 0) {
-        tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-slate-400">No customers in this category for selected filters.</td></tr>`;
-      } else {
-        tbodyOnTime.innerHTML = currentOnTimeView.map(c => `
-          <tr class="hover:bg-emerald-50/40">
-            <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
-            <td class="py-2 px-3 text-right text-slate-700">${c.onTimeInvoices}</td>
-            <td class="py-2 px-3 text-right font-bold text-emerald-700">${formatINR(c.totalPaid)}</td>
-            <td class="py-2 px-3 text-right text-emerald-600 font-medium">${c.avgEarly} days</td>
-          </tr>
-        `).join('');
-      }
-
-      const tbodyLate = document.getElementById('tbodyLateCustomers');
-      if (currentLateView.length === 0) {
-        tbodyLate.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-slate-400">No delayed customers for selected filters.</td></tr>`;
-      } else {
-        tbodyLate.innerHTML = currentLateView.map(c => `
-          <tr class="hover:bg-rose-50/40">
-            <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-rose-700">${c.lateInvoices}</td>
-            <td class="py-2 px-3 text-right font-bold text-rose-600">${formatINR(c.remainingDue)}</td>
-            <td class="py-2 px-3 text-right text-rose-700 font-medium">${c.maxDelayDays} days</td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    function getStatusBadge(status) {
-      const s = (status || '').toLowerCase();
-      let cls = 'bg-slate-100 text-slate-700';
-      if (s.includes('paid') || s.includes('closed') || s.includes('complete')) cls = 'bg-emerald-100 text-emerald-800';
-      else if (s.includes('overdue') || s.includes('unpaid')) cls = 'bg-rose-100 text-rose-800';
-      else if (s.includes('partial')) cls = 'bg-amber-100 text-amber-800';
-      else if (s.includes('pending')) cls = 'bg-orange-100 text-orange-800';
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${escapeHtml(status || '-')}</span>`;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
-      updateSortIcons('ontime');
-      updateSortIcons('late');
       loadAllSheets();
     });
   </script>
