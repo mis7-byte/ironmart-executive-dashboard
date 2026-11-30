@@ -297,7 +297,7 @@
       </div>
     </section>
 
-    <!-- GRAPHS SECTION ROW 1: TOP CUSTOMERS (WITH DARK PILL DATALABELS) -->
+    <!-- GRAPHS SECTION ROW 1 -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
         <div class="mb-2">
@@ -330,7 +330,7 @@
       </div>
     </section>
 
-    <!-- GRAPHS SECTION ROW 2: STACKED EXEC, STATUS DOUGHNUT & AGING STACKED (DARK PILL DATALABELS) -->
+    <!-- GRAPHS SECTION ROW 2 -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col">
         <div class="mb-2">
@@ -379,7 +379,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Paid On Time -->
         <div class="border border-emerald-200 rounded-lg overflow-hidden">
           <div class="bg-emerald-50 px-4 py-2.5 border-b border-emerald-200 flex justify-between items-center">
             <h4 class="text-sm font-bold text-emerald-900"><i class="fas fa-clock mr-1.5"></i>Paid On-Time (Within Due Date)</h4>
@@ -400,7 +399,6 @@
           </div>
         </div>
 
-        <!-- Not Paid On Time / Overdue -->
         <div class="border border-rose-200 rounded-lg overflow-hidden">
           <div class="bg-rose-50 px-4 py-2.5 border-b border-rose-200 flex justify-between items-center">
             <h4 class="text-sm font-bold text-rose-900"><i class="fas fa-exclamation-triangle mr-1.5"></i>Delayed / Not Paid Within Due Date</h4>
@@ -585,7 +583,6 @@
     let chartStatusPctInstance = null;
     let chartAgingBucketInstance = null;
 
-    // Dark pill data label style matching your charts
     const PILL_DATALABEL = {
       display: true,
       color: '#ffffff',
@@ -596,7 +593,6 @@
       clip: false
     };
 
-    // Format currency in INR
     function formatINR(num) {
       const n = Number(num) || 0;
       const sign = n < 0 ? '-' : '';
@@ -604,7 +600,6 @@
       return sign + '₹' + abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
     }
 
-    // Compact Indian Rupee / Lakh label for bar callouts (e.g. ₹145.2L or ₹85,400)
     function formatRupeeBadge(val) {
       const n = Number(val) || 0;
       if (n <= 0) return '';
@@ -674,31 +669,57 @@
       return `${d}/${m}/${y}`;
     }
 
-    function formatDateInput(dateObj) {
-      if (!dateObj || isNaN(dateObj)) return '';
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const y = dateObj.getFullYear();
-      return `${y}-${m}-${d}`;
-    }
-
-    function getField(row, candidates) {
+    // Exact match first, then safe fallback so 'Invoice No' never matches 'Invoices'
+    function getField(row, candidates, allowSubstring = true) {
       const keys = Object.keys(row);
+      const normEntries = keys.map(k => ({
+        key: k,
+        norm: k.toLowerCase().replace(/[^a-z0-9]/g, '')
+      }));
+
       for (const cand of candidates) {
         const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
-        for (const k of keys) {
-          const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (normKey === target) return row[k];
+        const exact = normEntries.find(e => e.norm === target);
+        if (exact && row[exact.key] !== undefined && row[exact.key] !== null) {
+          return row[exact.key];
         }
       }
-      for (const cand of candidates) {
-        const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
-        for (const k of keys) {
-          const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (normKey.includes(target)) return row[k];
+
+      if (allowSubstring) {
+        for (const cand of candidates) {
+          const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (target.length < 3) continue;
+          const partial = normEntries.find(e => e.norm.includes(target));
+          if (partial && row[partial.key] !== undefined && row[partial.key] !== null) {
+            return row[partial.key];
+          }
         }
       }
       return '';
+    }
+
+    // Generate lookup keys so 'Inv/26-27/00035' and '4027' / '00035' / '35' all cross-match cleanly
+    function getInvoiceLookupKeys(val) {
+      const keys = new Set();
+      const raw = String(val ?? '').trim().toLowerCase();
+      if (!raw) return keys;
+      keys.add(raw);
+      const compact = raw.replace(/\s+/g, '');
+      keys.add(compact);
+
+      // Trailing slash segment or trailing digits (e.g. Inv/26-27/00035 -> 00035, 35)
+      const slashParts = compact.split('/').filter(Boolean);
+      if (slashParts.length > 1) {
+        const lastPart = slashParts[slashParts.length - 1];
+        keys.add(lastPart);
+        const noLeadZero = lastPart.replace(/^0+/, '');
+        if (noLeadZero) keys.add(noLeadZero);
+      }
+      if (/^\d+$/.test(compact)) {
+        const noLeadZero = compact.replace(/^0+/, '');
+        if (noLeadZero) keys.add(noLeadZero);
+      }
+      return keys;
     }
 
     function fetchSheetData(sheetName) {
@@ -765,9 +786,29 @@
           fetchSheetData(SHEETS.followup)
         ]);
 
-        rawInvoices = invData.filter(r => String(getField(r, ['Customer Name', 'Customer', 'Invoice No', 'Invoices']) || '').trim() !== '');
-        rawReceipts = recData.filter(r => String(getField(r, ['Invoices', 'Invoice No', 'Invoice', 'Customer Name', 'Amount Received', 'Payment Type']) || '').trim() !== '');
-        rawFollowUps = fupData.filter(r => String(getField(r, ['Customer Name', 'Customer', 'Committed Amount', 'Remarks']) || '').trim() !== '');
+        rawInvoices = invData.filter(r => {
+          const c = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+          const invNo = String(getField(r, ['Invoice No', 'Invoice Number'], false) || '').trim();
+          const invKey = String(getField(r, ['Invoices', 'Invoice Key'], false) || '').trim();
+          return Boolean(c || invNo || invKey);
+        });
+
+        rawReceipts = recData.filter(r => {
+          const invRef = String(getField(r, ['Invoices', 'Invoice No', 'Invoice Key', 'Invoice'], false) || '').trim();
+          const amt = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Payment Amount'], false));
+          const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS'], false));
+          const pType = String(getField(r, ['Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
+          const recDate = parseDate(getField(r, ['Received Date', 'Receipt Date', 'Payment Date'], false));
+          const remarks = String(getField(r, ['Remarks', 'Note', 'Notes'], false) || '').trim();
+          return Boolean(invRef || amt !== 0 || tds !== 0 || pType || recDate || remarks);
+        });
+
+        rawFollowUps = fupData.filter(r => {
+          const c = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+          const comm = parseNumber(getField(r, ['Committed Amount', 'Commitment Amount'], false));
+          const rem = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
+          return Boolean(c || comm !== 0 || rem);
+        });
 
         populateFilterOptions();
         applyFilters();
@@ -878,17 +919,17 @@
       const fupStatuses = new Set();
 
       rawInvoices.forEach(r => {
-        const c = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
-        const e = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson']) || '').trim();
-        const s = String(getField(r, ['Status', 'Invoice Status']) || '').trim();
+        const c = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+        const e = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson'], false) || '').trim();
+        const s = String(getField(r, ['Status', 'Invoice Status'], false) || '').trim();
         if (c) customers.add(c);
         if (e) execs.add(e);
         if (s) statuses.add(s);
       });
 
       rawFollowUps.forEach(r => {
-        const c = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
-        const fs = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status']) || '').trim();
+        const c = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+        const fs = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status'], false) || '').trim();
         if (c) customers.add(c);
         if (fs) fupStatuses.add(fs);
       });
@@ -937,20 +978,19 @@
       const fromDate = fromDateVal ? new Date(fromDateVal + 'T00:00:00') : null;
       const toDate = toDateVal ? new Date(toDateVal + 'T23:59:59') : null;
 
+      // Index receipts under all plausible invoice identifiers (e.g. Inv/26-27/00035, 00035, 35)
       receiptsByInvoiceKey = {};
-      rawReceipts.forEach(r => {
-        const invKey = String(getField(r, ['Invoices', 'Invoice No', 'Invoice']) || '').trim();
-        const payType = String(getField(r, ['Payment Type', 'Type', 'Receipt Type']) || '').trim();
-        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Amount', 'Paid Amount']));
-        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS']));
-        const recDate = parseDate(getField(r, ['Received Date', 'Receipt Date', 'Date', 'Payment Date']));
-        const mode = String(getField(r, ['Payment Mode', 'Mode']) || '').trim();
-        const remarks = String(getField(r, ['Remarks', 'Note', 'Notes']) || '').trim();
+      rawReceipts.forEach((r, idx) => {
+        const invKey = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice No', 'Invoice'], false) || '').trim();
+        const payType = String(getField(r, ['Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
+        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Payment Amount'], false));
+        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS'], false));
+        const recDate = parseDate(getField(r, ['Received Date', 'Receipt Date', 'Payment Date'], false));
+        const mode = String(getField(r, ['Payment Mode', 'Mode'], false) || '').trim();
+        const remarks = String(getField(r, ['Remarks', 'Note', 'Notes'], false) || '').trim();
 
-        const normKey = invKey.toLowerCase();
-        if (!normKey) return;
-        if (!receiptsByInvoiceKey[normKey]) receiptsByInvoiceKey[normKey] = [];
-        receiptsByInvoiceKey[normKey].push({
+        const recObj = {
+          _recId: `rec_${idx}_${amtReceived}_${invKey}`,
           raw: r,
           invoiceKey: invKey,
           paymentType: payType,
@@ -959,21 +999,26 @@
           receivedDate: recDate,
           paymentMode: mode,
           remarks: remarks
+        };
+
+        getInvoiceLookupKeys(invKey).forEach(k => {
+          if (!receiptsByInvoiceKey[k]) receiptsByInvoiceKey[k] = [];
+          receiptsByInvoiceKey[k].push(recObj);
         });
       });
 
       const allEnrichedInvoices = rawInvoices.map((r, idx) => {
-        const customerName = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
-        const invoiceNo = String(getField(r, ['Invoice No', 'Invoice Number']) || '').trim();
-        const invoiceKey = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice']) || invoiceNo).trim();
-        const salesExec = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson']) || '').trim();
-        const dispatchDate = parseDate(getField(r, ['Dispatch Date', 'Invoice Date', 'Date']));
-        const dueDate = parseDate(getField(r, ['Due Date', 'DueDate']));
-        const status = String(getField(r, ['Status', 'Invoice Status']) || '').trim();
-        const invoiceAmount = parseNumber(getField(r, ['Invoice Amount', 'Bill Amount', 'Amount', 'Total Amount']));
-        const remainingAmount = parseNumber(getField(r, ['Remaining Amount', 'Balance Amount', 'Pending Amount', 'Remaining']));
+        const customerName = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+        const invoiceNo = String(getField(r, ['Invoice No', 'Invoice Number'], false) || '').trim();
+        const invoiceKey = String(getField(r, ['Invoices', 'Invoice Key'], false) || '').trim();
+        const salesExec = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson'], false) || '').trim();
+        const dispatchDate = parseDate(getField(r, ['Dispatch Date', 'Invoice Date', 'Date'], false));
+        const dueDate = parseDate(getField(r, ['Due Date', 'DueDate'], false));
+        const status = String(getField(r, ['Status', 'Invoice Status'], false) || '').trim();
+        const invoiceAmount = parseNumber(getField(r, ['Invoice Amount', 'Bill Amount', 'Total Amount'], false));
+        const remainingAmount = parseNumber(getField(r, ['Remaining Amount', 'Balance Amount', 'Pending Amount'], false));
 
-        const sheetDueDaysRaw = getField(r, ['Due Days', 'DueDays', 'Overdue Days', 'Days']);
+        const sheetDueDaysRaw = getField(r, ['Due Days', 'DueDays', 'Overdue Days'], false);
         let dueDays = 0;
         if (sheetDueDaysRaw !== '' && sheetDueDaysRaw !== null && sheetDueDaysRaw !== undefined) {
           dueDays = parseNumber(sheetDueDaysRaw);
@@ -984,8 +1029,23 @@
           dueDays = Math.floor((today - due) / (1000 * 60 * 60 * 24));
         }
 
-        const lookupKey = (invoiceKey || invoiceNo).toLowerCase();
-        const linkedReceipts = lookupKey && receiptsByInvoiceKey[lookupKey] ? receiptsByInvoiceKey[lookupKey] : [];
+        // Match receipts using either invoiceKey or invoiceNo (and normalized variants)
+        const candidateKeys = new Set([
+          ...getInvoiceLookupKeys(invoiceKey),
+          ...getInvoiceLookupKeys(invoiceNo)
+        ]);
+        const seenRecIds = new Set();
+        const linkedReceipts = [];
+        candidateKeys.forEach(k => {
+          const matches = receiptsByInvoiceKey[k] || [];
+          matches.forEach(rec => {
+            if (!seenRecIds.has(rec._recId)) {
+              seenRecIds.add(rec._recId);
+              linkedReceipts.push(rec);
+            }
+          });
+        });
+
         const totalReceived = linkedReceipts.reduce((sum, rec) => sum + rec.amountReceived, 0);
 
         return {
@@ -1033,12 +1093,12 @@
 
       filteredFollowUps = rawFollowUps
         .map(r => {
-          const customerName = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
-          const followUpDate = parseDate(getField(r, ['Follow-Up Date', 'FollowUp Date', 'Date']));
-          const followUpStatus = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status']) || '').trim();
-          const committedAmount = parseNumber(getField(r, ['Committed Amount', 'Commitment Amount', 'Committed']));
-          const nextFollowUpDate = parseDate(getField(r, ['Next Follow-Up Date', 'Next FollowUp Date', 'Next Date']));
-          const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes', 'Note']) || '').trim();
+          const customerName = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
+          const followUpDate = parseDate(getField(r, ['Follow-Up Date', 'FollowUp Date', 'Date'], false));
+          const followUpStatus = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status'], false) || '').trim();
+          const committedAmount = parseNumber(getField(r, ['Committed Amount', 'Commitment Amount'], false));
+          const nextFollowUpDate = parseDate(getField(r, ['Next Follow-Up Date', 'Next FollowUp Date', 'Next Date'], false));
+          const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes', 'Note'], false) || '').trim();
           const overdueSum = customerOverdueMap[customerName.toLowerCase()] || 0;
 
           return {
@@ -1148,7 +1208,7 @@
       const customersSet = new Set();
       let sumInvoiceAmount = 0;
       let sumRemainingAmount = 0;
-      const filteredInvoiceKeysLower = new Set();
+      const filteredLookupKeysSet = new Set();
 
       filteredInvoices.forEach(inv => {
         if (inv.invoiceNo) invoiceNumbersSet.add(inv.invoiceNo.toLowerCase());
@@ -1159,8 +1219,8 @@
         sumInvoiceAmount += inv.invoiceAmount;
         sumRemainingAmount += inv.remainingAmount;
 
-        if (inv.invoiceKey) filteredInvoiceKeysLower.add(inv.invoiceKey.toLowerCase());
-        if (inv.invoiceNo) filteredInvoiceKeysLower.add(inv.invoiceNo.toLowerCase());
+        getInvoiceLookupKeys(inv.invoiceKey).forEach(k => filteredLookupKeysSet.add(k));
+        getInvoiceLookupKeys(inv.invoiceNo).forEach(k => filteredLookupKeysSet.add(k));
       });
 
       let sumReceivedAgainstInv = 0;
@@ -1177,14 +1237,15 @@
       const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '');
 
       rawReceipts.forEach(r => {
-        const invKey = String(getField(r, ['Invoices', 'Invoice No', 'Invoice']) || '').trim().toLowerCase();
-        const payType = String(getField(r, ['Payment Type', 'Type', 'Receipt Type']) || '').trim().toLowerCase();
-        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Amount', 'Paid Amount']));
-        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS']));
-        const recCust = String(getField(r, ['Customer Name', 'Customer']) || '').trim();
+        const invRef = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice No', 'Invoice'], false) || '').trim();
+        const payType = String(getField(r, ['Payment Type', 'Receipt Type', 'Type'], false) || '').trim().toLowerCase();
+        const amtReceived = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Payment Amount'], false));
+        const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS'], false));
+        const recCust = String(getField(r, ['Customer Name', 'Customer'], false) || '').trim();
 
-        const matchesInvoice = filteredInvoiceKeysLower.has(invKey);
-        const matchesCustomerOnly = !invKey && selectedCustomers.size > 0 && selectedCustomers.has(recCust);
+        const recKeys = Array.from(getInvoiceLookupKeys(invRef));
+        const matchesInvoice = recKeys.some(k => filteredLookupKeysSet.has(k));
+        const matchesCustomerOnly = !invRef && selectedCustomers.size > 0 && selectedCustomers.has(recCust);
 
         if (anyInvoiceFilterActive) {
           if (!matchesInvoice && !matchesCustomerOnly) return;
@@ -1217,7 +1278,6 @@
     }
 
     function updateCharts() {
-      // 1. Top Customers - Active Outstanding (Exclude Status = Pending)
       const activeOutMap = {};
       filteredInvoices.forEach(inv => {
         if (String(inv.status).trim().toLowerCase() === 'pending') return;
@@ -1229,7 +1289,6 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10);
 
-      // 2. Top Customers - Committed Amount
       const committedMap = {};
       filteredFollowUps.forEach(fup => {
         const c = fup.customerName || 'Unknown';
@@ -1240,7 +1299,6 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10);
 
-      // 3. Top Customers - Overall Remaining Amount
       const overallRemMap = {};
       filteredInvoices.forEach(inv => {
         const c = inv.customerName || 'Unknown';
@@ -1278,7 +1336,6 @@
         'Overall Remaining'
       );
 
-      // 4. Sales Exec: Remaining by Status (Stacked Vertical Bar with dark pill labels)
       const execStatusMap = {};
       const allStatusKeys = new Set();
       filteredInvoices.forEach(inv => {
@@ -1337,7 +1394,6 @@
         }
       });
 
-      // 5. Status Share by Remaining (%) Doughnut with dark pill labels
       const stShareMap = {};
       filteredInvoices.forEach(inv => {
         const st = (inv.status || 'OTHER').toUpperCase();
@@ -1382,7 +1438,6 @@
         }
       });
 
-      // 6. Aging Bucket Remaining with dark pill labels
       const agingBuckets = {
         '0–30 Days': 0,
         '31–60 Days': 0,
@@ -1733,6 +1788,9 @@
         if (isExpanded) {
           const sumRecAmt = inv.linkedReceipts.reduce((s, x) => s + x.amountReceived, 0);
           const sumRecTds = inv.linkedReceipts.reduce((s, x) => s + x.tdsDeducted, 0);
+          const displayRef = inv.invoiceKey && inv.invoiceNo && inv.invoiceKey !== inv.invoiceNo
+            ? `${inv.invoiceKey} (${inv.invoiceNo})`
+            : (inv.invoiceKey || inv.invoiceNo);
 
           html += `
             <tr class="bg-slate-50/90">
@@ -1741,7 +1799,7 @@
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
                       <i class="fas fa-receipt text-[#f38218]"></i>
-                      Linked Receipts for Invoice <span class="text-slate-900 font-mono">${escapeHtml(inv.invoiceNo || inv.invoiceKey)}</span>
+                      Linked Receipts for Invoice <span class="text-slate-900 font-mono">${escapeHtml(displayRef)}</span>
                       <span class="text-slate-400 font-normal normal-case">(${recCount} ${recCount === 1 ? 'receipt' : 'receipts'})</span>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold tabular-nums">
