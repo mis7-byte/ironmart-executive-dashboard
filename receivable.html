@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     body {
-      background-color: #f1f5f9;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     }
     .table-container {
       max-height: 400px;
@@ -22,7 +22,7 @@
     thead th {
       position: sticky;
       top: 0;
-      background-color: #1e293b;
+      background-color: #18181b;
       color: #ffffff;
       z-index: 10;
     }
@@ -45,32 +45,25 @@
 </head>
 <body class="text-slate-800">
 
-  <!-- Top Navigation Bar -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <a href="index.html" class="flex items-center space-x-3 hover:opacity-90 transition">
-          <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-10 w-auto bg-white rounded px-1.5 py-0.5 object-contain" onerror="this.style.display='none'" />
-          <div>
-            <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">IRONMART PVT LTD</h1>
-            <p class="text-xs text-amber-400 font-medium tracking-wider uppercase">Accounts Receivable Executive Dashboard</p>
-          </div>
-        </a>
+  <!-- Main Content -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Compact Sub-Header Bar (Synced with index.html shell) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex items-center gap-3">
+        <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Accounts Receivable Executive Dashboard</h1>
+          <p class="text-xs text-slate-500">Live Google Sheets Receivables, Receipts & Follow-Up Tracker</p>
+        </div>
       </div>
-      <div class="flex items-center space-x-3">
-        <span id="lastUpdated" class="hidden md:inline-block text-xs text-slate-400">Loading data...</span>
-        <button onclick="loadAllSheets()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5">
-          <i class="fas fa-sync-alt" id="refreshIcon"></i> Refresh
+      <div class="flex items-center gap-3">
+        <span id="lastUpdated" class="text-xs text-slate-500 font-medium">Loading data...</span>
+        <button onclick="loadAllSheets()" class="bg-[#f38218] hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fas fa-sync-alt" id="refreshIcon"></i> Refresh Data
         </button>
-        <a href="index.html" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-          <i class="fas fa-home"></i> Home
-        </a>
       </div>
     </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Error / Status Banner -->
     <div id="statusBanner" class="hidden bg-red-100 border-l-4 border-red-600 text-red-800 p-4 rounded shadow-sm" role="alert">
@@ -81,41 +74,41 @@
     <!-- FILTER SECTION -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-          <i class="fas fa-filter text-amber-500"></i> Dashboard Filters
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+          <i class="fas fa-filter text-[#f38218]"></i> Dashboard Filters
         </h2>
-        <button onclick="resetFilters()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline">
+        <button onclick="resetFilters()" class="text-xs font-semibold text-[#f38218] hover:text-orange-700 hover:underline cursor-pointer">
           Reset All Filters
         </button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">From Date</label>
-          <input type="date" id="filterFromDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <input type="date" id="filterFromDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">To Date</label>
-          <input type="date" id="filterToDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <input type="date" id="filterToDate" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Customer Name</label>
-          <select id="filterCustomer" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <select id="filterCustomer" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
             <option value="">All Customers</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Sales Executive</label>
-          <select id="filterSalesExec" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <select id="filterSalesExec" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
             <option value="">All Executives</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Invoice No</label>
-          <input type="text" id="filterInvoiceNo" onkeyup="applyFilters()" placeholder="Search Invoice No..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <input type="text" id="filterInvoiceNo" onkeyup="applyFilters()" placeholder="Search Invoice No..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-[#f38218] focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Status</label>
-          <select id="filterStatus" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <select id="filterStatus" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none">
             <option value="">All Statuses</option>
           </select>
         </div>
@@ -125,7 +118,7 @@
     <!-- KPI CARDS SECTION (9 KPIs) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
       <!-- 1. Count of Invoice No -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-slate-700">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-slate-800">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Count of Invoices</p>
@@ -180,13 +173,13 @@
       </div>
 
       <!-- 6. Sum of Debit Note (Payment Type = Debit Note) -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-amber-500">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-[#f38218]">
         <div class="flex justify-between items-start">
           <div>
             <p class="text-xs font-semibold text-slate-500 uppercase">Debit Note Amount</p>
-            <h3 id="kpiDebitNote" class="text-xl font-bold text-amber-700 mt-1">₹0</h3>
+            <h3 id="kpiDebitNote" class="text-xl font-bold text-orange-700 mt-1">₹0</h3>
           </div>
-          <span class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i class="fas fa-file-medical"></i></span>
+          <span class="p-2 bg-orange-50 text-[#f38218] rounded-lg"><i class="fas fa-file-medical"></i></span>
         </div>
       </div>
 
@@ -265,7 +258,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-slate-100 pb-3">
         <div>
           <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-            <i class="fas fa-user-check text-amber-500"></i> Customer Payment Discipline Analysis
+            <i class="fas fa-user-check text-[#f38218]"></i> Customer Payment Discipline Analysis
           </h2>
           <p class="text-xs text-slate-500">Comparing Invoice Due Dates against Receipt Received Dates & Current Overdue Status</p>
         </div>
@@ -340,7 +333,7 @@
                 <th class="py-2.5 px-3">Dispatch Date</th>
                 <th class="py-2.5 px-3">Due Date</th>
                 <th class="py-2.5 px-3 text-right">Due Days</th>
-                <th class="py-2.5 px-3">Invoice ID</th>
+                <th class="py-2.5 px-3">Invoices</th>
                 <th class="py-2.5 px-3">Status</th>
                 <th class="py-2.5 px-3 text-right">Invoice Amount</th>
                 <th class="py-2.5 px-3 text-right">Total Received</th>
@@ -439,7 +432,7 @@
       return parseFloat(cleaned) || 0;
     };
 
-    // Parse Google Visualization Date or Standard Date Strings into YYYY-MM-DD & Date Object
+    // Parse Google Visualization Date or Standard Date Strings
     function parseSheetDate(cell) {
       if (!cell) return { dateObj: null, formatted: '-' };
       let val = cell.v !== undefined ? cell.v : cell;
@@ -567,7 +560,7 @@
           })
           .filter(item => item.invoiceKey || item.invoiceNo || item.customerName);
 
-        // Map Receipts (Notice sheet column is 'Customername' or 'CustomerName')
+        // Map Receipts
         rawReceipts = recRows
           .map(r => {
             const recDate = parseSheetDate(r['ReceivedDate']);
@@ -684,7 +677,7 @@
       const fromDate = fromStr ? new Date(fromStr + 'T00:00:00') : null;
       const toDate = toStr ? new Date(toStr + 'T23:59:59') : null;
 
-      // Build lookup map from InvoiceKey / InvoiceNo to Invoice metadata (for linking Receipts & FollowUps)
+      // Build lookup map from InvoiceKey / InvoiceNo to Invoice metadata
       const invoiceByKey = {};
       const invoiceByNo = {};
       rawInvoices.forEach(inv => {
@@ -692,7 +685,7 @@
         if (inv.invoiceNo) invoiceByNo[inv.invoiceNo.toLowerCase()] = inv;
       });
 
-      // 1. Filter Invoices (Date filter checks DispatchDate, fallback to Timestamp)
+      // 1. Filter Invoices
       const filteredInvoices = rawInvoices.filter(inv => {
         const refDate = inv.dispatchDate.dateObj || inv.timestamp.dateObj;
         if (!isDateInRange(refDate, fromDate, toDate)) return false;
@@ -722,7 +715,6 @@
         return true;
       });
 
-      // Customers matching SalesExec / Status / InvoiceNo filters (for FollowUp filtering)
       const allowedCustomersFromInv = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()));
       const hasInvoiceSpecificFilter = Boolean(fExec || fStatus || fInvNo);
 
@@ -742,14 +734,11 @@
 
     // Update all 9 KPIs
     function updateKPIs(invoices, receipts, followups) {
-      // Count of Invoice No (non-empty unique or row count; counting valid InvoiceNo entries)
       const validInvoiceNos = invoices.filter(i => i.invoiceNo !== '');
       const countInvoiceNo = validInvoiceNos.length || invoices.length;
 
-      // Count of Unique Customer Name
       const uniqueCustomers = new Set(invoices.map(i => i.customerName.trim().toLowerCase()).filter(Boolean));
 
-      // Sum of Invoice Amount & Remaining Amount
       const sumInvoiceAmount = invoices.reduce((acc, i) => acc + i.invoiceAmount, 0);
       const sumRemainingAmount = invoices.reduce((acc, i) => acc + i.remainingAmount, 0);
 
@@ -759,7 +748,6 @@
         .reduce((acc, r) => acc + r.amountReceived, 0);
 
       // Sum of Debit Note where Payment Type is "Debit Note"
-      // (Checks DebitNoteAmount column first, falls back to AmountReceived if logged there)
       const sumDebitNote = receipts
         .filter(r => r.paymentType.trim().toLowerCase() === 'debit note')
         .reduce((acc, r) => acc + (r.debitNoteAmount || r.amountReceived), 0);
@@ -818,7 +806,7 @@
 
       chartActive = renderHorizontalBar(chartActive, 'chartActiveOutstanding', topActive, 'Active Outstanding (₹)', '#e11d48');
       chartCommitted = renderHorizontalBar(chartCommitted, 'chartCommittedAmount', topCommitted, 'Committed Amount (₹)', '#0d9488');
-      chartOverall = renderHorizontalBar(chartOverall, 'chartOverallRemaining', topOverall, 'Overall Remaining (₹)', '#2563eb');
+      chartOverall = renderHorizontalBar(chartOverall, 'chartOverallRemaining', topOverall, 'Overall Remaining (₹)', '#f38218');
     }
 
     function renderHorizontalBar(instance, canvasId, entries, label, color) {
@@ -908,8 +896,7 @@
         `).join('');
       }
 
-      // 3. FollowUpRecord Table (Calculate TotalOverDueRemaining per Customer = Sum of RemainingAmount)
-      // Calculate Customer Total Overdue Remaining from Invoices (where dueDate < today or dueDays > 0, and remainingAmount > 0; fallback to all remainingAmount for that customer)
+      // 3. FollowUpRecord Table (TotalOverDueRemaining = Sum of RemainingAmount for that customer)
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
@@ -934,7 +921,6 @@
       } else {
         tbodyFu.innerHTML = followups.map(fu => {
           const custKey = fu.customerName.trim().toLowerCase();
-          // Use overdue remaining if available, else total remaining amount for that customer
           const overdueSum = customerOverdueMap[custKey] !== undefined
             ? customerOverdueMap[custKey]
             : (customerTotalRemainingMap[custKey] || 0);
@@ -959,7 +945,6 @@
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      // Map receipts to InvoiceID / InvoiceNo to find latest payment date per invoice
       const receiptsByInvKey = {};
       const receiptsByInvNo = {};
 
@@ -979,7 +964,6 @@
         }
       });
 
-      // Group invoices by Customer
       const customerStats = {};
 
       invoices.forEach(inv => {
@@ -1006,7 +990,6 @@
         const lastRecDate = receiptsByInvKey[inv.invoiceKey.toLowerCase()] || receiptsByInvNo[inv.invoiceNo.toLowerCase()] || null;
 
         if (inv.remainingAmount <= 0) {
-          // Fully Paid Invoice: compare ReceivedDate vs DueDate
           if (due && lastRecDate) {
             const diffDays = Math.round((lastRecDate - due) / (1000 * 60 * 60 * 24));
             if (diffDays <= 0) {
@@ -1017,12 +1000,10 @@
               if (diffDays > st.maxDelayDays) st.maxDelayDays = diffDays;
             }
           } else {
-            // Paid and no overdue flag
             st.onTimeInvoices++;
             st.earlyDaysList.push(0);
           }
         } else {
-          // Still has RemainingAmount > 0: check if past Due Date
           if (due && today > due) {
             const delay = Math.round((today - due) / (1000 * 60 * 60 * 24));
             st.lateInvoices++;
@@ -1093,7 +1074,7 @@
       if (s.includes('paid') || s.includes('closed') || s.includes('complete')) cls = 'bg-emerald-100 text-emerald-800';
       else if (s.includes('overdue') || s.includes('unpaid')) cls = 'bg-rose-100 text-rose-800';
       else if (s.includes('partial')) cls = 'bg-amber-100 text-amber-800';
-      else if (s.includes('pending')) cls = 'bg-blue-100 text-blue-800';
+      else if (s.includes('pending')) cls = 'bg-orange-100 text-orange-800';
       return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${escapeHtml(status || '-')}</span>`;
     }
 
