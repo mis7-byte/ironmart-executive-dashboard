@@ -51,13 +51,13 @@
 
     /* Sidebar Brand Header */
     .sidebar-brand {
-      padding: 18px 16px;
+      padding: 16px;
       border-bottom: 1px solid #27272a;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      min-height: 76px;
+      min-height: 82px;
     }
 
     .brand-info {
@@ -77,16 +77,28 @@
       padding: 18px 0;
     }
 
+    .sidebar-logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 155px;
+      object-fit: cover;
+      object-position: center;
+      background: #ffffff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      align-self: flex-start;
+    }
+
     .brand-title {
       font-size: 13px;
       font-weight: 700;
       color: #ffffff;
       letter-spacing: 0.3px;
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     .brand-subtitle {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--brand-orange);
       font-weight: 600;
       text-transform: uppercase;
@@ -261,7 +273,7 @@
 
     .hero-logo-box {
       background: #ffffff;
-      padding: 48px 64px;
+      padding: 44px 56px;
       border-radius: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
       border: 1px solid #e2e8f0;
@@ -272,8 +284,24 @@
       align-items: center;
     }
 
+    .hero-logo-wrapper {
+      width: 100%;
+      max-width: 360px;
+      max-height: 150px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-logo-img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
     .hero-tagline {
-      margin-top: 24px;
+      margin-top: 12px;
       font-size: 15px;
       font-weight: 600;
       color: #475569;
@@ -336,19 +364,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
       <div class="brand-info">
-        <!-- Crisp Vector Brand Mark (Matches IronmartLogo1.png) -->
-        <svg width="135" height="32" viewBox="0 0 320 75" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- 'i' stem & orange dot -->
-          <rect x="4" y="24" width="13" height="44" rx="2" fill="#FFFFFF"/>
-          <circle cx="10.5" cy="11" r="7.5" fill="#F38218"/>
-          <!-- 'ronm' -->
-          <text x="24" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56" letter-spacing="-1">ronm</text>
-          <!-- 'a' with orange counter dot -->
-          <text x="192" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56">a</text>
-          <circle cx="211" cy="52" r="6.5" fill="#F38218"/>
-          <!-- 'rt' -->
-          <text x="232" y="68" fill="#FFFFFF" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="56" letter-spacing="-1">rt</text>
-        </svg>
+        <img src="assets/IronmartLogo1.png" alt="Ironmart Private Limited" class="sidebar-logo-img" />
         <div class="brand-title">Ironmart Pvt. Ltd</div>
         <div class="brand-subtitle">Executive Dashboard</div>
       </div>
@@ -427,21 +443,9 @@
       <!-- HOME PAGE CENTERPIECE -->
       <section id="homeView">
         <div class="hero-logo-box">
-          <!-- Large Centerpiece Logo matching IronmartLogo1.png -->
-          <svg width="380" height="115" viewBox="0 0 420 125" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
-            <!-- 'i' stem & orange dot -->
-            <rect x="26" y="30" width="16" height="54" rx="2" fill="#232323"/>
-            <circle cx="34" cy="14" r="9.5" fill="#F38218"/>
-            <!-- 'ronm' -->
-            <text x="50" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68" letter-spacing="-1.5">ronm</text>
-            <!-- 'a' with orange counter dot -->
-            <text x="256" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68">a</text>
-            <circle cx="279" cy="65" r="8" fill="#F38218"/>
-            <!-- 'rt' -->
-            <text x="304" y="84" fill="#232323" font-family="Arial Black, Segoe UI, sans-serif" font-weight="900" font-size="68" letter-spacing="-1.5">rt</text>
-            <!-- PRIVATE LIMITED subtitle -->
-            <text x="210" y="114" text-anchor="middle" fill="#6B7280" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="18" letter-spacing="9.5">PRIVATE LIMITED</text>
-          </svg>
+          <div class="hero-logo-wrapper">
+            <img src="assets/IronmartLogo1.png" alt="Ironmart Private Limited" class="hero-logo-img" />
+          </div>
 
           <p class="hero-tagline">Executive Operations & MIS Command Center</p>
 
@@ -484,7 +488,6 @@
     // 2. Switch Between Home & Module Pages
     navItems.forEach(item => {
       item.addEventListener('click', () => {
-        // Update active highlight
         navItems.forEach(nav => nav.classList.remove('active'));
         item.classList.add('active');
 
