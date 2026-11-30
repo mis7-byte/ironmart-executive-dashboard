@@ -472,7 +472,7 @@
             <h3 class="text-base font-bold text-slate-800">
               Customer Follow-Up Records <span class="text-xs font-normal text-slate-500 ml-1">• Click headers to sort</span>
             </h3>
-            <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Total Overdue Remaining)</p>
+            <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Overall Outstanding)</p>
           </div>
           <div class="relative flex items-center gap-2" data-ms="followUpStatus">
             <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
@@ -504,7 +504,7 @@
                 <th onclick="sortTable('followup', 'committedAmount')" class="sortable-th py-2.5 px-3 text-right whitespace-nowrap">Committed Amount <span id="sort-followup-committedAmount" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
                 <th onclick="sortTable('followup', 'nextFollowUpDate')" class="sortable-th py-2.5 px-3 whitespace-nowrap">Next Follow-Up Date <span id="sort-followup-nextFollowUpDate" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
                 <th onclick="sortTable('followup', 'remarks')" class="sortable-th py-2.5 px-3">Remarks <span id="sort-followup-remarks" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
-                <th onclick="sortTable('followup', 'overdueSum')" class="sortable-th py-2.5 px-3 text-right whitespace-nowrap">Total Overdue Remaining <span id="sort-followup-overdueSum" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
+                <th onclick="sortTable('followup', 'overdueSum')" class="sortable-th py-2.5 px-3 text-right whitespace-nowrap">Overall Outstanding <span id="sort-followup-overdueSum" class="ml-1 text-[10px] text-slate-400">⇅</span></th>
               </tr>
             </thead>
             <tbody id="tbodyFollowUp" class="divide-y divide-slate-200"></tbody>
@@ -669,7 +669,6 @@
       return `${d}/${m}/${y}`;
     }
 
-    // Exact match first, then safe fallback so 'Invoice No' never matches 'Invoices'
     function getField(row, candidates, allowSubstring = true) {
       const keys = Object.keys(row);
       const normEntries = keys.map(k => ({
@@ -698,7 +697,6 @@
       return '';
     }
 
-    // Generate lookup keys so 'Inv/26-27/00035' and '4027' / '00035' / '35' all cross-match cleanly
     function getInvoiceLookupKeys(val) {
       const keys = new Set();
       const raw = String(val ?? '').trim().toLowerCase();
@@ -707,7 +705,6 @@
       const compact = raw.replace(/\s+/g, '');
       keys.add(compact);
 
-      // Trailing slash segment or trailing digits (e.g. Inv/26-27/00035 -> 00035, 35)
       const slashParts = compact.split('/').filter(Boolean);
       if (slashParts.length > 1) {
         const lastPart = slashParts[slashParts.length - 1];
@@ -794,7 +791,7 @@
         });
 
         rawReceipts = recData.filter(r => {
-          const invRef = String(getField(r, ['Invoices', 'Invoice No', 'Invoice Key', 'Invoice'], false) || '').trim();
+          const invRef = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice No', 'Invoice'], false) || '').trim();
           const amt = parseNumber(getField(r, ['Amount Received', 'Received Amount', 'Payment Amount'], false));
           const tds = parseNumber(getField(r, ['TDS Deducted', 'TDS Amount', 'TDS'], false));
           const pType = String(getField(r, ['Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
@@ -978,7 +975,6 @@
       const fromDate = fromDateVal ? new Date(fromDateVal + 'T00:00:00') : null;
       const toDate = toDateVal ? new Date(toDateVal + 'T23:59:59') : null;
 
-      // Index receipts under all plausible invoice identifiers (e.g. Inv/26-27/00035, 00035, 35)
       receiptsByInvoiceKey = {};
       rawReceipts.forEach((r, idx) => {
         const invKey = String(getField(r, ['Invoices', 'Invoice Key', 'Invoice No', 'Invoice'], false) || '').trim();
@@ -1029,7 +1025,6 @@
           dueDays = Math.floor((today - due) / (1000 * 60 * 60 * 24));
         }
 
-        // Match receipts using either invoiceKey or invoiceNo (and normalized variants)
         const candidateKeys = new Set([
           ...getInvoiceLookupKeys(invoiceKey),
           ...getInvoiceLookupKeys(invoiceNo)
@@ -1080,15 +1075,16 @@
         return true;
       });
 
+      // Overall Outstanding per customer: sum of all positive remaining amounts across filtered invoices
       customerOverdueMap = {};
       filteredInvoices.forEach(inv => {
-        if (inv.dueDays > 0 && inv.remainingAmount > 0) {
-          const cKey = inv.customerName.toLowerCase();
+        if (inv.remainingAmount > 0) {
+          const cKey = inv.customerName.trim().toLowerCase();
           customerOverdueMap[cKey] = (customerOverdueMap[cKey] || 0) + inv.remainingAmount;
         }
       });
 
-      const activeFilteredCustomerKeys = new Set(filteredInvoices.map(i => i.customerName.toLowerCase()).filter(Boolean));
+      const activeFilteredCustomerKeys = new Set(filteredInvoices.map(i => i.customerName.trim().toLowerCase()).filter(Boolean));
       const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || quickSearch);
 
       filteredFollowUps = rawFollowUps
