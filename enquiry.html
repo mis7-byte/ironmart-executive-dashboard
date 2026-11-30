@@ -36,19 +36,9 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
   section, .card-section { break-inside:avoid; page-break-inside:avoid; box-shadow:none !important; border:1px solid #cbd5e1 !important; }
   .table-scroll { overflow:visible !important; max-height:none !important; }
 }
-#loadingOverlay { backdrop-filter: blur(4px); }
 </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-
-<!-- LOADING OVERLAY -->
-<div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-sm w-full">
-    <div class="animate-spin rounded-full h-10 w-10 border-4 border-blue-900 border-t-transparent"></div>
-    <div class="text-sm font-semibold text-slate-800">Syncing Enquiry Sheets...</div>
-    <div id="loadingProgressText" class="text-xs text-slate-500 text-center">Connecting to enquiry_master &amp; enquiry_line_item…</div>
-  </div>
-</div>
 
 <!-- HEADER -->
 <header class="bg-white border-b border-slate-200 z-30 shadow-xs">
@@ -65,12 +55,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         </div>
         <div class="h-9 w-px bg-slate-200 shrink-0"></div>
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 truncate max-w-[260px] sm:max-w-none">
-              Connecting to Google Sheet…
-            </span>
-          </div>
-          <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight mt-0.5">Enquiry Executive Dashboard</h1>
+          <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight">Enquiry Executive Dashboard</h1>
         </div>
       </div>
 
@@ -104,7 +89,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
       </button>
     </div>
 
-    <!-- FILTERS GRID: From Date, To Date, Customer Name, Sales Executive, Category, Grade, Item Name, Width, Length, Material Availability, Status -->
+    <!-- FILTERS GRID -->
     <div id="filterGrid" class="hidden lg:grid filter-grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 no-print">
       <div class="flex flex-col">
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Date</label>
@@ -214,7 +199,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- KPI SECTION (9 Requested KPIs) -->
+  <!-- KPI SECTION (9 REQUESTED KPIs) -->
   <section class="kpi-strip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
     <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total Enquiries (Unique ID)</div>
@@ -423,18 +408,19 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 <footer class="border-t border-slate-200 bg-white py-4 px-6 mt-8">
   <div class="max-w-[1800px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
     <span>Ironmart Pvt Ltd • Enquiry Executive Dashboard</span>
-    <span id="footerStatsText">Connecting to Google Sheets...</span>
+    <span id="footerStatsText">Ready</span>
   </div>
 </footer>
 
 <script>
-// =================== GOOGLE SHEET CONFIGURATION ===================
+// =================== DATA SOURCE CONFIGURATION ===================
 const DEFAULT_SHEET_ID = '1rR_f9mq0N4-kI6yo7IRMnN6SBSlvv0Oywt8eDeKfXsY';
 const GOOGLE_SHEET_ID = new URLSearchParams(window.location.search).get('sheetId') || DEFAULT_SHEET_ID;
 const SHEET_MASTER = 'enquiry_master';
 const SHEET_LINE_ITEM = 'enquiry_line_item';
+
 function getSheetCsvUrl(tabName) {
-  return `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(GOOGLE_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
 }
 
 // =================== GLOBAL STATE ===================
@@ -444,11 +430,18 @@ const charts = {};
 const expandedCustomers = new Set();
 const multiSelects = {};
 
-Chart.register(ChartDataLabels);
-Chart.defaults.font.family = "'Inter', sans-serif";
+if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+  Chart.register(ChartDataLabels);
+  Chart.defaults.font.family = "'Inter', sans-serif";
+}
 
 // =================== HELPERS ===================
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function csvCell(v) {
+  const str = String(v ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 function fmt(n, d = 0) { return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits:d, maximumFractionDigits:d }); }
 function showBanner(msg, type = 'info') {
   const b = document.getElementById('statusBanner'), t = document.getElementById('statusBannerText');
@@ -459,8 +452,6 @@ function showBanner(msg, type = 'info') {
   t.textContent = msg;
 }
 function hideBanner() { document.getElementById('statusBanner').classList.add('hidden'); }
-function showLoading(msg) { document.getElementById('loadingProgressText').textContent = msg; document.getElementById('loadingOverlay').classList.remove('hidden'); }
-function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
 
 function parseDateISO(raw) {
   if (!raw) return '';
@@ -780,7 +771,7 @@ class CustomMultiSelect {
   }
 }
 
-// =================== DATA JOINING (enquiry_master + enquiry_line_item) ===================
+// =================== DATA JOINING ===================
 function buildEnrichedRecords(masterRows, itemRows) {
   const masterMap = new Map();
 
@@ -835,6 +826,7 @@ function buildEnrichedRecords(masterRows, itemRows) {
     if (enqIdRaw) seenEnquiryIdsWithItems.add(enqIdRaw.toLowerCase());
 
     const itemId = itemIdRaw || `ITEM-${idx + 1}`;
+    const isSyntheticItem = !itemIdRaw;
     const date = parseDateISO(getField(it, ['date', 'Date'], master ? master.date : '')) || (master ? master.date : '');
     const salesExec = normalizeDimValue(getField(it, ['sales_executive', 'salesexecutive', 'SalesExecutive'], master ? master.salesExec : 'UNASSIGNED'));
     const medium = normalizeDimValue(getField(it, ['medium', 'through', 'Through'], master ? master.medium : 'UNSPECIFIED'));
@@ -859,6 +851,7 @@ function buildEnrichedRecords(masterRows, itemRows) {
 
     joined.push({
       itemId,
+      isSyntheticItem,
       enquiryId,
       date,
       dateDisplay: fmtDateDMY(date),
@@ -885,11 +878,11 @@ function buildEnrichedRecords(masterRows, itemRows) {
     });
   });
 
-  // Include master enquiries that have no line items yet so unique enquiry & customer counts stay accurate
   masterMap.forEach((m, key) => {
     if (seenEnquiryIdsWithItems.has(key) || !m.customer) return;
     joined.push({
       itemId: `ENQ-ONLY-${m.enquiryId}`,
+      isSyntheticItem: true,
       enquiryId: m.enquiryId,
       date: m.date,
       dateDisplay: fmtDateDMY(m.date),
@@ -940,16 +933,16 @@ function buildEnrichedRecords(masterRows, itemRows) {
   });
 }
 
-// =================== FETCH GOOGLE SHEETS ===================
+// =================== FETCH DATA ===================
 async function fetchCsvTab(tabName) {
   const url = `${getSheetCsvUrl(tabName)}&_t=${Date.now()}`;
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} fetching "${tabName}". Verify Google Sheet sharing is set to "Anyone with the link" (Viewer).`);
+    throw new Error(`HTTP ${response.status} fetching "${tabName}". Verify sharing is set to "Anyone with the link" (Viewer).`);
   }
   const csvText = await response.text();
   if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
-    throw new Error(`Google Sheet "${tabName}" is not publicly viewable. Set General Access to "Anyone with the link" (Viewer).`);
+    throw new Error(`Data tab "${tabName}" is not publicly viewable. Set General Access to "Anyone with the link" (Viewer).`);
   }
   const wb = XLSX.read(csvText, { type: 'string', raw: true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
@@ -958,7 +951,7 @@ async function fetchCsvTab(tabName) {
 async function loadFromGoogleSheet(preserveFilters = false) {
   const syncIcon = document.getElementById('syncIcon');
   if (syncIcon) syncIcon.classList.add('animate-spin');
-  showLoading(`Fetching "${SHEET_MASTER}" & "${SHEET_LINE_ITEM}"...`);
+  document.getElementById('footerStatsText').textContent = 'Syncing data...';
 
   try {
     const [masterRows, itemRows] = await Promise.all([
@@ -966,29 +959,20 @@ async function loadFromGoogleSheet(preserveFilters = false) {
       fetchCsvTab(SHEET_LINE_ITEM)
     ]);
 
-    showLoading(`Joining ${itemRows.length} line items with ${masterRows.length} enquiries...`);
     activeRows = buildEnrichedRecords(masterRows, itemRows);
 
     if (!activeRows.length) {
-      throw new Error(`No records found across "${SHEET_MASTER}" and "${SHEET_LINE_ITEM}".`);
+      throw new Error('No records found.');
     }
 
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const badge = document.getElementById('datasetBadge');
-    badge.textContent = `Google Sheet (${SHEET_MASTER} + ${SHEET_LINE_ITEM}) • ${fmt(activeRows.length)} rows • ${nowTime}`;
-    badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 truncate";
-
     populateFilters();
     if (preserveFilters) renderAll();
     else resetFilters();
 
-    hideLoading();
-    showBanner(`✅ Synced ${fmt(masterRows.length)} master enquiries and ${fmt(itemRows.length)} line items at ${nowTime}.`, 'success');
+    document.getElementById('footerStatsText').textContent = `${fmt(activeRows.length)} rows • Synced ${nowTime}`;
   } catch (err) {
-    hideLoading();
-    const badge = document.getElementById('datasetBadge');
-    badge.textContent = `Google Sheet Sync Failed`;
-    badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200 truncate";
+    document.getElementById('footerStatsText').textContent = 'Sync failed';
     showBanner(`⚠️ ${err.message}`, 'error');
   } finally {
     if (syncIcon) syncIcon.classList.remove('animate-spin');
@@ -998,7 +982,6 @@ async function loadFromGoogleSheet(preserveFilters = false) {
 // =================== LOCAL FILE FALLBACK ===================
 function handleFileUpload(file) {
   if (!file) return;
-  showLoading("Reading local workbook/CSV...");
   const reader = new FileReader();
   reader.onload = e => {
     try {
@@ -1022,15 +1005,10 @@ function handleFileUpload(file) {
       if (!activeRows.length) throw new Error("No valid records found in file.");
 
       document.getElementById('uploadFileName').textContent = file.name;
-      document.getElementById('datasetBadge').textContent = `${file.name} • ${fmt(activeRows.length)} rows`;
-      document.getElementById('datasetBadge').className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 truncate";
-
       populateFilters();
       resetFilters();
-      hideLoading();
-      showBanner(`✅ Loaded ${fmt(activeRows.length)} joined rows from "${file.name}".`, 'success');
+      showBanner(`✅ Loaded ${fmt(activeRows.length)} rows from "${file.name}".`, 'success');
     } catch (err) {
-      hideLoading();
       showBanner(`Error: ${err.message}`, 'error');
     }
   };
@@ -1209,10 +1187,10 @@ function formatSpec(r) {
   return `${r.category} | ${r.grade} | ${r.itemName} | W:${r.width} × L:${r.length}`;
 }
 
-// =================== RENDER: KPIs (9 REQUESTED KPIs) ===================
+// =================== RENDER: KPIs ===================
 function computeKpiMetrics(rows) {
   const uniqueEnquiries = new Set(rows.map(r => r.enquiryId).filter(Boolean));
-  const uniqueItems = new Set(rows.filter(r => !String(r.itemId).startsWith('ENQ-ONLY-')).map(r => r.itemId).filter(Boolean));
+  const uniqueItems = new Set(rows.filter(r => !r.isSyntheticItem).map(r => r.itemId).filter(Boolean));
   const uniqueCustomers = new Set(rows.map(r => r.customerKey).filter(Boolean));
 
   const totalQty = rows.reduce((s, r) => s + r.qty, 0);
@@ -1337,7 +1315,9 @@ function mountChart(id, canvasId, cfg) {
       color: '#ffffff'
     };
   }
-  charts[id] = new Chart(document.getElementById(canvasId).getContext('2d'), cfg);
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  charts[id] = new Chart(canvas.getContext('2d'), cfg);
 }
 
 function renderCharts(rows, compState = { enabled: false, rows: [] }) {
@@ -1346,7 +1326,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   const currTotQty = rows.reduce((s, r) => s + r.qty, 0);
   const prevTotQty = cRows.reduce((s, r) => s + r.qty, 0);
 
-  // 1. Sales Exec Qty by Status
   const ex = new Map(), cEx = new Map();
   rows.forEach(r => {
     if (!ex.has(r.salesExec)) ex.set(r.salesExec, { c:0, p:0, cl:0 });
@@ -1382,7 +1361,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgExec, compEnabled ? exMap : null);
   mountChart('exec', 'chartExecStatus', cfgExec);
 
-  // 2. Status Share by Qty (%)
   const stQty = { CONFIRMED: 0, PENDING: 0, CLOSED: 0 };
   const cStQty = { CONFIRMED: 0, PENDING: 0, CLOSED: 0 };
   rows.forEach(r => stQty[r.status] += r.qty);
@@ -1422,7 +1400,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   }
   mountChart('statusPct', 'chartStatusPct', cfgStatusPct);
 
-  // 3. Category Qty by Status
   const cat = new Map(), cCat = new Map();
   rows.forEach(r => {
     if (!cat.has(r.category)) cat.set(r.category, { c:0, p:0, cl:0 });
@@ -1458,7 +1435,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgCat, compEnabled ? catMap : null);
   mountChart('catStatus', 'chartCategoryStatus', cfgCat);
 
-  // 4. Material Availability Breakdown
   const avail = {}, cAvail = {};
   rows.forEach(r => avail[r.availability] = (avail[r.availability]||0) + 1);
   cRows.forEach(r => cAvail[r.availability] = (cAvail[r.availability]||0) + 1);
@@ -1497,7 +1473,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   }
   mountChart('avail', 'chartAvailability', cfgAvail);
 
-  // 5. Item Name Qty
   const item = new Map(), cItem = new Map();
   rows.forEach(r => item.set(r.itemName, (item.get(r.itemName)||0) + r.qty));
   cRows.forEach(r => cItem.set(r.itemName, (cItem.get(r.itemName)||0) + r.qty));
@@ -1512,7 +1487,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgItem, compEnabled ? itemMap : null);
   mountChart('item', 'chartItemName', cfgItem);
 
-  // 6. Width Wise Qty (Separated from Length)
   const widthMap = new Map(), cWidthMap = new Map();
   rows.forEach(r => widthMap.set(r.width, (widthMap.get(r.width)||0) + r.qty));
   cRows.forEach(r => cWidthMap.set(r.width, (cWidthMap.get(r.width)||0) + r.qty));
@@ -1527,7 +1501,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgWidth, compEnabled ? widthComp : null);
   mountChart('width', 'chartWidth', cfgWidth);
 
-  // 7. Length Wise Qty (Separated from Width)
   const lengthMap = new Map(), cLengthMap = new Map();
   rows.forEach(r => lengthMap.set(r.length, (lengthMap.get(r.length)||0) + r.qty));
   cRows.forEach(r => cLengthMap.set(r.length, (cLengthMap.get(r.length)||0) + r.qty));
@@ -1542,7 +1515,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgLength, compEnabled ? lengthComp : null);
   mountChart('length', 'chartLength', cfgLength);
 
-  // 8. Top Customers by Qty
   const cust = new Map(), cCust = new Map();
   rows.forEach(r => cust.set(r.customer, (cust.get(r.customer)||0) + r.qty));
   cRows.forEach(r => cCust.set(r.customer, (cCust.get(r.customer)||0) + r.qty));
@@ -1557,7 +1529,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgCust, compEnabled ? custMap : null);
   mountChart('cust', 'chartCustomer', cfgCust);
 
-  // 9. Date of Month (Daily Qty)
   const dayMap = new Map(), cDayMap = new Map();
   rows.forEach(r => {
     if (!r.date) return;
@@ -1580,7 +1551,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgDay, compEnabled ? dayCompLookup : null);
   mountChart('day', 'chartDayOfMonth', cfgDay);
 
-  // 10. Closed Root Causes
   const closed = rows.filter(r => r.status === 'CLOSED');
   const cClosed = cRows.filter(r => r.status === 'CLOSED');
   const reason = new Map(), cReason = new Map();
@@ -1597,7 +1567,6 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   attachChartVarianceTooltip(cfgReason, compEnabled ? reasonMap : null);
   mountChart('reason', 'chartClosedCause', cfgReason);
 
-  // 11. Medium Comparison
   const med = new Map(), cMed = new Map();
   rows.forEach(r => {
     if (!med.has(r.medium)) med.set(r.medium, { total:0, conf:0 });
@@ -1833,7 +1802,7 @@ function renderNWay(rows, resetPage = true) {
       if (!groups.has(key)) groups.set(key, { tuple, enquiries: new Set(), items: new Set(), totalQty: 0, confQty: 0, pendingQty: 0, closedQty: 0, sumRate: 0, rateEntries: [] });
       const g = groups.get(key);
       if (r.enquiryId) g.enquiries.add(r.enquiryId);
-      if (r.itemId && !String(r.itemId).startsWith('ENQ-ONLY-')) g.items.add(r.itemId);
+      if (!r.isSyntheticItem && r.itemId) g.items.add(r.itemId);
       g.totalQty += r.qty;
       if (r.status === 'CONFIRMED') g.confQty += r.qty;
       else if (r.status === 'PENDING') g.pendingQty += r.qty;
@@ -2167,13 +2136,13 @@ function renderExecPerf(rows) {
   rows.forEach(r => {
     if (!g.has(r.salesExec)) {
       g.set(r.salesExec, {
-        name: r.salesExec, items: 0, enquiries: new Set(),
+        name: r.salesExec, items: new Set(), enquiries: new Set(),
         c: 0, p: 0, cl: 0, qty: 0, confQty: 0, pendingQty: 0, closedQty: 0,
         sumRate: 0, replies: [], specs: new Map()
       });
     }
     const e = g.get(r.salesExec);
-    if (!String(r.itemId).startsWith('ENQ-ONLY-')) e.items++;
+    if (!r.isSyntheticItem && r.itemId) e.items.add(r.itemId);
     if (r.enquiryId) e.enquiries.add(r.enquiryId);
     if (r.status === 'CONFIRMED') { e.c++; e.confQty += r.qty; }
     else if (r.status === 'PENDING') { e.p++; e.pendingQty += r.qty; }
@@ -2188,9 +2157,9 @@ function renderExecPerf(rows) {
   const compExecMap = new Map();
   if (activeCompState.enabled) {
     activeCompState.rows.forEach(r => {
-      if (!compExecMap.has(r.salesExec)) compExecMap.set(r.salesExec, { items:0, enquiries:new Set(), qty:0, confQty:0, pendingQty:0, closedQty:0, sumRate:0 });
+      if (!compExecMap.has(r.salesExec)) compExecMap.set(r.salesExec, { items:new Set(), enquiries:new Set(), qty:0, confQty:0, pendingQty:0, closedQty:0, sumRate:0 });
       const ce = compExecMap.get(r.salesExec);
-      if (!String(r.itemId).startsWith('ENQ-ONLY-')) ce.items++;
+      if (!r.isSyntheticItem && r.itemId) ce.items.add(r.itemId);
       if (r.enquiryId) ce.enquiries.add(r.enquiryId);
       if (r.status === 'CONFIRMED') ce.confQty += r.qty;
       else if (r.status === 'PENDING') ce.pendingQty += r.qty;
@@ -2206,7 +2175,7 @@ function renderExecPerf(rows) {
     let topSpec = '-', maxQtySpec = -1;
     e.specs.forEach((q, s) => { if (q > maxQtySpec) { maxQtySpec = q; topSpec = s; } });
     const ce = compExecMap.get(e.name);
-    const compItems = ce ? ce.items : 0;
+    const compItems = ce ? ce.items.size : 0;
     const compEnquiries = ce ? ce.enquiries.size : 0;
     const compConfQty = ce ? ce.confQty : 0;
     const compPendingQty = ce ? ce.pendingQty : 0;
@@ -2220,7 +2189,7 @@ function renderExecPerf(rows) {
     const pClosed = e.qty > 0 ? Math.round((e.closedQty / e.qty) * 100) : 0;
 
     return {
-      name: e.name, items: e.items, enquiryCount: e.enquiries.size,
+      name: e.name, items: e.items.size, enquiryCount: e.enquiries.size,
       confQty: e.confQty, pendingQty: e.pendingQty, closedQty: e.closedQty,
       pConf, pPending, pClosed,
       conv: e.qty > 0 ? (e.confQty / e.qty) * 100 : 0,
@@ -2234,7 +2203,6 @@ function renderExecPerf(rows) {
   updateHeaderSortIndicators('execPerfThead', tableState.execPerf.sortKey, tableState.execPerf.sortDir);
   renderExecPerfPage();
 
-  // Same Material Rate Comparison
   const execs = [...new Set(rows.map(r => r.salesExec))].sort();
   const mm = new Map();
   rows.forEach(r => {
@@ -2364,7 +2332,7 @@ document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
   const lines = [headers.join(',')];
   currentNWayRows.forEach(it => {
     const tupleFormatted = it.tuple.map((v, idx) => dims[idx] === 'date' ? fmtDateDMY(v) : v);
-    lines.push([...tupleFormatted.map(v => `"${String(v).replace(/"/g,'""')}"`), it.enquiries, it.items, it.totalQty.toFixed(2), it.confQty.toFixed(2), it.pendingQty.toFixed(2), it.closedQty.toFixed(2), it.sumRate.toFixed(2), it.convPct.toFixed(2)].join(','));
+    lines.push([...tupleFormatted.map(csvCell), it.enquiries, it.items, it.totalQty.toFixed(2), it.confQty.toFixed(2), it.pendingQty.toFixed(2), it.closedQty.toFixed(2), it.sumRate.toFixed(2), it.convPct.toFixed(2)].join(','));
   });
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -2384,11 +2352,10 @@ document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
     'Pending_Qty', 'Pending_Pct', 'Closed_Qty', 'Closed_Pct', 'Total_Qty',
     'Sum_Rate', 'Top_Spec', 'Last_Date', 'Inactive_Days'
   ];
-  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [headers.join(',')];
   sorted.forEach(c => {
     lines.push([
-      csvEsc(c.name),
+      csvCell(c.name),
       c.enquiryCount,
       c.totalLines,
       c.confQty.toFixed(2),
@@ -2399,8 +2366,8 @@ document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
       c.pClosed,
       c.qty.toFixed(2),
       c.sumRate.toFixed(2),
-      csvEsc(c.topSpec),
-      csvEsc(fmtDateDMY(c.last)),
+      csvCell(c.topSpec),
+      csvCell(fmtDateDMY(c.last)),
       c.days
     ].join(','));
   });
