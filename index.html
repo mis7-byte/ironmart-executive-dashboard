@@ -10,6 +10,7 @@
       --sidebar-collapsed: 72px;
       --brand-dark: #232323;
       --brand-orange: #f38218;
+      --brand-orange-hover: #d96f0d;
       --brand-gray: #6b7280;
       --sidebar-bg: #18181b;
       --sidebar-hover: #27272a;
@@ -17,7 +18,7 @@
       --border-color: #e2e8f0;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -25,11 +26,215 @@
     }
 
     body {
-      display: flex;
       height: 100vh;
       overflow: hidden;
       background-color: var(--bg-main);
       color: var(--brand-dark);
+    }
+
+    /* ================= LOGIN SCREEN (BLACK / ORANGE / WHITE) ================= */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(243, 130, 24, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(243, 130, 24, 0.10), transparent 45%),
+        #09090b;
+    }
+
+    .login-screen.hidden {
+      display: none;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid #27272a;
+    }
+
+    .login-header {
+      background: #111113;
+      padding: 28px 24px 24px;
+      text-align: center;
+      border-bottom: 4px solid var(--brand-orange);
+    }
+
+    .login-logo-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .login-logo-img {
+      height: 44px;
+      width: auto;
+      max-width: 220px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .login-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+
+    .login-subtitle {
+      font-size: 12.5px;
+      color: #a1a1aa;
+      margin-top: 4px;
+    }
+
+    .login-body {
+      padding: 24px;
+      background: #ffffff;
+    }
+
+    .login-error {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 4px solid #dc2626;
+      color: #b91c1c;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .login-error.visible {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #27272a;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 11px 40px 11px 13px;
+      font-size: 14px;
+      color: #18181b;
+      background: #ffffff;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 9px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--brand-orange);
+      box-shadow: 0 0 0 3px rgba(243, 130, 24, 0.18);
+    }
+
+    .toggle-pass-btn {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: #71717a;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 5px;
+    }
+
+    .toggle-pass-btn:hover {
+      color: #18181b;
+      background: #f4f4f5;
+    }
+
+    .login-submit-btn {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--brand-orange);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 6px 16px rgba(243, 130, 24, 0.3);
+    }
+
+    .login-submit-btn:hover:not(:disabled) {
+      background: var(--brand-orange-hover);
+    }
+
+    .login-submit-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .login-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .login-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #f4f4f5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #71717a;
+    }
+
+    .login-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand-orange);
+      margin-right: 6px;
+    }
+
+    /* ================= PORTAL SHELL ================= */
+    .portal-shell {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .portal-shell.active {
+      display: flex;
     }
 
     /* ================= COLLAPSIBLE SIDEBAR ================= */
@@ -49,7 +254,6 @@
       width: var(--sidebar-collapsed);
     }
 
-    /* Sidebar Brand Header */
     .sidebar-brand {
       padding: 16px;
       border-bottom: 1px solid #27272a;
@@ -81,8 +285,7 @@
       height: 36px;
       width: auto;
       max-width: 155px;
-      object-fit: cover;
-      object-position: center;
+      object-fit: contain;
       background: #ffffff;
       padding: 4px 10px;
       border-radius: 6px;
@@ -127,7 +330,6 @@
       color: #ffffff;
     }
 
-    /* Navigation Menu */
     .nav-section-label {
       font-size: 10px;
       text-transform: uppercase;
@@ -218,14 +420,16 @@
     }
 
     .topbar {
-      height: 56px;
+      min-height: 56px;
       background: #ffffff;
       border-bottom: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 24px;
+      padding: 8px 24px;
+      gap: 12px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .page-breadcrumb {
@@ -239,6 +443,54 @@
 
     .page-breadcrumb span {
       color: var(--brand-orange);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      background: #18181b;
+      color: #ffffff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .user-role-tag {
+      background: var(--brand-orange);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+    }
+
+    .logout-btn {
+      font-size: 12px;
+      background: #ffffff;
+      color: #18181b;
+      border: 1px solid #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .logout-btn:hover {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
     }
 
     .status-pill {
@@ -269,6 +521,7 @@
       background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
       padding: 32px;
       text-align: center;
+      overflow-y: auto;
     }
 
     .hero-logo-box {
@@ -277,7 +530,7 @@
       border-radius: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
       border: 1px solid #e2e8f0;
-      max-width: 680px;
+      max-width: 720px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -360,138 +613,463 @@
 </head>
 <body>
 
-  <!-- ================= LEFT COLLAPSIBLE SIDEBAR ================= -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <div class="brand-info">
-        <img src="IronmartLogo1.png" alt="Ironmart Private Limited" class="sidebar-logo-img" />
-        <div class="brand-title">Ironmart Pvt. Ltd</div>
-        <div class="brand-subtitle">Executive Dashboard</div>
+  <!-- ================= LOGIN SCREEN ================= -->
+  <section id="loginScreen" class="login-screen" aria-label="User Login">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo-box">
+          <img src="IronmartLogo1.png" alt="Ironmart Private Limited" class="login-logo-img" />
+        </div>
+        <h1 class="login-title">Executive Portal Login</h1>
+        <p class="login-subtitle">Sign in to access Ironmart MIS reports</p>
       </div>
-      <button class="toggle-btn" id="toggleBtn" title="Collapse / Expand Menu">☰</button>
-    </div>
 
-    <div class="nav-section-label">Navigation</div>
-    <ul class="nav-list" id="navList">
-      <li>
-        <a class="nav-item active" data-type="home" data-title="Home Overview">
-          <span class="nav-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-          </span>
-          <span class="nav-label">Home</span>
-        </a>
-      </li>
+      <form id="loginForm" class="login-body" onsubmit="handleLoginSubmit(event)">
+        <div id="loginError" class="login-error" role="alert"></div>
 
-      <li>
-        <a class="nav-item" data-type="module" data-src="enquiry.html" data-title="Enquiry Analytics">
-          <span class="nav-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
-          </span>
-          <span class="nav-label">Enquiry</span>
-        </a>
-      </li>
-
-      <li>
-        <a class="nav-item" data-type="module" data-src="receivable.html" data-title="Accounts Receivable">
-          <span class="nav-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-              <line x1="2" y1="10" x2="22" y2="10"></line>
-            </svg>
-          </span>
-          <span class="nav-label">Receivable</span>
-        </a>
-      </li>
-
-      <li>
-        <a class="nav-item" data-type="module" data-src="gatepass.html" data-title="Gatepass & Logistics">
-          <span class="nav-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="1" y="3" width="15" height="13"></rect>
-              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-              <circle cx="5.5" cy="18.5" r="2.5"></circle>
-              <circle cx="18.5" cy="18.5" r="2.5"></circle>
-            </svg>
-          </span>
-          <span class="nav-label">Gatepass</span>
-        </a>
-      </li>
-    </ul>
-
-    <div class="sidebar-footer">
-      Ironmart MIS • Central Portal
-    </div>
-  </aside>
-
-  <!-- ================= MAIN CONTENT AREA ================= -->
-  <div class="main-wrapper">
-    <header class="topbar">
-      <div class="page-breadcrumb">
-        Ironmart Pvt. Ltd <span>/</span> <div id="currentTitle">Home Overview</div>
-      </div>
-      <div class="status-pill">Executive Portal</div>
-    </header>
-
-    <main class="viewport-container">
-      <!-- HOME PAGE CENTERPIECE -->
-      <section id="homeView">
-        <div class="hero-logo-box">
-          <div class="hero-logo-wrapper">
-            <img src="IronmartLogo1.png" alt="Ironmart Private Limited" class="hero-logo-img" />
-          </div>
-
-          <p class="hero-tagline">Executive Operations & MIS Command Center</p>
-
-          <!-- Quick Launch Cards -->
-          <div class="quick-cards">
-            <div class="quick-card" onclick="navigateTo('enquiry.html')">
-              <div class="quick-card-title">📊 Enquiry</div>
-              <div class="quick-card-desc">Sales pipeline & conversion</div>
-            </div>
-            <div class="quick-card" onclick="navigateTo('receivable.html')">
-              <div class="quick-card-title">💰 Receivable</div>
-              <div class="quick-card-desc">Outstanding & aging tracker</div>
-            </div>
-            <div class="quick-card" onclick="navigateTo('gatepass.html')">
-              <div class="quick-card-title">🚚 Gatepass</div>
-              <div class="quick-card-desc">Vehicle movement & logs</div>
-            </div>
+        <div class="form-group">
+          <label for="loginIdInput" class="form-label">Login ID</label>
+          <div class="input-wrap">
+            <input
+              type="text"
+              id="loginIdInput"
+              class="form-input"
+              placeholder="Enter your Login ID"
+              autocomplete="username"
+              required
+            />
           </div>
         </div>
-      </section>
 
-      <!-- MODULE VIEWPORT (Loads module HTML files seamlessly) -->
-      <iframe id="moduleFrame" title="Dashboard Module"></iframe>
-    </main>
+        <div class="form-group">
+          <label for="passwordInput" class="form-label">Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              id="passwordInput"
+              class="form-input"
+              placeholder="Enter your Password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" id="togglePassBtn" class="toggle-pass-btn" onclick="togglePassword()">SHOW</button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginBtn" class="login-submit-btn">Sign In</button>
+
+        <div class="login-footer">
+          <span><span class="login-dot"></span>Role-Based Access</span>
+          <span>Ironmart Pvt. Ltd</span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= AUTHENTICATED PORTAL SHELL ================= -->
+  <div id="portalShell" class="portal-shell">
+    <!-- LEFT COLLAPSIBLE SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-info">
+          <img src="IronmartLogo1.png" alt="Ironmart Private Limited" class="sidebar-logo-img" />
+          <div class="brand-title">Ironmart Pvt. Ltd</div>
+          <div class="brand-subtitle">Executive Dashboard</div>
+        </div>
+        <button class="toggle-btn" id="toggleBtn" title="Collapse / Expand Menu">☰</button>
+      </div>
+
+      <div class="nav-section-label">Navigation</div>
+      <ul class="nav-list" id="navList">
+        <li>
+          <a class="nav-item active" data-type="home" data-module="home" data-title="Home Overview">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </span>
+            <span class="nav-label">Home</span>
+          </a>
+        </li>
+
+        <li id="navLiEnquiry">
+          <a class="nav-item" data-type="module" data-module="enquiry" data-src="enquiry.html" data-title="Enquiry Analytics">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </span>
+            <span class="nav-label">Enquiry</span>
+          </a>
+        </li>
+
+        <li id="navLiReceivable">
+          <a class="nav-item" data-type="module" data-module="receivables" data-src="receivable.html" data-title="Accounts Receivable">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+              </svg>
+            </span>
+            <span class="nav-label">Receivable</span>
+          </a>
+        </li>
+
+        <li id="navLiGatepass">
+          <a class="nav-item" data-type="module" data-module="gatepass" data-src="gatepass.html" data-title="Gatepass & Logistics">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="1" y="3" width="15" height="13"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+            </span>
+            <span class="nav-label">Gatepass</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        Ironmart MIS • Central Portal
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="page-breadcrumb">
+          Ironmart Pvt. Ltd <span>/</span> <div id="currentTitle">Home Overview</div>
+        </div>
+        <div class="topbar-right">
+          <div class="user-badge">
+            <span id="userDisplayName">User</span>
+            <span id="userRoleTag" class="user-role-tag">Role</span>
+          </div>
+          <div class="status-pill">Executive Portal</div>
+          <button type="button" class="logout-btn" onclick="logoutUser()">Logout</button>
+        </div>
+      </header>
+
+      <main class="viewport-container">
+        <!-- HOME PAGE CENTERPIECE -->
+        <section id="homeView">
+          <div class="hero-logo-box">
+            <div class="hero-logo-wrapper">
+              <img src="IronmartLogo1.png" alt="Ironmart Private Limited" class="hero-logo-img" />
+            </div>
+
+            <p class="hero-tagline">Executive Operations &amp; MIS Command Center</p>
+
+            <!-- Quick Launch Cards -->
+            <div class="quick-cards" id="quickCardsGrid">
+              <div class="quick-card" id="cardEnquiry" onclick="navigateTo('enquiry.html')">
+                <div class="quick-card-title">📊 Enquiry</div>
+                <div class="quick-card-desc">Sales pipeline &amp; conversion</div>
+              </div>
+              <div class="quick-card" id="cardReceivable" onclick="navigateTo('receivable.html')">
+                <div class="quick-card-title">💰 Receivable</div>
+                <div class="quick-card-desc">Outstanding &amp; aging tracker</div>
+              </div>
+              <div class="quick-card" id="cardGatepass" onclick="navigateTo('gatepass.html')">
+                <div class="quick-card-title">🚚 Gatepass</div>
+                <div class="quick-card-desc">Vehicle movement &amp; logs</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE VIEWPORT (Loads module HTML files seamlessly) -->
+        <iframe id="moduleFrame" title="Dashboard Module"></iframe>
+      </main>
+    </div>
   </div>
 
   <script>
+    const USERS_SHEET_ID = '1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI';
+    const USERS_SHEET_NAME = 'users';
+    const SESSION_KEY = 'ironmart_portal_session_v1';
+
     const sidebar = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('toggleBtn');
     const navItems = document.querySelectorAll('.nav-item');
     const homeView = document.getElementById('homeView');
     const moduleFrame = document.getElementById('moduleFrame');
     const currentTitle = document.getElementById('currentTitle');
+    const loginScreen = document.getElementById('loginScreen');
+    const portalShell = document.getElementById('portalShell');
+
+    let currentSession = null;
 
     // 1. Toggle Sidebar Collapse
     toggleBtn.addEventListener('click', () => {
       sidebar.classList.toggle('collapsed');
     });
 
-    // 2. Switch Between Home & Module Pages
+    function togglePassword() {
+      const input = document.getElementById('passwordInput');
+      const btn = document.getElementById('togglePassBtn');
+      if (!input || !btn) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'HIDE';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'SHOW';
+      }
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById('loginError');
+      el.textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function clearLoginError() {
+      const el = document.getElementById('loginError');
+      el.textContent = '';
+      el.classList.remove('visible');
+    }
+
+    function parseBool(val) {
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') return val === 1;
+      if (val === null || val === undefined) return false;
+      const s = String(val).trim().toLowerCase();
+      return s === 'true' || s === 'yes' || s === '1';
+    }
+
+    function getColumnValue(row, colName) {
+      const target = colName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (const key of Object.keys(row)) {
+        if (key.toLowerCase().replace(/[^a-z0-9]/g, '') === target) {
+          return row[key];
+        }
+      }
+      return '';
+    }
+
+    function fetchUsersSheet() {
+      return new Promise((resolve, reject) => {
+        const cbName = 'usersGvizCb_' + Math.random().toString(36).substring(2, 9);
+        const script = document.createElement('script');
+        const url = `https://docs.google.com/spreadsheets/d/${USERS_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(USERS_SHEET_NAME)}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Request timed out while reading users sheet.'));
+        }, 15000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(response) {
+          cleanup();
+          if (!response || response.status === 'error') {
+            const errMsg = response && response.errors && response.errors[0]
+              ? response.errors[0].message
+              : 'Unable to read users sheet.';
+            reject(new Error(errMsg));
+            return;
+          }
+          try {
+            const cols = response.table.cols.map((c, i) => (c.label && c.label.trim()) ? c.label.trim() : `Col_${i}`);
+            const rows = (response.table.rows || []).map(r => {
+              const obj = {};
+              (r.c || []).forEach((cell, i) => {
+                obj[cols[i]] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : '') : '';
+              });
+              return obj;
+            });
+            resolve(rows);
+          } catch (e) {
+            reject(e);
+          }
+        };
+
+        script.src = url;
+        script.onerror = function() {
+          cleanup();
+          reject(new Error('Failed to load users sheet. Check sharing permissions.'));
+        };
+
+        document.body.appendChild(script);
+      });
+    }
+
+    function buildSessionFromRow(row) {
+      const role = String(getColumnValue(row, 'role') || '').trim();
+      const roleNorm = role.toLowerCase().replace(/[\s_-]/g, '');
+      const isFullAccess = roleNorm === 'superadmin' || roleNorm === 'admin';
+
+      return {
+        userId: String(getColumnValue(row, 'user_id') || '').trim(),
+        fullName: String(getColumnValue(row, 'full_name') || '').trim(),
+        email: String(getColumnValue(row, 'email') || '').trim(),
+        contactNo: String(getColumnValue(row, 'contact_no') || '').trim(),
+        role: role || 'User',
+        loginId: String(getColumnValue(row, 'login_id') || '').trim(),
+        permissions: {
+          enquiry: isFullAccess || parseBool(getColumnValue(row, 'enquiry')),
+          receivables: isFullAccess || parseBool(getColumnValue(row, 'receivables')),
+          gatepass: isFullAccess || parseBool(getColumnValue(row, 'gatepass'))
+        }
+      };
+    }
+
+    function applyRoleVisibility(session) {
+      const perms = session.permissions;
+
+      document.getElementById('navLiEnquiry').style.display = perms.enquiry ? '' : 'none';
+      document.getElementById('navLiReceivable').style.display = perms.receivables ? '' : 'none';
+      document.getElementById('navLiGatepass').style.display = perms.gatepass ? '' : 'none';
+
+      document.getElementById('cardEnquiry').style.display = perms.enquiry ? '' : 'none';
+      document.getElementById('cardReceivable').style.display = perms.receivables ? '' : 'none';
+      document.getElementById('cardGatepass').style.display = perms.gatepass ? '' : 'none';
+
+      const visibleCards = [perms.enquiry, perms.receivables, perms.gatepass].filter(Boolean).length;
+      const cardsGrid = document.getElementById('quickCardsGrid');
+      if (visibleCards === 1) {
+        cardsGrid.style.gridTemplateColumns = '1fr';
+        cardsGrid.style.maxWidth = '280px';
+      } else if (visibleCards === 2) {
+        cardsGrid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+        cardsGrid.style.maxWidth = '480px';
+      } else {
+        cardsGrid.style.gridTemplateColumns = 'repeat(3, 1fr)';
+        cardsGrid.style.maxWidth = '100%';
+      }
+
+      document.getElementById('userDisplayName').textContent = session.fullName || session.loginId || session.userId || 'User';
+      document.getElementById('userRoleTag').textContent = session.role;
+    }
+
+    function hasModuleAccess(moduleKey) {
+      if (!currentSession || !currentSession.permissions) return false;
+      if (moduleKey === 'home') return true;
+      return Boolean(currentSession.permissions[moduleKey]);
+    }
+
+    function activatePortal(session, preferredHash = '') {
+      currentSession = session;
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      } catch (e) {}
+
+      applyRoleVisibility(session);
+      loginScreen.classList.add('hidden');
+      portalShell.classList.add('active');
+
+      const cleanHash = (preferredHash || window.location.hash.replace('#', '') || '').toLowerCase();
+      const moduleMap = {
+        enquiry: { key: 'enquiry', src: 'enquiry.html' },
+        receivable: { key: 'receivables', src: 'receivable.html' },
+        receivables: { key: 'receivables', src: 'receivable.html' },
+        gatepass: { key: 'gatepass', src: 'gatepass.html' }
+      };
+
+      if (moduleMap[cleanHash] && hasModuleAccess(moduleMap[cleanHash].key)) {
+        navigateTo(moduleMap[cleanHash].src);
+      } else {
+        selectHomeView();
+      }
+    }
+
+    function logoutUser() {
+      currentSession = null;
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+
+      moduleFrame.style.display = 'none';
+      moduleFrame.src = '';
+      homeView.style.display = 'flex';
+      portalShell.classList.remove('active');
+      loginScreen.classList.remove('hidden');
+      document.getElementById('passwordInput').value = '';
+      clearLoginError();
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      clearLoginError();
+
+      const loginId = document.getElementById('loginIdInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const loginBtn = document.getElementById('loginBtn');
+
+      if (!loginId || !password) {
+        showLoginError('Please enter both Login ID and Password.');
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Signing in...';
+
+      try {
+        const rows = await fetchUsersSheet();
+        const match = rows.find(r => {
+          const sheetLoginId = String(getColumnValue(r, 'login_id') || '').trim();
+          const sheetPassword = String(getColumnValue(r, 'password') ?? '');
+          return sheetLoginId.toLowerCase() === loginId.toLowerCase() && sheetPassword === password;
+        });
+
+        if (!match) {
+          showLoginError('Invalid Login ID or Password.');
+          return;
+        }
+
+        const session = buildSessionFromRow(match);
+        const anyPageAllowed = session.permissions.enquiry || session.permissions.receivables || session.permissions.gatepass;
+        if (!anyPageAllowed) {
+          showLoginError(`No page access enabled for role "${session.role}". Please contact your administrator.`);
+          return;
+        }
+
+        activatePortal(session);
+      } catch (err) {
+        console.error(err);
+        showLoginError(err.message || 'Unable to verify credentials.');
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In';
+      }
+    }
+
+    function selectHomeView() {
+      const homeNav = document.querySelector('.nav-item[data-type="home"]');
+      navItems.forEach(nav => nav.classList.remove('active'));
+      if (homeNav) homeNav.classList.add('active');
+      currentTitle.textContent = 'Home Overview';
+      moduleFrame.style.display = 'none';
+      moduleFrame.src = '';
+      homeView.style.display = 'flex';
+      window.location.hash = 'home';
+    }
+
+    // 2. Switch Between Home & Module Pages (with permission check)
     navItems.forEach(item => {
       item.addEventListener('click', () => {
+        if (!currentSession) return;
+
+        const type = item.getAttribute('data-type');
+        const moduleKey = item.getAttribute('data-module');
+
+        if (!hasModuleAccess(moduleKey)) {
+          selectHomeView();
+          return;
+        }
+
         navItems.forEach(nav => nav.classList.remove('active'));
         item.classList.add('active');
 
-        const type = item.getAttribute('data-type');
         const title = item.getAttribute('data-title');
         currentTitle.textContent = title;
 
@@ -513,16 +1091,23 @@
     // Helper for Home Page Quick Cards
     function navigateTo(targetSrc) {
       const targetNav = document.querySelector(`.nav-item[data-src="${targetSrc}"]`);
-      if (targetNav) targetNav.click();
+      if (!targetNav) return;
+      const moduleKey = targetNav.getAttribute('data-module');
+      if (!hasModuleAccess(moduleKey)) return;
+      targetNav.click();
     }
 
-    // 3. Preserve Active Page on Browser Refresh
+    // 3. Restore Session on Refresh if present
     window.addEventListener('DOMContentLoaded', () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash && hash !== 'home') {
-        const target = document.querySelector(`.nav-item[data-src="${hash}.html"]`);
-        if (target) target.click();
-      }
+      try {
+        const saved = sessionStorage.getItem(SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.permissions) {
+            activatePortal(parsed);
+          }
+        }
+      } catch (e) {}
     });
   </script>
 </body>
