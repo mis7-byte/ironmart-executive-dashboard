@@ -234,8 +234,8 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
       <div id="kpiConv" class="mt-1 text-xl font-bold text-blue-800 tabular-nums">-</div>
     </div>
     <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs col-span-2 sm:col-span-1">
-      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Sum of Rate</div>
-      <div id="kpiSumRate" class="mt-1 text-xl font-bold text-teal-800 tabular-nums">-</div>
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Average Rate</div>
+      <div id="kpiAvgRate" class="mt-1 text-xl font-bold text-teal-800 tabular-nums">-</div>
     </div>
   </section>
 
@@ -325,7 +325,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
       <div>
         <h2 class="text-base font-bold text-slate-900">Customer Intelligence</h2>
-        <p class="text-xs text-slate-500">Confirmed, OPEN, and Closed quantities, conversion %, and rate totals. Click any row for line-item breakdown. Ref Date: <span id="refDateSpan" class="font-bold text-slate-800"></span></p>
+        <p class="text-xs text-slate-500">Confirmed, OPEN, and Closed quantities, conversion %, and average rate. Click any row for line-item breakdown. Ref Date: <span id="refDateSpan" class="font-bold text-slate-800"></span></p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <select id="ciStatusFilter" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-800">
@@ -351,7 +351,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
             <th class="py-3 px-3 text-right text-amber-700 cursor-pointer select-none hover:bg-slate-100" data-sort="OPENQty">OPEN Qty <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right text-rose-700 cursor-pointer select-none hover:bg-slate-100" data-sort="closedQty">Closed Qty <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="qty">Total Qty <span class="sort-ind">▼</span></th>
-            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="sumRate">Sum Rate <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="avgRate">Avg Rate <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="topSpec">Top Spec (Cat | Grade | Item | W × L) <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="last">Last Date <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="days">Days <span class="sort-ind">⇅</span></th>
@@ -367,7 +367,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
   <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
     <div>
       <h2 class="text-base font-bold text-slate-900">Sales Executive Performance</h2>
-      <p class="text-xs text-slate-500">Confirmed, OPEN, and Closed quantities, conversion %, sum of rate, reply time, and top spec by Qty. Click headers to sort Asc/Desc.</p>
+      <p class="text-xs text-slate-500">Confirmed, OPEN, and Closed quantities, conversion %, average rate, reply time, and top spec by Qty. Click headers to sort Asc/Desc.</p>
     </div>
     <div class="table-scroll overflow-x-auto max-h-[420px]">
       <table class="min-w-full text-left text-xs">
@@ -381,7 +381,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
             <th class="py-3 px-3 text-right text-rose-700 cursor-pointer select-none hover:bg-slate-100" data-sort="closedQty">Closed Qty <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="conv">Conv % <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="qty">Total Qty <span class="sort-ind">▼</span></th>
-            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="sumRate">Sum Rate <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="avgRate">Avg Rate <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="replyMean">Reply (Mean±Std m) <span class="sort-ind">⇅</span></th>
             <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="topSpec">Top Spec Handled <span class="sort-ind">⇅</span></th>
           </tr>
@@ -1183,6 +1183,12 @@ function calcQtyWeightedRate(rateEntries) {
   return weightQty > 0 ? (weightedSum / weightQty) : (simpleSum / rateEntries.length);
 }
 
+function calcSimpleAvgRate(rateEntries) {
+  if (!rateEntries.length) return 0;
+  const sum = rateEntries.reduce((s, x) => s + (typeof x === 'number' ? x : (x.rate || 0)), 0);
+  return sum / rateEntries.length;
+}
+
 function formatSpec(r) {
   return `${r.category} | ${r.grade} | ${r.itemName} | W:${r.width} × L:${r.length}`;
 }
@@ -1198,7 +1204,8 @@ function computeKpiMetrics(rows) {
   const OPENQty = rows.filter(r => r.status === 'OPEN').reduce((s, r) => s + r.qty, 0);
   const closedQty = rows.filter(r => r.status === 'CLOSED').reduce((s, r) => s + r.qty, 0);
   const convPct = totalQty > 0 ? (confQty / totalQty) * 100 : 0;
-  const sumRate = rows.reduce((s, r) => s + (r.rate || 0), 0);
+  const rateRows = rows.filter(r => !r.isSyntheticItem && (r.rate || 0) > 0);
+  const avgRate = rateRows.length ? rateRows.reduce((s, r) => s + r.rate, 0) / rateRows.length : 0;
 
   return {
     enquiryCount: uniqueEnquiries.size,
@@ -1209,7 +1216,7 @@ function computeKpiMetrics(rows) {
     OPENQty,
     closedQty,
     convPct,
-    sumRate
+    avgRate
   };
 }
 
@@ -1224,7 +1231,7 @@ function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
   document.getElementById('kpiOPENQty').innerHTML = `${fmt(m.OPENQty, 2)}`;
   document.getElementById('kpiClosedQty').innerHTML = `${fmt(m.closedQty, 2)}`;
   document.getElementById('kpiConv').innerHTML = `${m.convPct.toFixed(1)}%`;
-  document.getElementById('kpiSumRate').innerHTML = `₹${fmt(m.sumRate, 2)}`;
+  document.getElementById('kpiAvgRate').innerHTML = `₹${fmt(m.avgRate, 2)}`;
 
   document.getElementById('footerStatsText').textContent = `${fmt(m.enquiryCount)} enquiries • ${fmt(m.itemCount)} items • ${fmt(m.customerCount)} customers • Qty: ${fmt(m.totalQty, 2)}`;
 
@@ -1242,7 +1249,7 @@ function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
     document.getElementById('kpiOPENQty').innerHTML += formatVarHtml(m.OPENQty, pm.OPENQty, 2);
     document.getElementById('kpiClosedQty').innerHTML += formatVarHtml(m.closedQty, pm.closedQty, 2);
     document.getElementById('kpiConv').innerHTML += formatVarHtml(m.convPct, pm.convPct, 1, '%');
-    document.getElementById('kpiSumRate').innerHTML += formatVarHtml(m.sumRate, pm.sumRate, 2, '₹');
+    document.getElementById('kpiAvgRate').innerHTML += formatVarHtml(m.avgRate, pm.avgRate, 2, '₹');
 
     if (summaryEl) {
       summaryEl.innerHTML = `Primary: <b>${pF ? fmtDateDMY(pF) : '-'}</b> to <b>${pT ? fmtDateDMY(pT) : '-'}</b> (Qty ${fmt(m.totalQty, 2)}) vs Comp: <b>${fmtDateDMY(compState.cFrom)}</b> to <b>${fmtDateDMY(compState.cTo)}</b> (Qty ${fmt(pm.totalQty, 2)})`;
@@ -1754,7 +1761,7 @@ function renderNWayPage() {
     <td class="py-2.5 px-3 text-right font-bold">${fmt(it.totalQty, 2)}${inlineVarBadge(it.totalQty, it.compQty, 2)}</td>
     ${activeCompState.enabled ? `<td class="py-2.5 px-3 text-right font-semibold ${it.varQty >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${it.varQty >= 0 ? '+' : ''}${fmt(it.varQty, 2)}<div class="text-[10px]">(${it.varQtyPct >= 0 ? '+' : ''}${it.varQtyPct.toFixed(1)}%)</div></td>` : ''}
     <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${fmt(it.confQty, 2)}${inlineVarBadge(it.confQty, it.compConfQty, 2)}</td>
-    <td class="py-2.5 px-3 text-right">₹${fmt(it.sumRate, 2)}${inlineVarBadge(it.sumRate, it.compSumRate, 2, '₹')}</td>
+    <td class="py-2.5 px-3 text-right">₹${fmt(it.avgRate, 2)}${inlineVarBadge(it.avgRate, it.compAvgRate, 2, '₹')}</td>
     <td class="py-2.5 px-3 text-right font-semibold text-blue-900">${it.convPct.toFixed(1)}%${inlineVarBadge(it.convPct, it.compConvPct, 1, '%')}</td>
   </tr>`).join('');
 
@@ -1780,7 +1787,7 @@ function renderNWay(rows, resetPage = true) {
     ${mkTh('totalQty', 'Total Qty', 'text-right')}
     ${activeCompState.enabled ? mkTh('varQty', 'Var Qty', 'text-right text-amber-300') : ''}
     ${mkTh('confQty', 'Conf Qty', 'text-right text-emerald-300')}
-    ${mkTh('sumRate', 'Sum Rate', 'text-right')}
+    ${mkTh('avgRate', 'Avg Rate', 'text-right')}
     ${mkTh('convPct', 'Conv %', 'text-right')}
   </tr>`;
 
@@ -1799,7 +1806,7 @@ function renderNWay(rows, resetPage = true) {
     srcRows.forEach(r => {
       const tuple = dims.map(d => r[d] ?? '-');
       const key = tuple.join('||');
-      if (!groups.has(key)) groups.set(key, { tuple, enquiries: new Set(), items: new Set(), totalQty: 0, confQty: 0, OPENQty: 0, closedQty: 0, sumRate: 0, rateEntries: [] });
+      if (!groups.has(key)) groups.set(key, { tuple, enquiries: new Set(), items: new Set(), totalQty: 0, confQty: 0, OPENQty: 0, closedQty: 0, rateEntries: [] });
       const g = groups.get(key);
       if (r.enquiryId) g.enquiries.add(r.enquiryId);
       if (!r.isSyntheticItem && r.itemId) g.items.add(r.itemId);
@@ -1807,8 +1814,7 @@ function renderNWay(rows, resetPage = true) {
       if (r.status === 'CONFIRMED') g.confQty += r.qty;
       else if (r.status === 'OPEN') g.OPENQty += r.qty;
       else g.closedQty += r.qty;
-      g.sumRate += (r.rate || 0);
-      if (r.rate) g.rateEntries.push({ rate: r.rate, qty: r.qty });
+      if (!r.isSyntheticItem && (r.rate || 0) > 0) g.rateEntries.push({ rate: r.rate, qty: r.qty });
     });
     return groups;
   };
@@ -1831,7 +1837,7 @@ function renderNWay(rows, resetPage = true) {
   currentNWayRows = [...groups.entries()].map(([key, g]) => {
     const totalQty = g.totalQty;
     const confQty = g.confQty;
-    const avgRate = calcQtyWeightedRate(g.rateEntries);
+    const avgRate = calcSimpleAvgRate(g.rateEntries);
     const convPct = totalQty > 0 ? (confQty / totalQty) * 100 : 0;
 
     const cg = compGroups.get(key);
@@ -1839,7 +1845,7 @@ function renderNWay(rows, resetPage = true) {
     const compItems = cg ? cg.items.size : 0;
     const compQty = cg ? cg.totalQty : 0;
     const compConfQty = cg ? cg.confQty : 0;
-    const compSumRate = cg ? cg.sumRate : 0;
+    const compAvgRate = cg ? calcSimpleAvgRate(cg.rateEntries) : 0;
     const compConvPct = cg && cg.totalQty > 0 ? (cg.confQty / cg.totalQty) * 100 : 0;
     const varQty = totalQty - compQty;
     const varQtyPct = compQty !== 0 ? (varQty / Math.abs(compQty)) * 100 : (totalQty !== 0 ? 100 : 0);
@@ -1852,14 +1858,13 @@ function renderNWay(rows, resetPage = true) {
       confQty,
       OPENQty: g.OPENQty,
       closedQty: g.closedQty,
-      sumRate: g.sumRate,
       avgRate,
       convPct,
       compEnquiries,
       compItems,
       compQty,
       compConfQty,
-      compSumRate,
+      compAvgRate,
       compConvPct,
       varQty,
       varQtyPct
@@ -1915,7 +1920,7 @@ function renderCustomerIntelPage() {
       <td class="py-2.5 px-3 text-right text-amber-700 font-semibold">${fmt(c.OPENQty, 2)} <span class="text-[10px] font-normal text-slate-500">(${c.pOPEN}%)</span>${inlineVarBadge(c.OPENQty, c.compOPENQty, 2)}</td>
       <td class="py-2.5 px-3 text-right text-rose-700 font-semibold">${fmt(c.closedQty, 2)} <span class="text-[10px] font-normal text-slate-500">(${c.pClosed}%)</span>${inlineVarBadge(c.closedQty, c.compClosedQty, 2)}</td>
       <td class="py-2.5 px-3 text-right font-bold">${fmt(c.qty, 2)}${inlineVarBadge(c.qty, c.compQty, 2)}</td>
-      <td class="py-2.5 px-3 text-right font-semibold text-teal-800">₹${fmt(c.sumRate, 2)}${inlineVarBadge(c.sumRate, c.compSumRate, 2, '₹')}</td>
+      <td class="py-2.5 px-3 text-right font-semibold text-teal-800">₹${fmt(c.avgRate, 2)}${inlineVarBadge(c.avgRate, c.compAvgRate, 2, '₹')}</td>
       <td class="py-2.5 px-3 text-xs text-slate-500">${esc(c.topSpec)}</td>
       <td class="py-2.5 px-3">${esc(fmtDateDMY(c.last))}</td>
       <td class="py-2.5 px-3 text-right font-semibold ${c.days>30?'text-rose-700':'text-slate-700'}">${fmt(c.days)}d</td>
@@ -1924,7 +1929,7 @@ function renderCustomerIntelPage() {
       <td colspan="10" class="py-4 px-6">
         <div class="text-xs font-bold text-slate-700 mb-2 flex items-center justify-between">
           <span>Enquiry &amp; Line Item Breakdown</span>
-          <span class="text-slate-500 font-normal">Total ${c.totalLines} items • Qty: ${fmt(c.qty, 2)} • Sum Rate: ₹${fmt(c.sumRate, 2)}</span>
+          <span class="text-slate-500 font-normal">Total ${c.totalLines} items • Qty: ${fmt(c.qty, 2)} • Avg Rate: ₹${fmt(c.avgRate, 2)}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${detailCards}</div>
       </td>
@@ -1989,7 +1994,7 @@ function renderCustomerIntel(rows) {
         enquiries: new Set(),
         c: 0, p: 0, cl: 0,
         confQty: 0, OPENQty: 0, closedQty: 0, qty: 0,
-        sumRate: 0,
+        rateSum: 0, rateCount: 0,
         last: r.lastConfirmedDate || r.lastAnyDate || '-',
         days: r.daysSinceLastConfirmed,
         specs: new Map(),
@@ -2003,7 +2008,7 @@ function renderCustomerIntel(rows) {
     else if (r.status === 'OPEN') { c.p++; c.OPENQty += r.qty; }
     else { c.cl++; c.closedQty += r.qty; }
     c.qty += r.qty;
-    c.sumRate += (r.rate || 0);
+    if (!r.isSyntheticItem && (r.rate || 0) > 0) { c.rateSum += r.rate; c.rateCount++; }
 
     const spec = formatSpec(r);
     c.specs.set(spec, (c.specs.get(spec)||0) + r.qty);
@@ -2013,14 +2018,14 @@ function renderCustomerIntel(rows) {
   const compCustMap = new Map();
   if (activeCompState.enabled) {
     activeCompState.rows.forEach(r => {
-      if (!compCustMap.has(r.customerKey)) compCustMap.set(r.customerKey, { enquiries: new Set(), confQty:0, OPENQty:0, closedQty:0, qty:0, sumRate:0 });
+      if (!compCustMap.has(r.customerKey)) compCustMap.set(r.customerKey, { enquiries: new Set(), confQty:0, OPENQty:0, closedQty:0, qty:0, rateSum:0, rateCount:0 });
       const cc = compCustMap.get(r.customerKey);
       if (r.enquiryId) cc.enquiries.add(r.enquiryId);
       if (r.status === 'CONFIRMED') cc.confQty += r.qty;
       else if (r.status === 'OPEN') cc.OPENQty += r.qty;
       else cc.closedQty += r.qty;
       cc.qty += r.qty;
-      cc.sumRate += (r.rate || 0);
+      if (!r.isSyntheticItem && (r.rate || 0) > 0) { cc.rateSum += r.rate; cc.rateCount++; }
     });
   }
 
@@ -2031,7 +2036,9 @@ function renderCustomerIntel(rows) {
     const pConf = c.qty > 0 ? Math.round((c.confQty / c.qty) * 100) : 0;
     const pOPEN = c.qty > 0 ? Math.round((c.OPENQty / c.qty) * 100) : 0;
     const pClosed = c.qty > 0 ? Math.round((c.closedQty / c.qty) * 100) : 0;
+    const avgRate = c.rateCount > 0 ? c.rateSum / c.rateCount : 0;
     const cc = compCustMap.get(ckey);
+    const compAvgRate = cc && cc.rateCount > 0 ? cc.rateSum / cc.rateCount : 0;
     return {
       ...c,
       enquiryCount: c.enquiries.size,
@@ -2040,12 +2047,13 @@ function renderCustomerIntel(rows) {
       pOPEN,
       pClosed,
       totalLines,
+      avgRate,
       compEnquiries: cc ? cc.enquiries.size : 0,
       compConfQty: cc ? cc.confQty : 0,
       compOPENQty: cc ? cc.OPENQty : 0,
       compClosedQty: cc ? cc.closedQty : 0,
       compQty: cc ? cc.qty : 0,
-      compSumRate: cc ? cc.sumRate : 0
+      compAvgRate
     };
   });
 
@@ -2077,7 +2085,7 @@ function renderExecPerfPage() {
     <td class="py-2.5 px-3 text-right text-rose-700 font-semibold">${fmt(e.closedQty, 2)} <span class="text-[10px] font-normal text-slate-500">(${e.pClosed}%)</span>${inlineVarBadge(e.closedQty, e.compClosedQty, 2)}</td>
     <td class="py-2.5 px-3 text-right font-semibold text-blue-900">${e.conv.toFixed(1)}%${inlineVarBadge(e.conv, e.compConv, 1, '%')}</td>
     <td class="py-2.5 px-3 text-right font-bold">${fmt(e.qty, 2)}${inlineVarBadge(e.qty, e.compQty, 2)}</td>
-    <td class="py-2.5 px-3 text-right font-semibold text-teal-800">₹${fmt(e.sumRate, 2)}${inlineVarBadge(e.sumRate, e.compSumRate, 2, '₹')}</td>
+    <td class="py-2.5 px-3 text-right font-semibold text-teal-800">₹${fmt(e.avgRate, 2)}${inlineVarBadge(e.avgRate, e.compAvgRate, 2, '₹')}</td>
     <td class="py-2.5 px-3 text-right text-xs">${e.replyMean.toFixed(1)}±${e.replyStd.toFixed(1)}</td>
     <td class="py-2.5 px-3 text-xs text-slate-500">${esc(e.topSpec)}</td>
   </tr>`).join('');
@@ -2138,7 +2146,7 @@ function renderExecPerf(rows) {
       g.set(r.salesExec, {
         name: r.salesExec, items: new Set(), enquiries: new Set(),
         c: 0, p: 0, cl: 0, qty: 0, confQty: 0, OPENQty: 0, closedQty: 0,
-        sumRate: 0, replies: [], specs: new Map()
+        rateSum: 0, rateCount: 0, replies: [], specs: new Map()
       });
     }
     const e = g.get(r.salesExec);
@@ -2148,7 +2156,7 @@ function renderExecPerf(rows) {
     else if (r.status === 'OPEN') { e.p++; e.OPENQty += r.qty; }
     else { e.cl++; e.closedQty += r.qty; }
     e.qty += r.qty;
-    e.sumRate += (r.rate || 0);
+    if (!r.isSyntheticItem && (r.rate || 0) > 0) { e.rateSum += r.rate; e.rateCount++; }
     if (r.replyMins !== null) e.replies.push(r.replyMins);
     const spec = formatSpec(r);
     e.specs.set(spec, (e.specs.get(spec)||0) + r.qty);
@@ -2157,7 +2165,7 @@ function renderExecPerf(rows) {
   const compExecMap = new Map();
   if (activeCompState.enabled) {
     activeCompState.rows.forEach(r => {
-      if (!compExecMap.has(r.salesExec)) compExecMap.set(r.salesExec, { items:new Set(), enquiries:new Set(), qty:0, confQty:0, OPENQty:0, closedQty:0, sumRate:0 });
+      if (!compExecMap.has(r.salesExec)) compExecMap.set(r.salesExec, { items:new Set(), enquiries:new Set(), qty:0, confQty:0, OPENQty:0, closedQty:0, rateSum:0, rateCount:0 });
       const ce = compExecMap.get(r.salesExec);
       if (!r.isSyntheticItem && r.itemId) ce.items.add(r.itemId);
       if (r.enquiryId) ce.enquiries.add(r.enquiryId);
@@ -2165,7 +2173,7 @@ function renderExecPerf(rows) {
       else if (r.status === 'OPEN') ce.OPENQty += r.qty;
       else ce.closedQty += r.qty;
       ce.qty += r.qty;
-      ce.sumRate += (r.rate || 0);
+      if (!r.isSyntheticItem && (r.rate || 0) > 0) { ce.rateSum += r.rate; ce.rateCount++; }
     });
   }
 
@@ -2181,7 +2189,8 @@ function renderExecPerf(rows) {
     const compOPENQty = ce ? ce.OPENQty : 0;
     const compClosedQty = ce ? ce.closedQty : 0;
     const compQty = ce ? ce.qty : 0;
-    const compSumRate = ce ? ce.sumRate : 0;
+    const avgRate = e.rateCount > 0 ? e.rateSum / e.rateCount : 0;
+    const compAvgRate = ce && ce.rateCount > 0 ? ce.rateSum / ce.rateCount : 0;
     const compConv = compQty > 0 ? (compConfQty / compQty) * 100 : 0;
 
     const pConf = e.qty > 0 ? Math.round((e.confQty / e.qty) * 100) : 0;
@@ -2193,8 +2202,8 @@ function renderExecPerf(rows) {
       confQty: e.confQty, OPENQty: e.OPENQty, closedQty: e.closedQty,
       pConf, pOPEN, pClosed,
       conv: e.qty > 0 ? (e.confQty / e.qty) * 100 : 0,
-      qty: e.qty, sumRate: e.sumRate, replyMean: rM, replyStd: Math.sqrt(rV), topSpec,
-      compItems, compEnquiries, compConfQty, compOPENQty, compClosedQty, compQty, compSumRate, compConv
+      qty: e.qty, avgRate, replyMean: rM, replyStd: Math.sqrt(rV), topSpec,
+      compItems, compEnquiries, compConfQty, compOPENQty, compClosedQty, compQty, compAvgRate, compConv
     };
   });
 
@@ -2328,11 +2337,11 @@ document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
 document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
   if (!currentNWayRows.length) return;
   const dims = getNWayDims();
-  const headers = [...dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label), 'Enquiries','Items','Total_Qty','Confirmed_Qty','OPEN_Qty','Closed_Qty','Sum_Rate','Conv_Pct'];
+  const headers = [...dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label), 'Enquiries','Items','Total_Qty','Confirmed_Qty','OPEN_Qty','Closed_Qty','Avg_Rate','Conv_Pct'];
   const lines = [headers.join(',')];
   currentNWayRows.forEach(it => {
     const tupleFormatted = it.tuple.map((v, idx) => dims[idx] === 'date' ? fmtDateDMY(v) : v);
-    lines.push([...tupleFormatted.map(csvCell), it.enquiries, it.items, it.totalQty.toFixed(2), it.confQty.toFixed(2), it.OPENQty.toFixed(2), it.closedQty.toFixed(2), it.sumRate.toFixed(2), it.convPct.toFixed(2)].join(','));
+    lines.push([...tupleFormatted.map(csvCell), it.enquiries, it.items, it.totalQty.toFixed(2), it.confQty.toFixed(2), it.OPENQty.toFixed(2), it.closedQty.toFixed(2), it.avgRate.toFixed(2), it.convPct.toFixed(2)].join(','));
   });
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -2350,7 +2359,7 @@ document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
   const headers = [
     'Customer_Name', 'Enquiries', 'Total_Items', 'Confirmed_Qty', 'Confirmed_Pct',
     'OPEN_Qty', 'OPEN_Pct', 'Closed_Qty', 'Closed_Pct', 'Total_Qty',
-    'Sum_Rate', 'Top_Spec', 'Last_Date', 'Inactive_Days'
+    'Avg_Rate', 'Top_Spec', 'Last_Date', 'Inactive_Days'
   ];
   const lines = [headers.join(',')];
   sorted.forEach(c => {
@@ -2365,7 +2374,7 @@ document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
       c.closedQty.toFixed(2),
       c.pClosed,
       c.qty.toFixed(2),
-      c.sumRate.toFixed(2),
+      c.avgRate.toFixed(2),
       csvCell(c.topSpec),
       csvCell(fmtDateDMY(c.last)),
       c.days
