@@ -32,7 +32,7 @@
       color: var(--brand-dark);
     }
 
-    /* ================= LOGIN SCREEN (BLACK / ORANGE / WHITE) ================= */
+    /* ================= LOGIN SCREEN (WHITE & ORANGE + LOCALIZED DARK ACCENT) ================= */
     .login-screen {
       position: fixed;
       inset: 0;
@@ -42,9 +42,7 @@
       justify-content: center;
       padding: 20px;
       background:
-        radial-gradient(circle at 15% 15%, rgba(243, 130, 24, 0.16), transparent 42%),
-        radial-gradient(circle at 85% 85%, rgba(243, 130, 24, 0.10), transparent 45%),
-        #09090b;
+        radial-gradient(circle at 50% 48%, rgba(243, 130, 24, 0.16) 0%, rgba(255, 247, 237, 0.75) 36%, #ffffff 72%);
     }
 
     .login-screen.hidden {
@@ -53,16 +51,16 @@
 
     .login-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 450px;
       background: #ffffff;
       border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-      border: 1px solid #27272a;
+      box-shadow: 0 24px 55px rgba(24, 24, 27, 0.14), 0 0 0 1px rgba(243, 130, 24, 0.18);
+      border: 1px solid #fed7aa;
     }
 
     .login-header {
-      background: #111113;
+      background: #141416;
       padding: 28px 24px 24px;
       text-align: center;
       border-bottom: 4px solid var(--brand-orange);
@@ -73,16 +71,17 @@
       align-items: center;
       justify-content: center;
       background: #ffffff;
-      padding: 10px 18px;
-      border-radius: 12px;
+      padding: 12px 24px;
+      border-radius: 14px;
       margin-bottom: 14px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+      max-width: 100%;
     }
 
     .login-logo-img {
-      height: 44px;
+      height: 68px;
       width: auto;
-      max-width: 220px;
+      max-width: 310px;
       object-fit: contain;
       display: block;
     }
@@ -96,7 +95,7 @@
 
     .login-subtitle {
       font-size: 12.5px;
-      color: #a1a1aa;
+      color: #d4d4d8;
       margin-top: 4px;
     }
 
@@ -175,7 +174,7 @@
 
     .toggle-pass-btn:hover {
       color: #18181b;
-      background: #f4f4f5;
+      background: #fff7ed;
     }
 
     .login-submit-btn {
@@ -608,6 +607,7 @@
     @media (max-width: 768px) {
       .quick-cards { grid-template-columns: 1fr; }
       .hero-logo-box { padding: 32px 24px; }
+      .login-logo-img { height: 54px; max-width: 240px; }
     }
   </style>
 </head>
