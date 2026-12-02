@@ -98,10 +98,13 @@
         <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Accounts Receivable Executive Dashboard</h1>
-          <p class="text-xs text-slate-500"> Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
+          <p class="text-xs text-slate-500">Live Google Sheets Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
         </div>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="dataSourceBadge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+          Sample Fallback Data
+        </span>
         <span id="lastUpdated" class="text-xs text-slate-500 font-medium">Loading data...</span>
         <button onclick="loadAllSheets()" class="bg-[#f38218] hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer">
           <i class="fas fa-sync-alt" id="refreshIcon"></i> Sync Data
@@ -110,9 +113,16 @@
     </div>
 
     <!-- Error / Status Banner -->
-    <div id="statusBanner" class="hidden bg-red-100 border-l-4 border-red-600 text-red-800 p-4 rounded shadow-sm" role="alert">
-      <p class="font-bold">Data Connection Notice</p>
-      <p id="statusMessage" class="text-sm mt-1"></p>
+    <div id="statusBanner" class="hidden bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-4 rounded-xl shadow-sm" role="alert">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="statusTitle" class="font-bold text-sm">Data Connection Notice</p>
+          <p id="statusMessage" class="text-xs mt-1"></p>
+        </div>
+        <button type="button" onclick="document.getElementById('statusBanner').classList.add('hidden')" class="text-amber-700 hover:text-amber-950 text-xs font-bold px-2 py-1 cursor-pointer">
+          Dismiss
+        </button>
+      </div>
     </div>
 
     <!-- FILTER SECTION -->
@@ -380,14 +390,9 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="border border-emerald-200 rounded-lg overflow-hidden">
-          <div class="bg-emerald-50 px-4 py-2.5 border-b border-emerald-200 flex justify-between items-center gap-2">
+          <div class="bg-emerald-50 px-4 py-2.5 border-b border-emerald-200 flex justify-between items-center">
             <h4 class="text-sm font-bold text-emerald-900"><i class="fas fa-clock mr-1.5"></i>Paid On-Time (Within Due Date)</h4>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-emerald-700 font-medium hidden sm:inline">Zero late payments</span>
-              <button type="button" onclick="exportTableCSV('ontime')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition flex items-center gap-1 cursor-pointer">
-                <i class="fas fa-file-csv"></i> CSV
-              </button>
-            </div>
+            <span class="text-xs text-emerald-700 font-medium">Zero late payments</span>
           </div>
           <div class="table-container max-h-72">
             <table class="w-full text-left border-collapse text-xs">
@@ -405,14 +410,9 @@
         </div>
 
         <div class="border border-rose-200 rounded-lg overflow-hidden">
-          <div class="bg-rose-50 px-4 py-2.5 border-b border-rose-200 flex justify-between items-center gap-2">
+          <div class="bg-rose-50 px-4 py-2.5 border-b border-rose-200 flex justify-between items-center">
             <h4 class="text-sm font-bold text-rose-900"><i class="fas fa-exclamation-triangle mr-1.5"></i>Delayed / Not Paid Within Due Date</h4>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-rose-700 font-medium hidden sm:inline">Paid late or unpaid past due</span>
-              <button type="button" onclick="exportTableCSV('late')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white transition flex items-center gap-1 cursor-pointer">
-                <i class="fas fa-file-csv"></i> CSV
-              </button>
-            </div>
+            <span class="text-xs text-rose-700 font-medium">Paid late or unpaid past due</span>
           </div>
           <div class="table-container max-h-72">
             <table class="w-full text-left border-collapse text-xs">
@@ -440,7 +440,7 @@
             <h3 class="text-base font-bold text-slate-800">
               Invoices Ledger <span class="text-xs font-normal text-slate-500 ml-1">• Click any row for inline Receipt Breakdown • Click headers to sort</span>
             </h3>
-            <p class="text-xs text-slate-500">Showing <span id="invoiceTableCount" class="font-bold text-slate-700">0</span> filtered invoice records</p>
+            <p class="text-xs text-slate-500">Showing <span id="invoiceTableCount" class="font-bold text-slate-700">0</span> filtered invoice records • Ledger amounts reflect sheet values &amp; exact key-matched receipts</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="tableQuickSearch" onkeyup="applyFilters()" placeholder="Quick search customer / invoice..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-[#f38218] focus:outline-none w-52" />
@@ -449,9 +449,6 @@
             </button>
             <button onclick="toggleAllReceipts(false)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer">
               <i class="fas fa-minus-square mr-1"></i> Collapse All
-            </button>
-            <button type="button" onclick="exportTableCSV('invoices')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#f38218] hover:bg-orange-600 text-white transition flex items-center gap-1 cursor-pointer">
-              <i class="fas fa-file-csv"></i> Export CSV
             </button>
           </div>
         </div>
@@ -487,29 +484,24 @@
             </h3>
             <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Overall Outstanding)</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex items-center gap-2" data-ms="followUpStatus">
-              <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
-              <div class="relative min-w-[200px]">
-                <button type="button" onclick="toggleMultiSelect('followUpStatus', event)" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
-                  <span id="ms-label-followUpStatus" class="truncate text-slate-700">All Follow-Up Statuses</span>
-                  <i class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
-                </button>
-                <div id="ms-menu-followUpStatus" class="ms-menu right-0 left-auto" onclick="event.stopPropagation()">
-                  <div class="p-2 border-b border-slate-100 bg-slate-50">
-                    <input type="text" id="ms-search-followUpStatus" onkeyup="filterMultiSelectOptions('followUpStatus')" placeholder="Search status..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
-                  </div>
-                  <div id="ms-options-followUpStatus" class="ms-options"></div>
-                  <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
-                    <button type="button" onclick="clearMultiSelect('followUpStatus')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
-                    <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
-                  </div>
+          <div class="relative flex items-center gap-2" data-ms="followUpStatus">
+            <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
+            <div class="relative min-w-[200px]">
+              <button type="button" onclick="toggleMultiSelect('followUpStatus', event)" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
+                <span id="ms-label-followUpStatus" class="truncate text-slate-700">All Follow-Up Statuses</span>
+                <i class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+              </button>
+              <div id="ms-menu-followUpStatus" class="ms-menu right-0 left-auto" onclick="event.stopPropagation()">
+                <div class="p-2 border-b border-slate-100 bg-slate-50">
+                  <input type="text" id="ms-search-followUpStatus" onkeyup="filterMultiSelectOptions('followUpStatus')" placeholder="Search status..." class="w-full border border-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#f38218]" />
+                </div>
+                <div id="ms-options-followUpStatus" class="ms-options"></div>
+                <div class="px-2.5 py-1.5 border-t border-slate-100 bg-slate-50 flex justify-between items-center text-[11px]">
+                  <button type="button" onclick="clearMultiSelect('followUpStatus')" class="text-rose-600 font-semibold hover:underline cursor-pointer">Clear</button>
+                  <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
                 </div>
               </div>
             </div>
-            <button type="button" onclick="exportTableCSV('followup')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#f38218] hover:bg-orange-600 text-white transition flex items-center gap-1 cursor-pointer">
-              <i class="fas fa-file-csv"></i> Export CSV
-            </button>
           </div>
         </div>
         <div class="table-container">
@@ -534,6 +526,7 @@
   </main>
 
   <script>
+    // Register Chart.js DataLabels plugin safely if loaded
     if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
       Chart.register(ChartDataLabels);
       Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif";
@@ -547,6 +540,174 @@
       followup: 'FollowUpRecord'
     };
 
+    // Realistic Fallback Sample Data (used if external Google Sheets fetch is blocked or fails)
+    const SAMPLE_DATA = {
+      invoices: [
+        {
+          'Customer Name': 'DIGI WEIGH PRIVATE LIMITED (BILASPUR)',
+          'Invoice No': '2400',
+          'Invoices': 'Inv/26-27/00041',
+          'Sales Executive': 'Rahul Sharma',
+          'Dispatch Date': '12/03/2025',
+          'Due Date': '11/04/2025',
+          'Due Days': 599,
+          'Status': 'SeriouslyOverDue',
+          'Invoice Amount': 53463.00,
+          'Total Received': 0.00,
+          'Remaining Amount': 53463.00
+        },
+        {
+          'Customer Name': 'IRA STEEL CORPORATION PVT. LTD.',
+          'Invoice No': '400',
+          'Invoices': 'Inv/26-27/00078',
+          'Sales Executive': 'Amit Verma',
+          'Dispatch Date': '24/04/2025',
+          'Due Date': '24/05/2025',
+          'Due Days': 557,
+          'Status': 'SeriouslyOverDue',
+          'Invoice Amount': 655915.00,
+          'Total Received': 0.00,
+          'Remaining Amount': 655915.00
+        },
+        {
+          'Customer Name': 'MCK KUTTY ENGINEERS PVT. LTD. (BHILAI)',
+          'Invoice No': 'IMPL/26-27/05400',
+          'Invoices': 'Inv/26-27/00112',
+          'Sales Executive': 'Priya Nair',
+          'Dispatch Date': '10/11/2026',
+          'Due Date': '10/12/2026',
+          'Due Days': 0,
+          'Status': 'Pending',
+          'Invoice Amount': 306880.00,
+          'Total Received': 0.00,
+          'Remaining Amount': 306880.00
+        },
+        {
+          'Customer Name': 'PRAGATI MULTI SERVICES',
+          'Invoice No': 'IMPL/26-27/05143',
+          'Invoices': 'Inv/26-27/00095',
+          'Sales Executive': 'Rahul Sharma',
+          'Dispatch Date': '02/08/2026',
+          'Due Date': '01/09/2026',
+          'Due Days': 0,
+          'Status': 'Paid',
+          'Invoice Amount': 716466.00,
+          'Total Received': 716466.00,
+          'Remaining Amount': 0.00
+        },
+        {
+          'Customer Name': 'SHIVALIK ENGINEERING INDUSTRIES LIMITED',
+          'Invoice No': 'IMPL/26-27/05311',
+          'Invoices': 'Inv/26-27/00104',
+          'Sales Executive': 'Amit Verma',
+          'Dispatch Date': '18/09/2026',
+          'Due Date': '18/10/2026',
+          'Due Days': 0,
+          'Status': 'Paid',
+          'Invoice Amount': 21975.00,
+          'Total Received': 21975.00,
+          'Remaining Amount': 0.00
+        },
+        {
+          'Customer Name': 'NARMADA STRUCTURALS & ALLOYS',
+          'Invoice No': 'IMPL/26-27/05288',
+          'Invoices': 'Inv/26-27/00101',
+          'Sales Executive': 'Priya Nair',
+          'Dispatch Date': '05/09/2026',
+          'Due Date': '05/10/2026',
+          'Due Days': 58,
+          'Status': 'OverDue',
+          'Invoice Amount': 248500.00,
+          'Total Received': 100000.00,
+          'Remaining Amount': 148500.00
+        }
+      ],
+      receipts: [
+        // Linked to Inv/26-27/00078 (IRA STEEL CORPORATION PVT. LTD.)
+        {
+          'ReceiptID': 'Rec/26-27/00269',
+          'InvoiceID': 'Inv/26-27/00078',
+          'Customer Name': 'IRA STEEL CORPORATION PVT. LTD.',
+          'PaymentType': 'Against Invoice',
+          'AmountReceived': 716466,
+          'TDSDeducted': 0,
+          'CreditNoteAmount': 0,
+          'DebitNoteAmount': 0,
+          'ReceivedDate': '19/11/2026',
+          'PaymentMode': 'NEFT / RTGS',
+          'Remarks': 'Receipt recorded against Inv/26-27/00078; sheet TotalReceived on Invoice row is 0.00'
+        },
+        // Linked to Inv/26-27/00095 (PRAGATI MULTI SERVICES)
+        {
+          'ReceiptID': 'Rec/26-27/00215',
+          'InvoiceID': 'Inv/26-27/00095',
+          'Customer Name': 'PRAGATI MULTI SERVICES',
+          'PaymentType': 'Against Invoice',
+          'AmountReceived': 702137,
+          'TDSDeducted': 14329,
+          'CreditNoteAmount': 0,
+          'DebitNoteAmount': 0,
+          'ReceivedDate': '25/08/2026',
+          'PaymentMode': 'RTGS',
+          'Remarks': 'Settled 7 days before due date with 2% TDS'
+        },
+        // Linked to Inv/26-27/00104 (SHIVALIK ENGINEERING INDUSTRIES LIMITED)
+        {
+          'ReceiptID': 'Rec/26-27/00240',
+          'InvoiceID': 'Inv/26-27/00104',
+          'Customer Name': 'SHIVALIK ENGINEERING INDUSTRIES LIMITED',
+          'PaymentType': 'Against Invoice',
+          'AmountReceived': 21975,
+          'TDSDeducted': 0,
+          'CreditNoteAmount': 0,
+          'DebitNoteAmount': 0,
+          'ReceivedDate': '12/10/2026',
+          'PaymentMode': 'UPI / Bank',
+          'Remarks': 'Full payment received on time'
+        },
+        // Linked to Inv/26-27/00101 (NARMADA STRUCTURALS & ALLOYS)
+        {
+          'ReceiptID': 'Rec/26-27/00251',
+          'InvoiceID': 'Inv/26-27/00101',
+          'Customer Name': 'NARMADA STRUCTURALS & ALLOYS',
+          'PaymentType': 'Against Invoice',
+          'AmountReceived': 100000,
+          'TDSDeducted': 2500,
+          'CreditNoteAmount': 5000,
+          'DebitNoteAmount': 1500,
+          'ReceivedDate': '20/10/2026',
+          'PaymentMode': 'NEFT',
+          'Remarks': 'Part payment received; balance under follow-up'
+        }
+      ],
+      followup: [
+        {
+          'Customer Name': 'IRA STEEL CORPORATION PVT. LTD.',
+          'Follow-Up Date': '25/11/2026',
+          'Follow-Up Status': 'Committed',
+          'Committed Amount': 350000,
+          'Next Follow-Up Date': '05/12/2026',
+          'Remarks': 'Accounts team confirmed ledger reconciliation for Inv/26-27/00078 and receipt Rec/26-27/00269.'
+        },
+        {
+          'Customer Name': 'DIGI WEIGH PRIVATE LIMITED (BILASPUR)',
+          'Follow-Up Date': '22/11/2026',
+          'Follow-Up Status': 'Escalated',
+          'Committed Amount': 53463,
+          'Next Follow-Up Date': '03/12/2026',
+          'Remarks': 'Long overdue invoice 2400 escalated to regional head.'
+        },
+        {
+          'Customer Name': 'NARMADA STRUCTURALS & ALLOYS',
+          'Follow-Up Date': '28/11/2026',
+          'Follow-Up Status': 'Follow-Up Required',
+          'Committed Amount': 148500,
+          'Next Follow-Up Date': '06/12/2026',
+          'Remarks': 'Remaining balance promised in first week of December.'
+        }
+      ]
+    };
+
     // Global Raw Data Store
     let rawInvoices = [];
     let rawReceipts = [];
@@ -555,18 +716,13 @@
     // Filtered & Enriched Store
     let filteredInvoices = [];
     let filteredFollowUps = [];
-    let receiptsByInvoiceKey = {};
+    let receiptsByExactKey = {};
     let customerOverdueMap = {};
     let onTimeCustomersList = [];
     let lateCustomersList = [];
 
     // Expanded Invoice Rows Set
     const expandedInvoiceIds = new Set();
-
-    // Cross-Filter State (from Chart clicks)
-    const crossFilterState = {
-      agingBucket: null
-    };
 
     // Multi-Select State
     const multiSelectState = {
@@ -616,11 +772,26 @@
       clip: false
     };
 
-    function formatINR(num) {
+    // Format Indian Rupees cleanly for tables and cards
+    function formatINR(num, decimals = 0) {
       const n = Number(num) || 0;
       const sign = n < 0 ? '-' : '';
       const abs = Math.abs(n);
-      return sign + '₹' + abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      return sign + '₹' + abs.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    // Format plain numbers with decimals (for remaining column when matching ledger style)
+    function formatNumber(num, decimals = 2) {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      const abs = Math.abs(n);
+      return sign + abs.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
     }
 
     function formatRupeeBadge(val) {
@@ -643,136 +814,19 @@
         .replace(/'/g, '&#39;');
     }
 
-    // CSV Helpers (UTF-8 BOM + RFC 4180 escaping)
-    function escapeCsvCell(value) {
-      if (value === null || value === undefined) return '';
-      const str = String(value);
-      const needsQuotes = /[",\r\n]/.test(str);
-      const escaped = str.replace(/"/g, '""');
-      return needsQuotes ? `"${escaped}"` : escaped;
-    }
-
-    function formatCsvNumber(num) {
-      const n = Number(num);
-      return isNaN(n) ? 0 : Math.round(n * 100) / 100;
-    }
-
-    function downloadCsvFile(filename, headers, rows) {
-      const lines = [
-        headers.map(escapeCsvCell).join(','),
-        ...rows.map(row => row.map(escapeCsvCell).join(','))
-      ];
-      const csvContent = '\uFEFF' + lines.join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function exportTableCSV(tableKey) {
-      const dateStamp = new Date().toISOString().slice(0, 10);
-
-      if (tableKey === 'ontime') {
-        const sorted = [...onTimeCustomersList].sort((a, b) =>
-          compareValues(a[sortState.ontime.key], b[sortState.ontime.key], sortState.ontime.dir)
-        );
-        const headers = ['Customer Name', 'Invoices Paid', 'Total Paid Amount (₹)', 'Avg Days Early'];
-        const rows = sorted.map(c => [
-          c.name,
-          formatCsvNumber(c.onTimeInvoices),
-          formatCsvNumber(c.totalPaid),
-          formatCsvNumber(c.avgEarly)
-        ]);
-        downloadCsvFile(`Paid_On_Time_Customers_${dateStamp}.csv`, headers, rows);
-        return;
-      }
-
-      if (tableKey === 'late') {
-        const sorted = [...lateCustomersList].sort((a, b) =>
-          compareValues(a[sortState.late.key], b[sortState.late.key], sortState.late.dir)
-        );
-        const headers = ['Customer Name', 'Delayed Invoices', 'Remaining Due (₹)', 'Max Days Delayed'];
-        const rows = sorted.map(c => [
-          c.name,
-          formatCsvNumber(c.lateInvoices),
-          formatCsvNumber(c.remainingDue),
-          formatCsvNumber(c.maxDelayDays)
-        ]);
-        downloadCsvFile(`Delayed_Overdue_Customers_${dateStamp}.csv`, headers, rows);
-        return;
-      }
-
-      if (tableKey === 'invoices') {
-        const sorted = [...filteredInvoices].sort((a, b) =>
-          compareValues(a[sortState.invoices.key], b[sortState.invoices.key], sortState.invoices.dir)
-        );
-        const headers = [
-          'Customer Name',
-          'Invoice No',
-          'Sales Executive',
-          'Dispatch Date',
-          'Due Date',
-          'Due Days',
-          'Invoices',
-          'Status',
-          'Invoice Amount (₹)',
-          'Total Received (₹)',
-          'Remaining Amount (₹)'
-        ];
-        const rows = sorted.map(inv => [
-          inv.customerName,
-          inv.invoiceNo,
-          inv.salesExec || '-',
-          inv.dispatchDate ? formatDateDisplay(inv.dispatchDate) : '-',
-          inv.dueDate ? formatDateDisplay(inv.dueDate) : '-',
-          formatCsvNumber(inv.dueDays),
-          inv.invoiceKey || '-',
-          inv.status || 'N/A',
-          formatCsvNumber(inv.invoiceAmount),
-          formatCsvNumber(inv.totalReceived),
-          formatCsvNumber(inv.remainingAmount)
-        ]);
-        downloadCsvFile(`Invoices_Ledger_${dateStamp}.csv`, headers, rows);
-        return;
-      }
-
-      if (tableKey === 'followup') {
-        const sorted = [...filteredFollowUps].sort((a, b) =>
-          compareValues(a[sortState.followup.key], b[sortState.followup.key], sortState.followup.dir)
-        );
-        const headers = [
-          'Customer Name',
-          'Follow-Up Date',
-          'Follow-Up Status',
-          'Committed Amount (₹)',
-          'Next Follow-Up Date',
-          'Remarks',
-          'Overall Outstanding (₹)'
-        ];
-        const rows = sorted.map(fup => [
-          fup.customerName,
-          fup.followUpDate ? formatDateDisplay(fup.followUpDate) : '-',
-          fup.followUpStatus || 'N/A',
-          formatCsvNumber(fup.committedAmount),
-          fup.nextFollowUpDate ? formatDateDisplay(fup.nextFollowUpDate) : '-',
-          fup.remarks || '-',
-          formatCsvNumber(fup.overdueSum)
-        ]);
-        downloadCsvFile(`Customer_FollowUp_Records_${dateStamp}.csv`, headers, rows);
-      }
-    }
-
     function parseNumber(val) {
       if (typeof val === 'number') return isNaN(val) ? 0 : val;
-      if (!val) return 0;
+      if (val === null || val === undefined || val === '') return 0;
       const cleaned = String(val).replace(/[₹,\s]/g, '').trim();
       const parsed = parseFloat(cleaned);
       return isNaN(parsed) ? 0 : parsed;
+    }
+
+    function hasNumericValue(row, candidates) {
+      const raw = getField(row, candidates, false);
+      if (raw === null || raw === undefined || String(raw).trim() === '') return false;
+      const cleaned = String(raw).replace(/[₹,\s]/g, '').trim();
+      return !isNaN(parseFloat(cleaned));
     }
 
     function parseDate(val) {
@@ -816,7 +870,9 @@
       return `${d}/${m}/${y}`;
     }
 
+    // Strict field lookup: checks exact normalized names first, then optional safe substring match
     function getField(row, candidates, allowSubstring = true) {
+      if (!row || typeof row !== 'object') return '';
       const keys = Object.keys(row);
       const normEntries = keys.map(k => ({
         key: k,
@@ -834,7 +890,7 @@
       if (allowSubstring) {
         for (const cand of candidates) {
           const target = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (target.length < 3) continue;
+          if (target.length < 4) continue;
           const partial = normEntries.find(e => e.norm.includes(target));
           if (partial && row[partial.key] !== undefined && row[partial.key] !== null) {
             return row[partial.key];
@@ -844,32 +900,36 @@
       return '';
     }
 
-    function getInvoiceLookupKeys(val) {
-      const keys = new Set();
-      const raw = String(val ?? '').trim().toLowerCase();
-      if (!raw) return keys;
-      keys.add(raw);
-      const compact = raw.replace(/\s+/g, '');
-      keys.add(compact);
+    /**
+     * Normalize an invoice/receipt reference key for exact matching without false suffix collisions.
+     * For example:
+     * - "Inv/26-27/00078" -> "inv/26-27/00078" (distinct from "400" or "2400")
+     * - "400" -> "400" (does NOT collide with "2400" or "00400" unless normalized carefully)
+     * Returns a canonical key string.
+     */
+    function normalizeExactInvoiceKey(val) {
+      return String(val ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '');
+    }
 
-      const slashParts = compact.split('/').filter(Boolean);
-      if (slashParts.length > 1) {
-        const lastPart = slashParts[slashParts.length - 1];
-        keys.add(lastPart);
-        const noLeadZero = lastPart.replace(/^0+/, '');
-        if (noLeadZero) keys.add(noLeadZero);
-      }
-      if (/^\d+$/.test(compact)) {
-        const noLeadZero = compact.replace(/^0+/, '');
-        if (noLeadZero) keys.add(noLeadZero);
-      }
+    // Collect distinct exact lookup keys for an invoice or receipt without risky short-number suffix guessing
+    function getExactInvoiceKeys(primaryKey, invoiceNo) {
+      const keys = new Set();
+      const k1 = normalizeExactInvoiceKey(primaryKey);
+      const k2 = normalizeExactInvoiceKey(invoiceNo);
+      if (k1) keys.add(k1);
+      if (k2) keys.add(k2);
       return keys;
     }
 
-    // Normalize a single receipt row from the Receipts sheet (supports AmountReceived, CreditNoteAmount, DebitNoteAmount)
+    // Normalize a single receipt row from the Receipts sheet
     function normalizeReceiptRow(r, idx) {
-      const receiptId = String(getField(r, ['ReceiptID', 'Receipt ID', 'Receipt No'], false) || '').trim();
-      const invKey = String(getField(r, ['InvoiceID', 'Invoice ID', 'Invoices', 'Invoice Key', 'Invoice No', 'Invoice'], false) || '').trim();
+      const receiptId = String(getField(r, ['ReceiptID', 'Receipt ID', 'Receipt No', 'ReceiptNo'], false) || '').trim();
+      const invKey = String(getField(r, ['InvoiceID', 'Invoice ID', 'Invoices', 'Invoice Key', 'InvoiceKey'], false) || '').trim();
+      const invNoRef = String(getField(r, ['Invoice No', 'InvoiceNo', 'Invoice Number', 'Invoice'], false) || '').trim();
+      const custName = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
       const payType = String(getField(r, ['PaymentType', 'Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
       const amtReceived = parseNumber(getField(r, ['AmountReceived', 'Amount Received', 'Received Amount', 'Payment Amount'], false));
       const tds = parseNumber(getField(r, ['TDSDeducted', 'TDS Deducted', 'TDS Amount', 'TDS'], false));
@@ -896,11 +956,16 @@
         displayAmount = amtReceived !== 0 ? amtReceived : (debitNoteAmt || creditNoteAmt || 0);
       }
 
+      const effectiveRef = invKey || invNoRef;
+
       return {
-        _recId: `rec_${idx}_${receiptId}_${invKey}_${displayAmount}_${tds}`,
+        _recId: `rec_${idx}_${receiptId}_${effectiveRef}_${displayAmount}_${tds}`,
         raw: r,
         receiptId,
-        invoiceKey: invKey,
+        invoiceKey: effectiveRef,
+        rawInvoiceId: invKey,
+        rawInvoiceNo: invNoRef,
+        customerName: custName,
         paymentType: payType,
         amountReceived: amtReceived,
         debitNoteAmount: debitNoteAmt,
@@ -926,7 +991,7 @@
         const timeout = setTimeout(() => {
           cleanup();
           reject(new Error(`Timeout loading sheet "${sheetName}". Ensure the Google Sheet is shared as "Anyone with the link can view".`));
-        }, 15000);
+        }, 10000);
 
         function cleanup() {
           clearTimeout(timeout);
@@ -968,6 +1033,56 @@
       });
     }
 
+    function applyLoadedDatasets(invData, recData, fupData, isSampleFallback = false, noticeText = '') {
+      rawInvoices = invData.filter(r => {
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
+        const invNo = String(getField(r, ['Invoice No', 'InvoiceNo', 'Invoice Number'], false) || '').trim();
+        const invKey = String(getField(r, ['Invoices', 'InvoiceID', 'Invoice ID', 'Invoice Key'], false) || '').trim();
+        return Boolean(c || invNo || invKey);
+      });
+
+      rawReceipts = recData.filter(r => {
+        const recId = String(getField(r, ['ReceiptID', 'Receipt ID', 'Receipt No'], false) || '').trim();
+        const invRef = String(getField(r, ['InvoiceID', 'Invoice ID', 'Invoices', 'Invoice Key', 'InvoiceNo', 'Invoice No', 'Invoice'], false) || '').trim();
+        const amt = parseNumber(getField(r, ['AmountReceived', 'Amount Received', 'Received Amount'], false));
+        const tds = parseNumber(getField(r, ['TDSDeducted', 'TDS Deducted', 'TDS'], false));
+        const cn = parseNumber(getField(r, ['CreditNoteAmount', 'Credit Note Amount'], false));
+        const dn = parseNumber(getField(r, ['DebitNoteAmount', 'Debit Note Amount'], false));
+        const pType = String(getField(r, ['PaymentType', 'Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
+        const recDate = parseDate(getField(r, ['ReceivedDate', 'Received Date', 'Receipt Date'], false));
+        const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
+        return Boolean(recId || invRef || amt !== 0 || tds !== 0 || cn !== 0 || dn !== 0 || pType || recDate || remarks);
+      });
+
+      rawFollowUps = fupData.filter(r => {
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
+        const comm = parseNumber(getField(r, ['Committed Amount', 'CommittedAmount', 'Commitment Amount'], false));
+        const rem = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
+        return Boolean(c || comm !== 0 || rem);
+      });
+
+      const badge = document.getElementById('dataSourceBadge');
+      const banner = document.getElementById('statusBanner');
+
+      if (isSampleFallback) {
+        badge.classList.remove('hidden');
+        document.getElementById('statusTitle').textContent = 'Showing Sample Fallback Data';
+        document.getElementById('statusMessage').textContent = `${noticeText} — Displaying representative sample receivables so you can inspect the fixed ledger and receipt matching immediately.`;
+        banner.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        banner.classList.add('hidden');
+      }
+
+      populateFilterOptions();
+      applyFilters();
+
+      const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('lastUpdated').textContent = isSampleFallback
+        ? `Sample loaded at ${nowStr}`
+        : `Synced at ${nowStr}`;
+    }
+
     async function loadAllSheets() {
       const icon = document.getElementById('refreshIcon');
       const banner = document.getElementById('statusBanner');
@@ -981,43 +1096,23 @@
           fetchSheetData(SHEETS.followup)
         ]);
 
-        rawInvoices = invData.filter(r => {
-          const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
-          const invNo = String(getField(r, ['Invoice No', 'InvoiceNo', 'Invoice Number'], false) || '').trim();
-          const invKey = String(getField(r, ['Invoices', 'InvoiceID', 'Invoice ID', 'Invoice Key'], false) || '').trim();
-          return Boolean(c || invNo || invKey);
-        });
-
-        rawReceipts = recData.filter(r => {
-          const recId = String(getField(r, ['ReceiptID', 'Receipt ID'], false) || '').trim();
-          const invRef = String(getField(r, ['InvoiceID', 'Invoice ID', 'Invoices', 'Invoice Key', 'InvoiceNo', 'Invoice No', 'Invoice'], false) || '').trim();
-          const amt = parseNumber(getField(r, ['AmountReceived', 'Amount Received', 'Received Amount'], false));
-          const tds = parseNumber(getField(r, ['TDSDeducted', 'TDS Deducted', 'TDS'], false));
-          const cn = parseNumber(getField(r, ['CreditNoteAmount', 'Credit Note Amount'], false));
-          const dn = parseNumber(getField(r, ['DebitNoteAmount', 'Debit Note Amount'], false));
-          const pType = String(getField(r, ['PaymentType', 'Payment Type', 'Receipt Type', 'Type'], false) || '').trim();
-          const recDate = parseDate(getField(r, ['ReceivedDate', 'Received Date', 'Receipt Date'], false));
-          const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
-          return Boolean(recId || invRef || amt !== 0 || tds !== 0 || cn !== 0 || dn !== 0 || pType || recDate || remarks);
-        });
-
-        rawFollowUps = fupData.filter(r => {
-          const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
-          const comm = parseNumber(getField(r, ['Committed Amount', 'CommittedAmount', 'Commitment Amount'], false));
-          const rem = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
-          return Boolean(c || comm !== 0 || rem);
-        });
-
-        populateFilterOptions();
-        applyFilters();
-
-        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('lastUpdated').textContent = `Synced at ${nowStr}`;
+        applyLoadedDatasets(invData, recData, fupData, false);
       } catch (err) {
-        console.error(err);
-        document.getElementById('statusMessage').textContent = err.message;
-        document.getElementById('statusBanner').classList.remove('hidden');
-        document.getElementById('lastUpdated').textContent = 'Sync failed';
+        console.warn('Google Sheets fetch fallback:', err);
+        try {
+          applyLoadedDatasets(
+            SAMPLE_DATA.invoices,
+            SAMPLE_DATA.receipts,
+            SAMPLE_DATA.followup,
+            true,
+            err.message || 'Unable to connect to Google Sheet'
+          );
+        } catch (fallbackErr) {
+          document.getElementById('statusTitle').textContent = 'Data Connection Notice';
+          document.getElementById('statusMessage').textContent = fallbackErr.message;
+          document.getElementById('statusBanner').classList.remove('hidden');
+          document.getElementById('lastUpdated').textContent = 'Sync failed';
+        }
       } finally {
         if (icon) icon.classList.remove('fa-spin');
       }
@@ -1145,7 +1240,6 @@
     }
 
     function resetFilters() {
-      crossFilterState.agingBucket = null;
       document.getElementById('filterFromDate').value = '';
       document.getElementById('filterToDate').value = '';
       document.getElementById('filterInvoiceNo').value = '';
@@ -1161,66 +1255,11 @@
       applyFilters();
     }
 
-    function getAgingBucket(dueDays) {
-      const d = Number(dueDays) || 0;
-      if (d <= 30) return '0–30 Days';
-      if (d <= 60) return '31–60 Days';
-      if (d <= 90) return '61–90 Days';
-      return '90+ Days';
-    }
-
-    function toggleCrossFilterCustomer(customerName) {
-      if (!customerName || customerName === 'No Data' || customerName === 'Unknown') return;
-      const set = multiSelectState.customer;
-      if (set.size === 1 && set.has(customerName)) {
-        set.clear();
-      } else {
-        set.clear();
-        set.add(customerName);
-      }
-      renderMultiSelectOptions('customer', '');
-      updateMultiSelectLabel('customer');
-      applyFilters();
-    }
-
-    function toggleCrossFilterStatus(statusLabel) {
-      if (!statusLabel) return;
-      const matched = multiSelectOptions.status.find(s => s.toUpperCase() === String(statusLabel).toUpperCase());
-      const targetVal = matched || statusLabel;
-      const set = multiSelectState.status;
-      if (set.size === 1 && set.has(targetVal)) {
-        set.clear();
-      } else {
-        set.clear();
-        set.add(targetVal);
-      }
-      renderMultiSelectOptions('status', '');
-      updateMultiSelectLabel('status');
-      applyFilters();
-    }
-
-    function toggleCrossFilterExec(execLabel) {
-      if (!execLabel) return;
-      const matched = multiSelectOptions.salesExec.find(e => e.toUpperCase() === String(execLabel).toUpperCase());
-      const targetVal = matched || execLabel;
-      const set = multiSelectState.salesExec;
-      if (set.size === 1 && set.has(targetVal)) {
-        set.clear();
-      } else {
-        set.clear();
-        set.add(targetVal);
-      }
-      renderMultiSelectOptions('salesExec', '');
-      updateMultiSelectLabel('salesExec');
-      applyFilters();
-    }
-
-    function toggleCrossFilterAgingBucket(bucketLabel) {
-      if (!bucketLabel) return;
-      crossFilterState.agingBucket = crossFilterState.agingBucket === bucketLabel ? null : bucketLabel;
-      applyFilters();
-    }
-
+    /**
+     * Core filtering, exact invoice-receipt linking, and ledger amount calculation.
+     * - Matches receipts by exact normalized `Invoices`/`InvoiceID` or exact `Invoice No` (avoiding short-number suffix collisions like `400` vs `2400`).
+     * - Reads `TotalReceived` and `RemainingAmount` from the sheet when present, and distinguishes linked receipt totals cleanly.
+     */
     function applyFilters() {
       const fromDateVal = document.getElementById('filterFromDate').value;
       const toDateVal = document.getElementById('filterToDate').value;
@@ -1233,17 +1272,19 @@
       const dueDaysMinVal = hasDueDaysMin ? Number(dueDaysMinRaw) : null;
       const selectedFupStatuses = multiSelectState.followUpStatus;
       const quickSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
-      const activeAgingBucket = crossFilterState.agingBucket;
 
       const fromDate = fromDateVal ? new Date(fromDateVal + 'T00:00:00') : null;
       const toDate = toDateVal ? new Date(toDateVal + 'T23:59:59') : null;
 
-      receiptsByInvoiceKey = {};
-      rawReceipts.forEach((r, idx) => {
-        const recObj = normalizeReceiptRow(r, idx);
-        getInvoiceLookupKeys(recObj.invoiceKey).forEach(k => {
-          if (!receiptsByInvoiceKey[k]) receiptsByInvoiceKey[k] = [];
-          receiptsByInvoiceKey[k].push(recObj);
+      // Index normalized receipts by exact normalized keys (InvoiceID/Invoices and InvoiceNo)
+      receiptsByExactKey = {};
+      const normalizedReceiptsList = rawReceipts.map((r, idx) => normalizeReceiptRow(r, idx));
+
+      normalizedReceiptsList.forEach(recObj => {
+        const exactKeys = getExactInvoiceKeys(recObj.rawInvoiceId, recObj.rawInvoiceNo);
+        exactKeys.forEach(k => {
+          if (!receiptsByExactKey[k]) receiptsByExactKey[k] = [];
+          receiptsByExactKey[k].push(recObj);
         });
       });
 
@@ -1256,7 +1297,16 @@
         const dueDate = parseDate(getField(r, ['Due Date', 'DueDate'], false));
         const status = String(getField(r, ['Status', 'Invoice Status'], false) || '').trim();
         const invoiceAmount = parseNumber(getField(r, ['Invoice Amount', 'InvoiceAmount', 'Bill Amount', 'Total Amount'], false));
-        const remainingAmount = parseNumber(getField(r, ['Remaining Amount', 'RemainingAmount', 'Balance Amount', 'Pending Amount'], false));
+
+        const hasSheetTotalReceived = hasNumericValue(r, ['Total Received', 'TotalReceived', 'Received Amount', 'Paid Amount']);
+        const sheetTotalReceived = hasSheetTotalReceived
+          ? parseNumber(getField(r, ['Total Received', 'TotalReceived', 'Received Amount', 'Paid Amount'], false))
+          : 0;
+
+        const hasSheetRemaining = hasNumericValue(r, ['Remaining Amount', 'RemainingAmount', 'Balance Amount', 'Pending Amount', 'Due Amount']);
+        const sheetRemainingAmount = hasSheetRemaining
+          ? parseNumber(getField(r, ['Remaining Amount', 'RemainingAmount', 'Balance Amount', 'Pending Amount', 'Due Amount'], false))
+          : null;
 
         const sheetDueDaysRaw = getField(r, ['Due Days', 'DueDays', 'Overdue Days'], false);
         let dueDays = 0;
@@ -1269,23 +1319,33 @@
           dueDays = Math.floor((today - due) / (1000 * 60 * 60 * 24));
         }
 
-        const candidateKeys = new Set([
-          ...getInvoiceLookupKeys(invoiceKey),
-          ...getInvoiceLookupKeys(invoiceNo)
-        ]);
+        // Match strictly using exact normalized `Invoices` key or exact `Invoice No`
+        const candidateKeys = getExactInvoiceKeys(invoiceKey, invoiceNo);
         const seenRecIds = new Set();
         const linkedReceipts = [];
+
         candidateKeys.forEach(k => {
-          const matches = receiptsByInvoiceKey[k] || [];
+          const matches = receiptsByExactKey[k] || [];
           matches.forEach(rec => {
-            if (!seenRecIds.has(rec._recId)) {
+            // If receipt specifies a customer name and invoice has a customer name, ensure customer alignment when matching plain numeric invoiceNo
+            const sameCust = !rec.customerName || !customerName ||
+              rec.customerName.trim().toLowerCase() === customerName.trim().toLowerCase();
+            if (sameCust && !seenRecIds.has(rec._recId)) {
               seenRecIds.add(rec._recId);
               linkedReceipts.push(rec);
             }
           });
         });
 
-        const totalReceived = linkedReceipts.reduce((sum, rec) => sum + rec.displayAmount, 0);
+        const linkedReceiptsTotal = linkedReceipts.reduce((sum, rec) => sum + rec.displayAmount, 0);
+
+        // Use sheet TotalReceived when explicitly provided; if omitted in sheet, fall back to linked receipt total
+        const totalReceived = hasSheetTotalReceived ? sheetTotalReceived : linkedReceiptsTotal;
+
+        // Use sheet RemainingAmount when explicitly provided; otherwise derive InvoiceAmount - totalReceived
+        const remainingAmount = hasSheetRemaining
+          ? sheetRemainingAmount
+          : Math.max(0, invoiceAmount - totalReceived);
 
         return {
           _uid: `${invoiceKey || invoiceNo || 'row'}_${idx}`,
@@ -1298,8 +1358,12 @@
           dueDays,
           status,
           invoiceAmount,
+          sheetTotalReceived,
+          linkedReceiptsTotal,
+          hasSheetTotalReceived,
           totalReceived,
           remainingAmount,
+          hasSheetRemaining,
           linkedReceipts
         };
       });
@@ -1312,7 +1376,6 @@
         if (invoiceNoFilter && !inv.invoiceNo.toLowerCase().includes(invoiceNoFilter) && !inv.invoiceKey.toLowerCase().includes(invoiceNoFilter)) return false;
         if (selectedStatuses.size > 0 && !selectedStatuses.has(inv.status)) return false;
         if (hasDueDaysMin && !(inv.dueDays > dueDaysMinVal)) return false;
-        if (activeAgingBucket && !(inv.remainingAmount > 0 && getAgingBucket(inv.dueDays) === activeAgingBucket)) return false;
         if (quickSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
           if (!hay.includes(quickSearch)) return false;
@@ -1320,7 +1383,7 @@
         return true;
       });
 
-      // Overall Outstanding per customer: sum of all positive remaining amounts across filtered invoices
+      // Overall Outstanding per customer: sum of positive remaining amounts across filtered invoices
       customerOverdueMap = {};
       filteredInvoices.forEach(inv => {
         if (inv.remainingAmount > 0) {
@@ -1330,7 +1393,7 @@
       });
 
       const activeFilteredCustomerKeys = new Set(filteredInvoices.map(i => i.customerName.trim().toLowerCase()).filter(Boolean));
-      const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || activeAgingBucket || quickSearch);
+      const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || quickSearch);
 
       filteredFollowUps = rawFollowUps
         .map(r => {
@@ -1449,7 +1512,7 @@
       const customersSet = new Set();
       let sumInvoiceAmount = 0;
       let sumRemainingAmount = 0;
-      const filteredLookupKeysSet = new Set();
+      const filteredExactKeysSet = new Set();
 
       filteredInvoices.forEach(inv => {
         if (inv.invoiceNo) invoiceNumbersSet.add(inv.invoiceNo.toLowerCase());
@@ -1460,8 +1523,7 @@
         sumInvoiceAmount += inv.invoiceAmount;
         sumRemainingAmount += inv.remainingAmount;
 
-        getInvoiceLookupKeys(inv.invoiceKey).forEach(k => filteredLookupKeysSet.add(k));
-        getInvoiceLookupKeys(inv.invoiceNo).forEach(k => filteredLookupKeysSet.add(k));
+        getExactInvoiceKeys(inv.invoiceKey, inv.invoiceNo).forEach(k => filteredExactKeysSet.add(k));
       });
 
       let sumReceivedAgainstInv = 0;
@@ -1475,14 +1537,14 @@
       const invoiceNoFilter = document.getElementById('filterInvoiceNo').value.trim();
       const selectedStatuses = multiSelectState.status;
       const dueDaysMinRaw = document.getElementById('filterDueDaysMin').value.trim();
-      const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '' || crossFilterState.agingBucket);
+      const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '');
 
       rawReceipts.forEach((r, idx) => {
         const recObj = normalizeReceiptRow(r, idx);
-        const recCust = String(getField(r, ['Customername', 'Customer Name', 'Customer'], false) || '').trim();
+        const recCust = recObj.customerName;
 
-        const recKeys = Array.from(getInvoiceLookupKeys(recObj.invoiceKey));
-        const matchesInvoice = recKeys.some(k => filteredLookupKeysSet.has(k));
+        const recExactKeys = Array.from(getExactInvoiceKeys(recObj.rawInvoiceId, recObj.rawInvoiceNo));
+        const matchesInvoice = recExactKeys.some(k => filteredExactKeysSet.has(k));
         const matchesCustomerOnly = !recObj.invoiceKey && selectedCustomers.size > 0 && selectedCustomers.has(recCust);
 
         if (anyInvoiceFilterActive) {
@@ -1556,8 +1618,7 @@
         topActiveOut.map(x => x[0]),
         topActiveOut.map(x => x[1]),
         '#e11d48',
-        'Active Outstanding',
-        label => toggleCrossFilterCustomer(label)
+        'Active Outstanding'
       );
 
       chartCommittedInstance = renderHorizontalBarChart(
@@ -1566,8 +1627,7 @@
         topCommitted.map(x => x[0]),
         topCommitted.map(x => x[1]),
         '#0d9488',
-        'Committed Amount',
-        label => toggleCrossFilterCustomer(label)
+        'Committed Amount'
       );
 
       chartOverallRemInstance = renderHorizontalBarChart(
@@ -1576,8 +1636,7 @@
         topOverallRem.map(x => x[0]),
         topOverallRem.map(x => x[1]),
         '#f38218',
-        'Overall Remaining',
-        label => toggleCrossFilterCustomer(label)
+        'Overall Remaining'
       );
 
       const execStatusMap = {};
@@ -1612,29 +1671,8 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          onClick: function(evt, elements) {
-            if (!elements || !elements.length) return;
-            const el = elements[0];
-            const clickedStatus = statusList[el.datasetIndex];
-            const clickedExec = topExecs[el.index]?.[0];
-            if (clickedExec && multiSelectState.salesExec.size === 1 && multiSelectState.salesExec.has(clickedExec)) {
-              toggleCrossFilterExec(clickedExec);
-            } else if (clickedStatus && multiSelectState.status.size === 1 && multiSelectState.status.has(clickedStatus)) {
-              toggleCrossFilterStatus(clickedStatus);
-            } else if (clickedStatus) {
-              toggleCrossFilterStatus(clickedStatus);
-            } else if (clickedExec) {
-              toggleCrossFilterExec(clickedExec);
-            }
-          },
           plugins: {
-            legend: {
-              position: 'top',
-              labels: { boxWidth: 10, font: { size: 11 } },
-              onClick: function(evt, legendItem, legend) {
-                toggleCrossFilterStatus(legendItem.text);
-              }
-            },
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
             tooltip: {
               callbacks: {
                 label: ctx => `${ctx.dataset.label}: ${formatINR(ctx.raw)}`
@@ -1683,20 +1721,8 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '52%',
-          onClick: function(evt, elements) {
-            if (!elements || !elements.length) return;
-            const idx = elements[0].index;
-            const stLabel = stShareEntries[idx]?.[0];
-            if (stLabel) toggleCrossFilterStatus(stLabel);
-          },
           plugins: {
-            legend: {
-              position: 'top',
-              labels: { boxWidth: 10, font: { size: 11 } },
-              onClick: function(evt, legendItem) {
-                toggleCrossFilterStatus(legendItem.text);
-              }
-            },
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
             tooltip: {
               callbacks: {
                 label: ctx => `${ctx.label}: ${formatINR(ctx.raw)}`
@@ -1723,8 +1749,11 @@
       };
       filteredInvoices.forEach(inv => {
         if (inv.remainingAmount <= 0) return;
-        const bucket = getAgingBucket(inv.dueDays);
-        agingBuckets[bucket] += inv.remainingAmount;
+        const d = Number(inv.dueDays) || 0;
+        if (d <= 30) agingBuckets['0–30 Days'] += inv.remainingAmount;
+        else if (d <= 60) agingBuckets['31–60 Days'] += inv.remainingAmount;
+        else if (d <= 90) agingBuckets['61–90 Days'] += inv.remainingAmount;
+        else agingBuckets['90+ Days'] += inv.remainingAmount;
       });
       const agingEntries = Object.entries(agingBuckets);
 
@@ -1744,12 +1773,6 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          onClick: function(evt, elements) {
-            if (!elements || !elements.length) return;
-            const idx = elements[0].index;
-            const bucketLabel = agingEntries[idx]?.[0];
-            if (bucketLabel) toggleCrossFilterAgingBucket(bucketLabel);
-          },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1779,7 +1802,7 @@
       });
     }
 
-    function renderHorizontalBarChart(existingInstance, canvasId, labels, data, colorHex, labelName, onBarClick) {
+    function renderHorizontalBarChart(existingInstance, canvasId, labels, data, colorHex, labelName) {
       if (existingInstance) existingInstance.destroy();
       const ctx = document.getElementById(canvasId).getContext('2d');
       return new Chart(ctx, {
@@ -1799,12 +1822,6 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: { padding: { right: 56 } },
-          onClick: function(evt, elements) {
-            if (!onBarClick || !elements || !elements.length) return;
-            const idx = elements[0].index;
-            const clickedLabel = labels[idx];
-            if (clickedLabel) onBarClick(clickedLabel);
-          },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1915,7 +1932,7 @@
         tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No customers with strictly on-time payments in selection</td></tr>`;
       } else {
         tbodyOnTime.innerHTML = sortedOnTime.map(c => `
-          <tr onclick="toggleCrossFilterCustomer('${escapeHtml(c.name).replace(/'/g, "\\'")}')" class="hover:bg-emerald-50/40 cursor-pointer">
+          <tr class="hover:bg-emerald-50/40">
             <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
             <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${c.onTimeInvoices}</td>
             <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatINR(c.totalPaid)}</td>
@@ -1928,7 +1945,7 @@
         tbodyLate.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No delayed or overdue customers in selection</td></tr>`;
       } else {
         tbodyLate.innerHTML = sortedLate.map(c => `
-          <tr onclick="toggleCrossFilterCustomer('${escapeHtml(c.name).replace(/'/g, "\\'")}')" class="hover:bg-rose-50/40 cursor-pointer">
+          <tr class="hover:bg-rose-50/40">
             <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
             <td class="py-2 px-3 text-right font-semibold text-rose-700 tabular-nums">${c.lateInvoices}</td>
             <td class="py-2 px-3 text-right font-bold text-rose-600 tabular-nums">${formatINR(c.remainingDue)}</td>
@@ -1993,9 +2010,9 @@
           <div class="receipt-card flex flex-col justify-between gap-2">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receipt #${i + 1}</span>
-                  ${rec.receiptId ? `<span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">${escapeHtml(rec.receiptId)}</span>` : ''}
+                  ${rec.receiptId ? `<span class="text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(rec.receiptId)}</span>` : ''}
                 </div>
                 <div class="text-sm font-bold ${amtClass} mt-0.5 tabular-nums">${formatINR(rec.displayAmount)}</div>
               </div>
@@ -2078,6 +2095,12 @@
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${inv.dueDays}d</span>`
           : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold tabular-nums">${inv.dueDays}d</span>`;
 
+        // Show a subtle indicator if linked receipt total differs from sheet TotalReceived
+        const hasReceiptMismatch = Math.abs(inv.linkedReceiptsTotal - inv.sheetTotalReceived) > 0.01 && recCount > 0;
+        const mismatchTitle = hasReceiptMismatch
+          ? `Sheet TotalReceived: ${formatINR(inv.sheetTotalReceived, 2)} | Linked Receipts Sum: ${formatINR(inv.linkedReceiptsTotal, 2)}`
+          : `Total Received: ${formatINR(inv.totalReceived, 2)}`;
+
         html += `
           <tr onclick="toggleInvoiceRow('${inv._uid}')" class="hover:bg-orange-50/50 cursor-pointer transition ${isExpanded ? 'bg-orange-50/40' : ''}">
             <td class="py-2.5 px-3 text-center text-slate-500">
@@ -2091,14 +2114,17 @@
             <td class="py-2.5 px-3 text-right">${dueDaysBadge}</td>
             <td class="py-2.5 px-3 text-slate-700">
               ${escapeHtml(inv.invoiceKey || '-')}
-              ${recCount > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums">${recCount}</span>` : ''}
+              ${recCount > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums" title="${recCount} linked receipt(s)">${recCount}</span>` : ''}
             </td>
             <td class="py-2.5 px-3">
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusBadge}">${escapeHtml(inv.status || 'N/A')}</span>
             </td>
-            <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(inv.invoiceAmount)}</td>
-            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatINR(inv.totalReceived)}</td>
-            <td class="py-2.5 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatINR(inv.remainingAmount)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(inv.invoiceAmount, 2)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums" title="${escapeHtml(mismatchTitle)}">
+              ${formatINR(inv.totalReceived, 2)}
+              ${hasReceiptMismatch ? `<span class="ml-1 text-[10px] text-amber-600 font-bold" title="${escapeHtml(mismatchTitle)}">*</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatNumber(inv.remainingAmount, 2)}</td>
           </tr>
         `;
 
@@ -2114,10 +2140,11 @@
               <td colspan="12" class="p-4 border-t border-b border-orange-200/70">
                 <div class="bg-slate-100/80 rounded-xl p-3.5 border border-slate-200">
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                    <div class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2 flex-wrap">
                       <i class="fas fa-receipt text-[#f38218]"></i>
                       Linked Receipts for Invoice <span class="text-slate-900 font-mono">${escapeHtml(displayRef)}</span>
                       <span class="text-slate-400 font-normal normal-case">(${recCount} ${recCount === 1 ? 'receipt' : 'receipts'})</span>
+                      ${hasReceiptMismatch ? `<span class="text-[11px] font-medium normal-case text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">Ledger TotalReceived: ${formatINR(inv.sheetTotalReceived, 2)}</span>` : ''}
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold tabular-nums">
                       <span class="text-emerald-700">Total Linked Value: ${formatINR(sumRecAmt)}</span>
