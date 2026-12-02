@@ -545,6 +545,11 @@
     // Expanded Invoice Rows Set
     const expandedInvoiceIds = new Set();
 
+    // Cross-Filter State (from Chart clicks)
+    const crossFilterState = {
+      agingBucket: null
+    };
+
     // Multi-Select State
     const multiSelectState = {
       customer: new Set(),
@@ -998,6 +1003,7 @@
     }
 
     function resetFilters() {
+      crossFilterState.agingBucket = null;
       document.getElementById('filterFromDate').value = '';
       document.getElementById('filterToDate').value = '';
       document.getElementById('filterInvoiceNo').value = '';
@@ -1013,6 +1019,66 @@
       applyFilters();
     }
 
+    function getAgingBucket(dueDays) {
+      const d = Number(dueDays) || 0;
+      if (d <= 30) return '0–30 Days';
+      if (d <= 60) return '31–60 Days';
+      if (d <= 90) return '61–90 Days';
+      return '90+ Days';
+    }
+
+    function toggleCrossFilterCustomer(customerName) {
+      if (!customerName || customerName === 'No Data' || customerName === 'Unknown') return;
+      const set = multiSelectState.customer;
+      if (set.size === 1 && set.has(customerName)) {
+        set.clear();
+      } else {
+        set.clear();
+        set.add(customerName);
+      }
+      renderMultiSelectOptions('customer', '');
+      updateMultiSelectLabel('customer');
+      applyFilters();
+    }
+
+    function toggleCrossFilterStatus(statusLabel) {
+      if (!statusLabel) return;
+      const matched = multiSelectOptions.status.find(s => s.toUpperCase() === String(statusLabel).toUpperCase());
+      const targetVal = matched || statusLabel;
+      const set = multiSelectState.status;
+      if (set.size === 1 && set.has(targetVal)) {
+        set.clear();
+      } else {
+        set.clear();
+        set.add(targetVal);
+      }
+      renderMultiSelectOptions('status', '');
+      updateMultiSelectLabel('status');
+      applyFilters();
+    }
+
+    function toggleCrossFilterExec(execLabel) {
+      if (!execLabel) return;
+      const matched = multiSelectOptions.salesExec.find(e => e.toUpperCase() === String(execLabel).toUpperCase());
+      const targetVal = matched || execLabel;
+      const set = multiSelectState.salesExec;
+      if (set.size === 1 && set.has(targetVal)) {
+        set.clear();
+      } else {
+        set.clear();
+        set.add(targetVal);
+      }
+      renderMultiSelectOptions('salesExec', '');
+      updateMultiSelectLabel('salesExec');
+      applyFilters();
+    }
+
+    function toggleCrossFilterAgingBucket(bucketLabel) {
+      if (!bucketLabel) return;
+      crossFilterState.agingBucket = crossFilterState.agingBucket === bucketLabel ? null : bucketLabel;
+      applyFilters();
+    }
+
     function applyFilters() {
       const fromDateVal = document.getElementById('filterFromDate').value;
       const toDateVal = document.getElementById('filterToDate').value;
@@ -1025,6 +1091,7 @@
       const dueDaysMinVal = hasDueDaysMin ? Number(dueDaysMinRaw) : null;
       const selectedFupStatuses = multiSelectState.followUpStatus;
       const quickSearch = document.getElementById('tableQuickSearch').value.trim().toLowerCase();
+      const activeAgingBucket = crossFilterState.agingBucket;
 
       const fromDate = fromDateVal ? new Date(fromDateVal + 'T00:00:00') : null;
       const toDate = toDateVal ? new Date(toDateVal + 'T23:59:59') : null;
@@ -1103,6 +1170,7 @@
         if (invoiceNoFilter && !inv.invoiceNo.toLowerCase().includes(invoiceNoFilter) && !inv.invoiceKey.toLowerCase().includes(invoiceNoFilter)) return false;
         if (selectedStatuses.size > 0 && !selectedStatuses.has(inv.status)) return false;
         if (hasDueDaysMin && !(inv.dueDays > dueDaysMinVal)) return false;
+        if (activeAgingBucket && !(inv.remainingAmount > 0 && getAgingBucket(inv.dueDays) === activeAgingBucket)) return false;
         if (quickSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
           if (!hay.includes(quickSearch)) return false;
@@ -1120,7 +1188,7 @@
       });
 
       const activeFilteredCustomerKeys = new Set(filteredInvoices.map(i => i.customerName.trim().toLowerCase()).filter(Boolean));
-      const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || quickSearch);
+      const hasInvoiceFilters = Boolean(fromDate || toDate || selectedCustomers.size > 0 || selectedExecs.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || hasDueDaysMin || activeAgingBucket || quickSearch);
 
       filteredFollowUps = rawFollowUps
         .map(r => {
@@ -1265,7 +1333,7 @@
       const invoiceNoFilter = document.getElementById('filterInvoiceNo').value.trim();
       const selectedStatuses = multiSelectState.status;
       const dueDaysMinRaw = document.getElementById('filterDueDaysMin').value.trim();
-      const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '');
+      const anyInvoiceFilterActive = Boolean(fromDateVal || toDateVal || selectedCustomers.size > 0 || invoiceNoFilter || selectedStatuses.size > 0 || dueDaysMinRaw !== '' || crossFilterState.agingBucket);
 
       rawReceipts.forEach((r, idx) => {
         const recObj = normalizeReceiptRow(r, idx);
@@ -1346,7 +1414,8 @@
         topActiveOut.map(x => x[0]),
         topActiveOut.map(x => x[1]),
         '#e11d48',
-        'Active Outstanding'
+        'Active Outstanding',
+        label => toggleCrossFilterCustomer(label)
       );
 
       chartCommittedInstance = renderHorizontalBarChart(
@@ -1355,7 +1424,8 @@
         topCommitted.map(x => x[0]),
         topCommitted.map(x => x[1]),
         '#0d9488',
-        'Committed Amount'
+        'Committed Amount',
+        label => toggleCrossFilterCustomer(label)
       );
 
       chartOverallRemInstance = renderHorizontalBarChart(
@@ -1364,7 +1434,8 @@
         topOverallRem.map(x => x[0]),
         topOverallRem.map(x => x[1]),
         '#f38218',
-        'Overall Remaining'
+        'Overall Remaining',
+        label => toggleCrossFilterCustomer(label)
       );
 
       const execStatusMap = {};
@@ -1399,8 +1470,29 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: function(evt, elements) {
+            if (!elements || !elements.length) return;
+            const el = elements[0];
+            const clickedStatus = statusList[el.datasetIndex];
+            const clickedExec = topExecs[el.index]?.[0];
+            if (clickedExec && multiSelectState.salesExec.size === 1 && multiSelectState.salesExec.has(clickedExec)) {
+              toggleCrossFilterExec(clickedExec);
+            } else if (clickedStatus && multiSelectState.status.size === 1 && multiSelectState.status.has(clickedStatus)) {
+              toggleCrossFilterStatus(clickedStatus);
+            } else if (clickedStatus) {
+              toggleCrossFilterStatus(clickedStatus);
+            } else if (clickedExec) {
+              toggleCrossFilterExec(clickedExec);
+            }
+          },
           plugins: {
-            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 10, font: { size: 11 } },
+              onClick: function(evt, legendItem, legend) {
+                toggleCrossFilterStatus(legendItem.text);
+              }
+            },
             tooltip: {
               callbacks: {
                 label: ctx => `${ctx.dataset.label}: ${formatINR(ctx.raw)}`
@@ -1449,8 +1541,20 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '52%',
+          onClick: function(evt, elements) {
+            if (!elements || !elements.length) return;
+            const idx = elements[0].index;
+            const stLabel = stShareEntries[idx]?.[0];
+            if (stLabel) toggleCrossFilterStatus(stLabel);
+          },
           plugins: {
-            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 10, font: { size: 11 } },
+              onClick: function(evt, legendItem) {
+                toggleCrossFilterStatus(legendItem.text);
+              }
+            },
             tooltip: {
               callbacks: {
                 label: ctx => `${ctx.label}: ${formatINR(ctx.raw)}`
@@ -1477,11 +1581,8 @@
       };
       filteredInvoices.forEach(inv => {
         if (inv.remainingAmount <= 0) return;
-        const d = Number(inv.dueDays) || 0;
-        if (d <= 30) agingBuckets['0–30 Days'] += inv.remainingAmount;
-        else if (d <= 60) agingBuckets['31–60 Days'] += inv.remainingAmount;
-        else if (d <= 90) agingBuckets['61–90 Days'] += inv.remainingAmount;
-        else agingBuckets['90+ Days'] += inv.remainingAmount;
+        const bucket = getAgingBucket(inv.dueDays);
+        agingBuckets[bucket] += inv.remainingAmount;
       });
       const agingEntries = Object.entries(agingBuckets);
 
@@ -1501,6 +1602,12 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: function(evt, elements) {
+            if (!elements || !elements.length) return;
+            const idx = elements[0].index;
+            const bucketLabel = agingEntries[idx]?.[0];
+            if (bucketLabel) toggleCrossFilterAgingBucket(bucketLabel);
+          },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1530,7 +1637,7 @@
       });
     }
 
-    function renderHorizontalBarChart(existingInstance, canvasId, labels, data, colorHex, labelName) {
+    function renderHorizontalBarChart(existingInstance, canvasId, labels, data, colorHex, labelName, onBarClick) {
       if (existingInstance) existingInstance.destroy();
       const ctx = document.getElementById(canvasId).getContext('2d');
       return new Chart(ctx, {
@@ -1550,6 +1657,12 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: { padding: { right: 56 } },
+          onClick: function(evt, elements) {
+            if (!onBarClick || !elements || !elements.length) return;
+            const idx = elements[0].index;
+            const clickedLabel = labels[idx];
+            if (clickedLabel) onBarClick(clickedLabel);
+          },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1660,7 +1773,7 @@
         tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No customers with strictly on-time payments in selection</td></tr>`;
       } else {
         tbodyOnTime.innerHTML = sortedOnTime.map(c => `
-          <tr class="hover:bg-emerald-50/40">
+          <tr onclick="toggleCrossFilterCustomer('${escapeHtml(c.name).replace(/'/g, "\\'")}')" class="hover:bg-emerald-50/40 cursor-pointer">
             <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
             <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${c.onTimeInvoices}</td>
             <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatINR(c.totalPaid)}</td>
@@ -1673,7 +1786,7 @@
         tbodyLate.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No delayed or overdue customers in selection</td></tr>`;
       } else {
         tbodyLate.innerHTML = sortedLate.map(c => `
-          <tr class="hover:bg-rose-50/40">
+          <tr onclick="toggleCrossFilterCustomer('${escapeHtml(c.name).replace(/'/g, "\\'")}')" class="hover:bg-rose-50/40 cursor-pointer">
             <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
             <td class="py-2 px-3 text-right font-semibold text-rose-700 tabular-nums">${c.lateInvoices}</td>
             <td class="py-2 px-3 text-right font-bold text-rose-600 tabular-nums">${formatINR(c.remainingDue)}</td>
