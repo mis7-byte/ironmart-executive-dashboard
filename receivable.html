@@ -89,15 +89,16 @@
       background: #64748b;
     }
 
-    /* Pagination-safe print & PDF rules */
+    /* Compressed pagination-safe print & PDF rules so all columns fit cleanly */
     @media print {
       @page {
         size: A4 landscape;
-        margin: 8mm;
+        margin: 6mm;
       }
       body {
         background-color: #ffffff !important;
         color: #0f172a !important;
+        zoom: 0.78;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -109,26 +110,43 @@
       }
       main {
         max-width: 100% !important;
+        width: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
+      }
+      section,
+      section > div {
+        max-width: 100% !important;
+        width: 100% !important;
+        overflow: visible !important;
       }
       .table-container,
       .max-h-72,
       .max-h-96 {
         max-height: none !important;
         height: auto !important;
+        width: 100% !important;
         overflow: visible !important;
       }
       thead.main-thead th {
         position: static !important;
       }
       table {
+        width: 100% !important;
+        table-layout: auto !important;
+        font-size: 9.5px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
         page-break-inside: auto !important;
         break-inside: auto !important;
       }
+      th,
+      td {
+        padding: 4px 5px !important;
+        white-space: normal !important;
+      }
       tr,
-      .receipt-card,
-      section > div {
+      .receipt-card {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
@@ -140,6 +158,7 @@
       }
       .print-target-active {
         display: block !important;
+        width: 100% !important;
         break-before: auto !important;
         page-break-before: auto !important;
       }
@@ -157,7 +176,7 @@
         <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Accounts Receivable Executive Dashboard</h1>
-          <p class="text-xs text-slate-500">Local CSV Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
+          <p class="text-xs text-slate-500">Local CSV / Sample Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
         </div>
       </div>
 
@@ -196,21 +215,22 @@
             type="button"
             id="clearLocalCsvBtn"
             onclick="clearUploadedCsvData()"
-            title="Clear uploaded CSV and return to Google Sheets / Sample"
+            title="Clear uploaded CSV and return to Sample Data"
             class="hidden text-slate-400 hover:text-rose-600 text-xs px-1 cursor-pointer"
           >
             <i class="fas fa-times-circle"></i>
           </button>
         </div>
 
-        <!-- Full Dashboard PDF Button -->
+        <!-- Adjusted Full Dashboard PDF Button -->
         <button
           type="button"
           onclick="generateSectionPDF(null, 'Accounts Receivable Executive Dashboard')"
-          title="Generate PDF of the full dashboard without pagination cutoffs"
-          class="no-print bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+          title="Export or print the full dashboard as PDF"
+          class="no-print bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg border border-emerald-800/30 shadow-sm transition flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          <i class="fas fa-file-pdf"></i> PDF
+          <i class="fas fa-file-pdf text-emerald-100"></i>
+          <span>Export PDF</span>
         </button>
       </div>
     </div>
@@ -504,9 +524,11 @@
           <button
             type="button"
             onclick="generateSectionPDF('sectionPaymentDiscipline', 'Customer Payment Discipline Analysis')"
-            class="no-print bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-2.5 py-1 rounded-lg shadow-2xs transition flex items-center gap-1 cursor-pointer"
+            title="Export Customer Payment Discipline as PDF"
+            class="no-print bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs px-3 py-1 rounded-lg border border-emerald-800/30 shadow-2xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <i class="fas fa-file-pdf"></i> PDF
+            <i class="fas fa-file-pdf text-emerald-100"></i>
+            <span>PDF</span>
           </button>
         </div>
       </div>
@@ -579,8 +601,9 @@
             <button type="button" onclick="exportPaymentDisciplineCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
               <i class="fas fa-download"></i> Export CSV
             </button>
-            <button type="button" onclick="generateSectionPDF('sectionPaymentDisciplineReport', 'Payment Discipline Report')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
-              <i class="fas fa-file-pdf"></i> PDF
+            <button type="button" onclick="generateSectionPDF('sectionPaymentDisciplineReport', 'Payment Discipline Report')" title="Export Payment Discipline Report as PDF" class="bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs px-3 py-1.5 rounded-lg border border-emerald-800/30 shadow-2xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i class="fas fa-file-pdf text-emerald-100"></i>
+              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -630,8 +653,9 @@
             <button type="button" onclick="toggleAllReceipts(false)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer">
               <i class="fas fa-minus-square mr-1"></i> Collapse All
             </button>
-            <button type="button" onclick="generateSectionPDF('sectionInvoicesLedger', 'Invoices Ledger')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1 cursor-pointer">
-              <i class="fas fa-file-pdf"></i> PDF
+            <button type="button" onclick="generateSectionPDF('sectionInvoicesLedger', 'Invoices Ledger')" title="Export Invoices Ledger as PDF" class="bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs px-3 py-1.5 rounded-lg border border-emerald-800/30 shadow-2xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i class="fas fa-file-pdf text-emerald-100"></i>
+              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -684,9 +708,9 @@
                   <button type="button" onclick="closeAllMultiSelects()" class="text-slate-600 font-semibold hover:underline cursor-pointer">Done</button>
                 </div>
               </div>
-            </div>
-            <button type="button" onclick="generateSectionPDF('sectionFollowUpRecords', 'Customer Follow-Up Records')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1 cursor-pointer">
-              <i class="fas fa-file-pdf"></i> PDF
+            <button type="button" onclick="generateSectionPDF('sectionFollowUpRecords', 'Customer Follow-Up Records')" title="Export Customer Follow-Up Records as PDF" class="bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs px-3 py-1.5 rounded-lg border border-emerald-800/30 shadow-2xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i class="fas fa-file-pdf text-emerald-100"></i>
+              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -712,11 +736,47 @@
   </main>
 
   <script>
+    // Ignore harmless transient pointer races from chartjs-plugin-datalabels when chart elements are empty/updating
+    window.addEventListener('error', function(event) {
+      const msg = String((event && event.message) || '');
+      const stack = String((event && event.error && event.error.stack) || '');
+      if (msg.includes("Cannot read properties of undefined (reading 'handleEvent')") && stack.includes('chartjs-plugin-datalabels')) {
+        event.preventDefault();
+        return true;
+      }
+      return false;
+    });
+
     if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+      // Guard datalabels afterEvent against uninitialized chart areas/elements when datasets are empty or mid-update
+      const origAfterEvent = ChartDataLabels.afterEvent;
+      if (typeof origAfterEvent === 'function') {
+        ChartDataLabels.afterEvent = function(chart, args, options) {
+          try {
+            if (!chart || !chart.ctx || !chart.chartArea || !chart.$datalabels) return;
+            const datasets = (chart.data && chart.data.datasets) || [];
+            if (datasets.length === 0) return;
+            const hasPositiveData = datasets.some(ds =>
+              Array.isArray(ds.data) && ds.data.some(v => Number(v) > 0)
+            );
+            if (!hasPositiveData) return;
+            const hasActiveMeta = datasets.some((_, idx) => {
+              const meta = chart.getDatasetMeta(idx);
+              if (!meta || meta.hidden || !Array.isArray(meta.data) || meta.data.length === 0) return false;
+              return meta.data.some(el => el && !el.skip && typeof el.x === 'number' && typeof el.y === 'number');
+            });
+            if (!hasActiveMeta) return;
+            return origAfterEvent.call(this, chart, args, options);
+          } catch (_) {
+            return;
+          }
+        };
+      }
       Chart.register(ChartDataLabels);
       Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif";
     }
 
+    // Google Sheet Configuration
     const SHEET_ID = '1HounUFARRvpi1yUqIYV3qMREjMPoLH9_eQuhCq7Lc0s';
     const SHEETS = {
       invoices: 'Invoices',
@@ -724,22 +784,9 @@
       followup: 'FollowUpRecord'
     };
 
+    // Fallback sample data when live Google Sheets fetch is unavailable
     const SAMPLE_DATA = {
       invoices: [
-        {
-          'Invoices': 'Inv/26-27/00041',
-          'CustomerName': 'DIGI WEIGH PRIVATE LIMITED (BILASPUR)',
-          'Sales Executive': 'Rahul Sharma',
-          'PaymentTermDays': 30,
-          'InvoiceNo': '2400',
-          'DispatchDate': '12/03/2025',
-          'InvoiceAmount': 53463.00,
-          'DueDate': '11/04/2025',
-          'DueDays': 599,
-          'TotalReceived': 0.00,
-          'RemainingAmount': 53463.00,
-          'Status': 'SeriouslyOverDue'
-        },
         {
           'Invoices': 'Inv/26-27/00078',
           'CustomerName': 'IRA STEEL CORPORATION PVT. LTD.',
@@ -755,74 +802,32 @@
           'Status': 'SeriouslyOverDue'
         },
         {
-          'Invoices': 'Inv/26-27/00112',
-          'CustomerName': 'MCK KUTTY ENGINEERS PVT. LTD. (BHILAI)',
-          'Sales Executive': 'Priya Nair',
-          'PaymentTermDays': 30,
-          'InvoiceNo': 'IMPL/26-27/05400',
-          'DispatchDate': '10/11/2026',
-          'InvoiceAmount': 306880.00,
-          'DueDate': '10/12/2026',
-          'DueDays': 0,
-          'TotalReceived': 0.00,
-          'RemainingAmount': 306880.00,
-          'Status': 'Pending'
-        },
-        {
           'Invoices': 'Inv/26-27/00095',
           'CustomerName': 'PRAGATI MULTI SERVICES',
           'Sales Executive': 'Rahul Sharma',
-          'PaymentTermDays': 30,
+          'PaymentTermDays': 15,
           'InvoiceNo': 'IMPL/26-27/05143',
           'DispatchDate': '02/08/2026',
           'InvoiceAmount': 716466.00,
-          'DueDate': '01/09/2026',
+          'DueDate': '17/08/2026',
           'DueDays': 0,
           'TotalReceived': 716466.00,
           'RemainingAmount': 0.00,
           'Status': 'Paid'
         },
         {
-          'Invoices': 'Inv/26-27/00104',
-          'CustomerName': 'SHIVALIK ENGINEERING INDUSTRIES LIMITED',
-          'Sales Executive': 'Amit Verma',
-          'PaymentTermDays': 30,
-          'InvoiceNo': 'IMPL/26-27/05311',
-          'DispatchDate': '18/09/2026',
-          'InvoiceAmount': 21975.00,
-          'DueDate': '18/10/2026',
-          'DueDays': 0,
-          'TotalReceived': 21975.00,
-          'RemainingAmount': 0.00,
-          'Status': 'Paid'
-        },
-        {
-          'Invoices': 'Inv/26-27/00101',
-          'CustomerName': 'NARMADA STRUCTURALS & ALLOYS',
+          'Invoices': 'Inv/26-27/00112',
+          'CustomerName': 'MCK KUTTY ENGINEERS PVT. LTD. (BHILAI)',
           'Sales Executive': 'Priya Nair',
-          'PaymentTermDays': 15,
-          'InvoiceNo': 'IMPL/26-27/05288',
-          'DispatchDate': '05/09/2026',
-          'InvoiceAmount': 248500.00,
-          'DueDate': '20/09/2026',
-          'DueDays': 74,
-          'TotalReceived': 100000.00,
-          'RemainingAmount': 148500.00,
-          'Status': 'OverDue'
-        },
-        {
-          'Invoices': 'Inv/26-27/00120',
-          'CustomerName': 'MAHALAXMI ROLLING MILLS',
-          'Sales Executive': 'Rahul Sharma',
-          'PaymentTermDays': 2,
-          'InvoiceNo': 'IMPL/26-27/05501',
-          'DispatchDate': '02/12/2026',
-          'InvoiceAmount': 125000.00,
-          'DueDate': '04/12/2026',
-          'DueDays': 0,
-          'TotalReceived': 125000.00,
-          'RemainingAmount': 0.00,
-          'Status': 'Paid'
+          'PaymentTermDays': 20,
+          'InvoiceNo': 'IMPL/26-27/05400',
+          'DispatchDate': '10/11/2026',
+          'InvoiceAmount': 306880.00,
+          'DueDate': '30/11/2026',
+          'DueDays': 3,
+          'TotalReceived': 0.00,
+          'RemainingAmount': 306880.00,
+          'Status': 'Pending'
         }
       ],
       receipts: [
@@ -849,47 +854,8 @@
           'TDSDeducted': 14329,
           'CreditNoteAmount': 0,
           'DebitNoteAmount': 0,
-          'ReceivedDate': '25/08/2026',
-          'Remarks': 'Settled 7 days before due date with 2% TDS'
-        },
-        {
-          'ReceiptID': 'Rec/26-27/00240',
-          'InvoiceID': 'Inv/26-27/00104',
-          'Customername': 'SHIVALIK ENGINEERING INDUSTRIES LIMITED',
-          'InvoiceNo': 'IMPL/26-27/05311',
-          'PaymentType': 'Against Invoice',
-          'AmountReceived': 21975,
-          'TDSDeducted': 0,
-          'CreditNoteAmount': 0,
-          'DebitNoteAmount': 0,
-          'ReceivedDate': '12/10/2026',
-          'Remarks': 'Full payment received on time'
-        },
-        {
-          'ReceiptID': 'Rec/26-27/00251',
-          'InvoiceID': 'Inv/26-27/00101',
-          'Customername': 'NARMADA STRUCTURALS & ALLOYS',
-          'InvoiceNo': 'IMPL/26-27/05288',
-          'PaymentType': 'Against Invoice',
-          'AmountReceived': 100000,
-          'TDSDeducted': 2500,
-          'CreditNoteAmount': 5000,
-          'DebitNoteAmount': 1500,
-          'ReceivedDate': '20/10/2026',
-          'Remarks': 'Part payment received'
-        },
-        {
-          'ReceiptID': 'Rec/26-27/00310',
-          'InvoiceID': 'Inv/26-27/00120',
-          'Customername': 'MAHALAXMI ROLLING MILLS',
-          'InvoiceNo': 'IMPL/26-27/05501',
-          'PaymentType': 'Against Invoice',
-          'AmountReceived': 125000,
-          'TDSDeducted': 0,
-          'CreditNoteAmount': 0,
-          'DebitNoteAmount': 0,
-          'ReceivedDate': '10/12/2026',
-          'Remarks': 'Dispatch 02/12/2026 + 2 days = 04/12/2026; Received 10/12/2026 = 6 Days Delay'
+          'ReceivedDate': '12/08/2026',
+          'Remarks': 'Paid 5 days early'
         }
       ],
       followup: [
@@ -899,41 +865,24 @@
           'Follow-Up Status': 'Committed',
           'Committed Amount': 350000,
           'Next Follow-Up Date': '05/12/2026',
-          'Remarks': 'Accounts team confirmed ledger reconciliation.'
-        },
-        {
-          'CustomerName': 'DIGI WEIGH PRIVATE LIMITED (BILASPUR)',
-          'Follow-Up Date': '22/11/2026',
-          'Follow-Up Status': 'Escalated',
-          'Committed Amount': 53463,
-          'Next Follow-Up Date': '03/12/2026',
-          'Remarks': 'Long overdue invoice escalated to regional head.'
-        },
-        {
-          'CustomerName': 'NARMADA STRUCTURALS & ALLOYS',
-          'Follow-Up Date': '28/11/2026',
-          'Follow-Up Status': 'Follow-Up Required',
-          'Committed Amount': 148500,
-          'Next Follow-Up Date': '06/12/2026',
-          'Remarks': 'Remaining balance promised in first week of December.'
+          'Remarks': 'Follow-up scheduled for balance clearance.'
         }
       ]
     };
 
+    // Global state
     let rawInvoices = [];
     let rawReceipts = [];
     let rawFollowUps = [];
-    let localCsvActive = false;
-    let uploadedCsvNames = [];
+    let hasUploadedCsv = false;
 
     let filteredInvoices = [];
     let filteredFollowUps = [];
+    let paymentDisciplineRows = [];
     let receiptsByExactKey = {};
     let customerOverdueMap = {};
     let onTimeCustomersList = [];
     let lateCustomersList = [];
-    let paymentDisciplineRows = [];
-    let currentFilteredDisciplineRows = [];
 
     const expandedInvoiceIds = new Set();
 
@@ -1015,9 +964,7 @@
       if (n <= 0) return '';
       const abs = Math.abs(n);
       const sign = n < 0 ? '-' : '';
-      if (abs >= 100000) {
-        return `${sign}₹${(abs / 100000).toFixed(1)}L`;
-      }
+      if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(1)}L`;
       return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
     }
 
@@ -1038,42 +985,22 @@
       return isNaN(parsed) ? 0 : parsed;
     }
 
-    function hasNumericValue(row, candidates) {
-      const raw = getField(row, candidates, false);
-      if (raw === null || raw === undefined || String(raw).trim() === '') return false;
-      const cleaned = String(raw).replace(/[₹,\s]/g, '').trim();
-      return !isNaN(parseFloat(cleaned));
-    }
-
-    function toDayStart(dateObj) {
-      if (!dateObj || isNaN(dateObj)) return null;
-      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-    }
-
-    function addCalendarDays(dateObj, days) {
-      const base = toDayStart(dateObj);
-      if (!base) return null;
-      return new Date(base.getFullYear(), base.getMonth(), base.getDate() + (Number(days) || 0));
-    }
-
-    function diffCalendarDays(laterDate, earlierDate) {
-      const d1 = toDayStart(laterDate);
-      const d2 = toDayStart(earlierDate);
-      if (!d1 || !d2) return 0;
-      const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
-      const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
-      return Math.round((utc1 - utc2) / 86400000);
-    }
-
     function parseDate(val) {
       if (!val) return null;
-      if (val instanceof Date && !isNaN(val)) return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+      if (val instanceof Date && !isNaN(val)) return val;
       const str = String(val).trim();
       if (!str) return null;
 
       const gvizMatch = str.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)$/);
       if (gvizMatch) {
-        return new Date(Number(gvizMatch[1]), Number(gvizMatch[2]), Number(gvizMatch[3]));
+        return new Date(
+          Number(gvizMatch[1]),
+          Number(gvizMatch[2]),
+          Number(gvizMatch[3]),
+          Number(gvizMatch[4] || 0),
+          Number(gvizMatch[5] || 0),
+          Number(gvizMatch[6] || 0)
+        );
       }
 
       const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
@@ -1087,7 +1014,7 @@
       }
 
       const nativeDate = new Date(str);
-      if (!isNaN(nativeDate)) return new Date(nativeDate.getFullYear(), nativeDate.getMonth(), nativeDate.getDate());
+      if (!isNaN(nativeDate)) return nativeDate;
       return null;
     }
 
@@ -1097,6 +1024,26 @@
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const y = dateObj.getFullYear();
       return `${d}/${m}/${y}`;
+    }
+
+    function toDayStart(dateObj) {
+      if (!dateObj || isNaN(dateObj)) return null;
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    }
+
+    function addCalendarDays(dateObj, days) {
+      const dayStart = toDayStart(dateObj);
+      if (!dayStart) return null;
+      const result = new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate());
+      result.setDate(result.getDate() + (Number(days) || 0));
+      return result;
+    }
+
+    function diffCalendarDays(laterDate, earlierDate) {
+      const a = toDayStart(laterDate);
+      const b = toDayStart(earlierDate);
+      if (!a || !b) return 0;
+      return Math.round((a.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
     }
 
     function getField(row, candidates, allowSubstring = true) {
@@ -1129,10 +1076,7 @@
     }
 
     function normalizeExactInvoiceKey(val) {
-      return String(val ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, '');
+      return String(val ?? '').trim().toLowerCase().replace(/\s+/g, '');
     }
 
     function getExactInvoiceKeys(primaryKey, invoiceNo) {
@@ -1161,7 +1105,7 @@
       const user = String(getField(r, ['User', 'Created By'], false) || '').trim();
 
       const ptLower = payType.toLowerCase();
-      let displayAmount = 0;
+      let displayAmount = amtReceived !== 0 ? amtReceived : (debitNoteAmt || creditNoteAmt || 0);
       let effectiveDebitNote = debitNoteAmt;
       let effectiveCreditNote = creditNoteAmt;
 
@@ -1171,17 +1115,13 @@
       } else if (ptLower.includes('credit')) {
         displayAmount = creditNoteAmt !== 0 ? creditNoteAmt : amtReceived;
         if (creditNoteAmt === 0 && amtReceived !== 0) effectiveCreditNote = amtReceived;
-      } else {
-        displayAmount = amtReceived !== 0 ? amtReceived : (debitNoteAmt || creditNoteAmt || 0);
       }
 
-      const effectiveRef = invKey || invNoRef;
-
       return {
-        _recId: `rec_${idx}_${receiptId}_${effectiveRef}_${displayAmount}_${tds}`,
+        _recId: `rec_${idx}_${receiptId}_${invKey || invNoRef}_${displayAmount}_${tds}`,
         raw: r,
         receiptId,
-        invoiceKey: effectiveRef,
+        invoiceKey: invKey || invNoRef,
         rawInvoiceId: invKey,
         rawInvoiceNo: invNoRef,
         customerName: custName,
@@ -1201,262 +1141,6 @@
       };
     }
 
-    function parseCsvTextClient(csvText) {
-      const text = String(csvText || '').replace(/^\uFEFF/, '');
-      const firstLine = text.split(/\r?\n/).find(line => line.trim().length > 0) || '';
-      const delimCandidates = [',', ';', '\t', '|'];
-      let delimiter = ',';
-      let bestCount = -1;
-      for (const d of delimCandidates) {
-        const count = (firstLine.match(new RegExp(d === '|' ? '\\|' : d, 'g')) || []).length;
-        if (count > bestCount) {
-          bestCount = count;
-          delimiter = d;
-        }
-      }
-
-      const matrix = [];
-      let row = [];
-      let cur = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            cur += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            cur += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === delimiter) {
-            row.push(cur.trim());
-            cur = '';
-          } else if (ch === '\r' && next === '\n') {
-            row.push(cur.trim());
-            if (row.some(cell => cell !== '')) matrix.push(row);
-            row = [];
-            cur = '';
-            i++;
-          } else if (ch === '\n' || ch === '\r') {
-            row.push(cur.trim());
-            if (row.some(cell => cell !== '')) matrix.push(row);
-            row = [];
-            cur = '';
-          } else {
-            cur += ch;
-          }
-        }
-      }
-      if (cur.length > 0 || row.length > 0) {
-        row.push(cur.trim());
-        if (row.some(cell => cell !== '')) matrix.push(row);
-      }
-
-      if (matrix.length === 0) return [];
-      const headers = matrix[0].map((h, idx) => h || `Col_${idx}`);
-      return matrix.slice(1).map(cells => {
-        const obj = {};
-        headers.forEach((h, idx) => {
-          obj[h] = cells[idx] !== undefined ? cells[idx] : '';
-        });
-        return obj;
-      });
-    }
-
-    function classifyCsvRows(rows, filename = '') {
-      if (!Array.isArray(rows) || rows.length === 0) {
-        return { target: 'invoices', rows: [] };
-      }
-      const sample = rows[0];
-      const lowerName = String(filename || '').toLowerCase();
-
-      const hasReceiptCols = Boolean(
-        getField(sample, ['ReceiptID', 'Receipt ID', 'AmountReceived', 'Amount Received', 'ReceivedDate', 'Received Date', 'PaymentType', 'Payment Type'], false)
-      );
-      const hasFollowUpCols = Boolean(
-        getField(sample, ['Follow-Up Date', 'FollowUp Date', 'Committed Amount', 'CommittedAmount', 'Follow-Up Status', 'FollowUp Status', 'Next Follow-Up Date'], false)
-      );
-      const hasInvoiceCols = Boolean(
-        getField(sample, ['Invoices', 'InvoiceAmount', 'Invoice Amount', 'PaymentTermDays', 'Payment Term Days', 'DispatchDate', 'Dispatch Date', 'RemainingAmount', 'Remaining Amount'], false)
-      );
-
-      if (lowerName.includes('receipt') || (hasReceiptCols && !hasInvoiceCols)) {
-        return { target: 'receipts', rows };
-      }
-      if (lowerName.includes('followup') || lowerName.includes('follow_up') || (hasFollowUpCols && !hasInvoiceCols)) {
-        return { target: 'followup', rows };
-      }
-      return { target: 'invoices', rows };
-    }
-
-    async function handleLocalCsvUpload(event) {
-      const inputEl = event && event.target ? event.target : document.getElementById('localCsvInput');
-      const files = inputEl && inputEl.files ? Array.from(inputEl.files) : [];
-      if (files.length === 0) return;
-
-      const summaryEl = document.getElementById('uploadedCsvSummary');
-      const clearBtn = document.getElementById('clearLocalCsvBtn');
-      const banner = document.getElementById('statusBanner');
-
-      try {
-        let parsedFileEntries = [];
-
-        if (window.location.protocol.startsWith('http')) {
-          try {
-            const formData = new FormData();
-            files.forEach(f => formData.append('files', f));
-            const resp = await fetch('/api/csv/parse', { method: 'POST', body: formData });
-            if (resp.ok) {
-              const data = await resp.json();
-              if (data && data.ok && Array.isArray(data.files)) {
-                parsedFileEntries = data.files;
-              }
-            }
-          } catch (_) {
-            // Fall back to client-side CSV parser outside Flask
-          }
-        }
-
-        if (parsedFileEntries.length === 0) {
-          parsedFileEntries = await Promise.all(
-            files.map(async f => {
-              const text = await f.text();
-              return { filename: f.name, rows: parseCsvTextClient(text) };
-            })
-          );
-        }
-
-        let nextInvoices = localCsvActive ? [...rawInvoices] : [];
-        let nextReceipts = localCsvActive ? [...rawReceipts] : [];
-        let nextFollowUps = localCsvActive ? [...rawFollowUps] : [];
-        const addedNames = [];
-
-        parsedFileEntries.forEach(entry => {
-          const classified = classifyCsvRows(entry.rows || [], entry.filename || '');
-          addedNames.push(entry.filename || classified.target);
-          if (classified.target === 'receipts') {
-            nextReceipts = classified.rows;
-          } else if (classified.target === 'followup') {
-            nextFollowUps = classified.rows;
-          } else {
-            nextInvoices = classified.rows;
-          }
-        });
-
-        localCsvActive = true;
-        uploadedCsvNames = Array.from(new Set([...uploadedCsvNames, ...addedNames]));
-
-        rawInvoices = nextInvoices;
-        rawReceipts = nextReceipts;
-        rawFollowUps = nextFollowUps;
-
-        document.getElementById('dataSourceBadge').classList.add('hidden');
-        if (banner) banner.classList.add('hidden');
-        if (summaryEl) {
-          summaryEl.textContent = uploadedCsvNames.join(', ');
-          summaryEl.title = `Active CSV files: ${uploadedCsvNames.join(', ')}`;
-        }
-        if (clearBtn) clearBtn.classList.remove('hidden');
-
-        populateFilterOptions();
-        applyFilters();
-
-        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('lastUpdated').textContent = `CSV loaded at ${nowStr}`;
-      } catch (err) {
-        console.error('CSV upload error:', err);
-        document.getElementById('statusTitle').textContent = 'CSV Upload Notice';
-        document.getElementById('statusMessage').textContent = err.message || 'Failed to parse local CSV file.';
-        if (banner) banner.classList.remove('hidden');
-      } finally {
-        if (inputEl) inputEl.value = '';
-      }
-    }
-
-    function clearUploadedCsvData() {
-      localCsvActive = false;
-      uploadedCsvNames = [];
-      const summaryEl = document.getElementById('uploadedCsvSummary');
-      const clearBtn = document.getElementById('clearLocalCsvBtn');
-      const fileInput = document.getElementById('localCsvInput');
-      if (summaryEl) {
-        summaryEl.textContent = 'Local CSV';
-        summaryEl.title = 'Upload local CSV file(s)';
-      }
-      if (clearBtn) clearBtn.classList.add('hidden');
-      if (fileInput) fileInput.value = '';
-      loadAllSheets();
-    }
-
-    function generateSectionPDF(sectionId = null, sectionTitle = 'Dashboard Report') {
-      const mainEl = document.querySelector('main');
-      const allSections = mainEl ? Array.from(mainEl.querySelectorAll('section')) : [];
-      const targetEl = sectionId ? document.getElementById(sectionId) : null;
-      const parentSection = targetEl ? targetEl.closest('section') : null;
-
-      const scrollContainers = Array.from(document.querySelectorAll('.table-container, .max-h-72, .max-h-96'));
-      const savedStyles = scrollContainers.map(el => ({
-        el,
-        maxHeight: el.style.maxHeight,
-        height: el.style.height,
-        overflowY: el.style.overflowY
-      }));
-
-      scrollContainers.forEach(item => {
-        item.style.maxHeight = 'none';
-        item.style.height = 'auto';
-        item.style.overflowY = 'visible';
-      });
-
-      const hiddenForPrint = [];
-      if (targetEl) {
-        allSections.forEach(sec => {
-          if (sec !== targetEl && (!parentSection || sec !== parentSection)) {
-            sec.classList.add('print-hidden-section');
-            hiddenForPrint.push(sec);
-          }
-        });
-        if (parentSection && targetEl !== parentSection) {
-          Array.from(parentSection.children).forEach(child => {
-            if (child !== targetEl && !child.contains(targetEl)) {
-              child.classList.add('print-hidden-section');
-              hiddenForPrint.push(child);
-            }
-          });
-        }
-        targetEl.classList.add('print-target-active');
-      }
-
-      const prevTitle = document.title;
-      document.title = sectionTitle;
-
-      let cleaned = false;
-      const cleanupAfterPrint = () => {
-        if (cleaned) return;
-        cleaned = true;
-        document.title = prevTitle;
-        if (targetEl) targetEl.classList.remove('print-target-active');
-        hiddenForPrint.forEach(el => el.classList.remove('print-hidden-section'));
-        savedStyles.forEach(({ el, maxHeight, height, overflowY }) => {
-          el.style.maxHeight = maxHeight;
-          el.style.height = height;
-          el.style.overflowY = overflowY;
-        });
-        window.removeEventListener('afterprint', cleanupAfterPrint);
-      };
-
-      window.addEventListener('afterprint', cleanupAfterPrint);
-      window.print();
-      setTimeout(cleanupAfterPrint, 1200);
-    }
-
     function fetchSheetData(sheetName) {
       return new Promise((resolve, reject) => {
         const callbackName = 'gvizCallback_' + sheetName + '_' + Math.random().toString(36).substring(2, 9);
@@ -1465,8 +1149,8 @@
 
         const timeout = setTimeout(() => {
           cleanup();
-          reject(new Error(`Timeout loading sheet "${sheetName}". Ensure the Google Sheet is shared as "Anyone with the link can view".`));
-        }, 10000);
+          reject(new Error(`Timeout loading sheet "${sheetName}".`));
+        }, 9000);
 
         function cleanup() {
           clearTimeout(timeout);
@@ -1501,22 +1185,22 @@
         script.src = url;
         script.onerror = function() {
           cleanup();
-          reject(new Error(`Network/Permission error accessing sheet "${sheetName}". Check Google Sheet sharing permissions.`));
+          reject(new Error(`Unable to load sheet "${sheetName}".`));
         };
 
         document.body.appendChild(script);
       });
     }
 
-    function applyLoadedDatasets(invData, recData, fupData, isSampleFallback = false, noticeText = '') {
-      rawInvoices = invData.filter(r => {
-        const c = String(getField(r, ['CustomerName', 'Customer Name', 'Customer'], false) || '').trim();
-        const invNo = String(getField(r, ['InvoiceNo', 'Invoice No', 'Invoice Number'], false) || '').trim();
+    function applyLoadedDatasets(invData, recData, fupData, sourceMode = 'sheets', noticeText = '') {
+      rawInvoices = (invData || []).filter(r => {
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
+        const invNo = String(getField(r, ['Invoice No', 'InvoiceNo', 'Invoice Number'], false) || '').trim();
         const invKey = String(getField(r, ['Invoices', 'InvoiceID', 'Invoice ID', 'Invoice Key'], false) || '').trim();
         return Boolean(c || invNo || invKey);
       });
 
-      rawReceipts = recData.filter(r => {
+      rawReceipts = (recData || []).filter(r => {
         const recId = String(getField(r, ['ReceiptID', 'Receipt ID', 'Receipt No'], false) || '').trim();
         const invRef = String(getField(r, ['InvoiceID', 'Invoice ID', 'Invoices', 'Invoice Key', 'InvoiceNo', 'Invoice No', 'Invoice'], false) || '').trim();
         const amt = parseNumber(getField(r, ['AmountReceived', 'Amount Received', 'Received Amount'], false));
@@ -1529,8 +1213,8 @@
         return Boolean(recId || invRef || amt !== 0 || tds !== 0 || cn !== 0 || dn !== 0 || pType || recDate || remarks);
       });
 
-      rawFollowUps = fupData.filter(r => {
-        const c = String(getField(r, ['CustomerName', 'Customer Name', 'Customer'], false) || '').trim();
+      rawFollowUps = (fupData || []).filter(r => {
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
         const comm = parseNumber(getField(r, ['Committed Amount', 'CommittedAmount', 'Commitment Amount'], false));
         const rem = String(getField(r, ['Remarks', 'Remark', 'Notes'], false) || '').trim();
         return Boolean(c || comm !== 0 || rem);
@@ -1538,14 +1222,30 @@
 
       const badge = document.getElementById('dataSourceBadge');
       const banner = document.getElementById('statusBanner');
+      const clearCsvBtn = document.getElementById('clearLocalCsvBtn');
 
-      if (isSampleFallback && !localCsvActive) {
+      if (sourceMode === 'csv') {
+        hasUploadedCsv = true;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200';
+        badge.textContent = 'Local CSV Active';
         badge.classList.remove('hidden');
-        document.getElementById('statusTitle').textContent = 'Showing Sample Fallback Data';
-        document.getElementById('statusMessage').textContent = `${noticeText} — Displaying representative sample receivables. You can also upload local CSV files via the top-right Upload CSV button.`;
-        banner.classList.remove('hidden');
+        if (clearCsvBtn) clearCsvBtn.classList.remove('hidden');
+        banner.classList.add('hidden');
+      } else if (sourceMode === 'sample') {
+        hasUploadedCsv = false;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+        badge.textContent = 'Sample Fallback Data';
+        badge.classList.remove('hidden');
+        if (clearCsvBtn) clearCsvBtn.classList.add('hidden');
+        if (noticeText) {
+          document.getElementById('statusTitle').textContent = 'Showing Sample Fallback Data';
+          document.getElementById('statusMessage').textContent = `${noticeText} — Using built-in sample data or upload your local CSV via "Upload CSV" in the top right.`;
+          banner.classList.remove('hidden');
+        }
       } else {
+        hasUploadedCsv = false;
         badge.classList.add('hidden');
+        if (clearCsvBtn) clearCsvBtn.classList.add('hidden');
         banner.classList.add('hidden');
       }
 
@@ -1553,18 +1253,13 @@
       applyFilters();
 
       const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      document.getElementById('lastUpdated').textContent = isSampleFallback && !localCsvActive
-        ? `Sample loaded at ${nowStr}`
-        : `Synced at ${nowStr}`;
+      document.getElementById('lastUpdated').textContent =
+        sourceMode === 'csv' ? `CSV loaded at ${nowStr}` :
+        sourceMode === 'sample' ? `Sample at ${nowStr}` :
+        `Synced at ${nowStr}`;
     }
 
     async function loadAllSheets() {
-      if (localCsvActive) {
-        populateFilterOptions();
-        applyFilters();
-        return;
-      }
-
       const icon = document.getElementById('refreshIcon');
       const banner = document.getElementById('statusBanner');
       if (icon) icon.classList.add('fa-spin');
@@ -1576,29 +1271,165 @@
           fetchSheetData(SHEETS.receipts),
           fetchSheetData(SHEETS.followup)
         ]);
-
-        applyLoadedDatasets(invData, recData, fupData, false);
+        applyLoadedDatasets(invData, recData, fupData, 'sheets');
       } catch (err) {
-        console.warn('Google Sheets fetch fallback:', err);
-        try {
-          applyLoadedDatasets(
-            SAMPLE_DATA.invoices,
-            SAMPLE_DATA.receipts,
-            SAMPLE_DATA.followup,
-            true,
-            err.message || 'Unable to connect to Google Sheet'
-          );
-        } catch (fallbackErr) {
-          document.getElementById('statusTitle').textContent = 'Data Connection Notice';
-          document.getElementById('statusMessage').textContent = fallbackErr.message;
-          document.getElementById('statusBanner').classList.remove('hidden');
-          document.getElementById('lastUpdated').textContent = 'Sync failed';
-        }
+        console.warn('Sheets fetch fallback:', err);
+        applyLoadedDatasets(
+          SAMPLE_DATA.invoices,
+          SAMPLE_DATA.receipts,
+          SAMPLE_DATA.followup,
+          'sample',
+          err.message || 'Could not reach Google Sheets'
+        );
       } finally {
         if (icon) icon.classList.remove('fa-spin');
       }
     }
 
+    // Client-side CSV parser fallback
+    function parseCsvTextClient(text) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cur.trim());
+          cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur.trim());
+          if (row.some(cell => cell !== '')) rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur.trim());
+        if (row.some(cell => cell !== '')) rows.push(row);
+      }
+      if (rows.length === 0) return [];
+      const headers = rows[0].map((h, idx) => h || `Col_${idx}`);
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = r[idx] !== undefined ? r[idx] : '';
+        });
+        return obj;
+      });
+    }
+
+    function detectCsvSheetType(filename, headers) {
+      const fname = String(filename || '').toLowerCase();
+      const hNorm = (headers || []).map(h => String(h).toLowerCase().replace(/[^a-z0-9]/g, ''));
+      if (fname.includes('receipt') || hNorm.includes('receiptid') || hNorm.includes('amountreceived') || hNorm.includes('receiveddate')) {
+        return 'receipts';
+      }
+      if (fname.includes('followup') || fname.includes('follow') || hNorm.includes('committedamount') || hNorm.includes('followupstatus')) {
+        return 'followup';
+      }
+      return 'invoices';
+    }
+
+    async function handleLocalCsvUpload(event) {
+      const fileList = Array.from((event && event.target && event.target.files) || []);
+      if (fileList.length === 0) return;
+
+      let nextInvoices = hasUploadedCsv ? [...rawInvoices] : [];
+      let nextReceipts = hasUploadedCsv ? [...rawReceipts] : [];
+      let nextFollowUps = hasUploadedCsv ? [...rawFollowUps] : [];
+      let replacedAnyPrimary = false;
+      const summaryNames = [];
+
+      try {
+        const formData = new FormData();
+        fileList.forEach(f => formData.append('files', f));
+
+        let parsedFiles = [];
+        try {
+          const resp = await fetch('/api/csv/parse', { method: 'POST', body: formData });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.ok && Array.isArray(data.files)) {
+              parsedFiles = data.files;
+            }
+          }
+        } catch (_) {
+          // Fallback to browser CSV parser when opened directly as a file
+        }
+
+        if (parsedFiles.length === 0) {
+          for (const f of fileList) {
+            const text = await f.text();
+            const rows = parseCsvTextClient(text);
+            const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
+            parsedFiles.push({ filename: f.name, headers, rows });
+          }
+        }
+
+        parsedFiles.forEach(pf => {
+          const sheetType = detectCsvSheetType(pf.filename, pf.headers || []);
+          summaryNames.push(`${pf.filename} (${sheetType})`);
+          if (sheetType === 'receipts') {
+            if (!replacedAnyPrimary) {
+              nextReceipts = pf.rows || [];
+              replacedAnyPrimary = true;
+            } else {
+              nextReceipts = nextReceipts.concat(pf.rows || []);
+            }
+          } else if (sheetType === 'followup') {
+            nextFollowUps = pf.rows || [];
+          } else {
+            if (!replacedAnyPrimary) {
+              nextInvoices = pf.rows || [];
+              nextReceipts = [];
+              nextFollowUps = [];
+              replacedAnyPrimary = true;
+            } else {
+              nextInvoices = nextInvoices.concat(pf.rows || []);
+            }
+          }
+        });
+
+        const summaryEl = document.getElementById('uploadedCsvSummary');
+        if (summaryEl) {
+          summaryEl.textContent = summaryNames.join(', ');
+          summaryEl.title = summaryNames.join(', ');
+        }
+
+        applyLoadedDatasets(nextInvoices, nextReceipts, nextFollowUps, 'csv');
+      } catch (err) {
+        document.getElementById('statusTitle').textContent = 'CSV Upload Error';
+        document.getElementById('statusMessage').textContent = err.message || 'Failed to parse uploaded CSV.';
+        document.getElementById('statusBanner').classList.remove('hidden');
+      } finally {
+        if (event && event.target) event.target.value = '';
+      }
+    }
+
+    function clearUploadedCsvData() {
+      const summaryEl = document.getElementById('uploadedCsvSummary');
+      if (summaryEl) {
+        summaryEl.textContent = 'Local CSV';
+        summaryEl.title = 'Upload local CSV file(s)';
+      }
+      loadAllSheets();
+    }
+
+    // Multi-select helpers
     function toggleMultiSelect(key, event) {
       if (event) event.stopPropagation();
       const menu = document.getElementById(`ms-menu-${key}`);
@@ -1692,7 +1523,7 @@
       const fupStatuses = new Set();
 
       rawInvoices.forEach(r => {
-        const c = String(getField(r, ['CustomerName', 'Customer Name', 'Customer'], false) || '').trim();
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
         const e = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson'], false) || '').trim();
         const s = String(getField(r, ['Status', 'Invoice Status'], false) || '').trim();
         if (c) customers.add(c);
@@ -1701,7 +1532,7 @@
       });
 
       rawFollowUps.forEach(r => {
-        const c = String(getField(r, ['CustomerName', 'Customer Name', 'Customer'], false) || '').trim();
+        const c = String(getField(r, ['Customer Name', 'Customername', 'Customer'], false) || '').trim();
         const fs = String(getField(r, ['Follow-Up Status', 'FollowUp Status', 'Status'], false) || '').trim();
         if (c) customers.add(c);
         if (fs) fupStatuses.add(fs);
@@ -1720,30 +1551,39 @@
 
       const invStatusSelect = document.getElementById('disciplineInvoiceStatusFilter');
       if (invStatusSelect) {
-        const prevVal = invStatusSelect.value || 'ALL';
-        const sortedInvStatuses = Array.from(statuses).sort((a, b) => a.localeCompare(b));
-        invStatusSelect.innerHTML = `<option value="ALL">All Invoice Statuses</option>` +
-          sortedInvStatuses.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
-        invStatusSelect.value = sortedInvStatuses.includes(prevVal) ? prevVal : 'ALL';
+        const curVal = invStatusSelect.value || 'ALL';
+        const sortedStatuses = Array.from(statuses).sort((a, b) => a.localeCompare(b));
+        invStatusSelect.innerHTML =
+          `<option value="ALL">All Invoice Statuses</option>` +
+          sortedStatuses.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+        invStatusSelect.value = sortedStatuses.includes(curVal) ? curVal : 'ALL';
       }
     }
 
     function resetFilters() {
-      document.getElementById('filterFromDate').value = '';
-      document.getElementById('filterToDate').value = '';
-      document.getElementById('filterInvoiceNo').value = '';
-      document.getElementById('filterDueDaysMin').value = '';
-      document.getElementById('tableQuickSearch').value = '';
-      const discStatus = document.getElementById('disciplineStatusFilter');
-      if (discStatus) discStatus.value = 'ALL';
-      const discInvStatus = document.getElementById('disciplineInvoiceStatusFilter');
-      if (discInvStatus) discInvStatus.value = 'ALL';
-      const discSearch = document.getElementById('disciplineSearch');
-      if (discSearch) discSearch.value = '';
+      const fromEl = document.getElementById('filterFromDate');
+      const toEl = document.getElementById('filterToDate');
+      const invNoEl = document.getElementById('filterInvoiceNo');
+      const dueDaysEl = document.getElementById('filterDueDaysMin');
+      const quickEl = document.getElementById('tableQuickSearch');
+      const discStatusEl = document.getElementById('disciplineStatusFilter');
+      const discInvStatusEl = document.getElementById('disciplineInvoiceStatusFilter');
+      const discSearchEl = document.getElementById('disciplineSearch');
+
+      if (fromEl) fromEl.value = '';
+      if (toEl) toEl.value = '';
+      if (invNoEl) invNoEl.value = '';
+      if (dueDaysEl) dueDaysEl.value = '';
+      if (quickEl) quickEl.value = '';
+      if (discStatusEl) discStatusEl.value = 'ALL';
+      if (discInvStatusEl) discInvStatusEl.value = 'ALL';
+      if (discSearchEl) discSearchEl.value = '';
+
       crossFilter.customer = null;
       crossFilter.salesExec = null;
       crossFilter.status = null;
       crossFilter.agingBucket = null;
+
       ['customer', 'salesExec', 'status', 'followUpStatus'].forEach(key => {
         multiSelectState[key].clear();
         const searchInput = document.getElementById(`ms-search-${key}`);
@@ -1751,6 +1591,7 @@
         renderMultiSelectOptions(key, '');
         updateMultiSelectLabel(key);
       });
+
       applyFilters();
     }
 
@@ -1765,11 +1606,7 @@
     function toggleCrossFilter(dimension, value) {
       if (!dimension || !(dimension in crossFilter)) return;
       if (!value || value === 'No Data') return;
-      if (crossFilter[dimension] === value) {
-        crossFilter[dimension] = null;
-      } else {
-        crossFilter[dimension] = value;
-      }
+      crossFilter[dimension] = crossFilter[dimension] === value ? null : value;
       applyFilters();
     }
 
@@ -1811,7 +1648,7 @@
         <span class="inline-flex items-center gap-1.5 bg-white text-slate-800 border border-orange-300 rounded-full px-3 py-1 text-xs font-semibold shadow-2xs">
           <span class="text-orange-700">${escapeHtml(labels[dim] || dim)}:</span>
           <span class="max-w-[220px] truncate">${escapeHtml(val)}</span>
-          <button type="button" onclick="clearCrossFilterDimension('${dim}')" title="Remove ${escapeHtml(labels[dim] || dim)} cross-filter" class="ml-0.5 text-slate-400 hover:text-rose-600 cursor-pointer">
+          <button type="button" onclick="clearCrossFilterDimension('${dim}')" class="ml-0.5 text-slate-400 hover:text-rose-600 cursor-pointer">
             <i class="fas fa-times"></i>
           </button>
         </span>
@@ -1860,32 +1697,22 @@
         const customerName = String(getField(r, ['CustomerName', 'Customer Name', 'Customer'], false) || '').trim();
         const invoiceNo = String(getField(r, ['InvoiceNo', 'Invoice No', 'Invoice Number'], false) || '').trim();
         const invoiceKey = String(getField(r, ['Invoices', 'InvoiceID', 'Invoice ID', 'Invoice Key'], false) || '').trim();
-        const salesExec = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive', 'Salesperson'], false) || '').trim();
-        const paymentTermDays = parseNumber(getField(r, ['PaymentTermDays', 'Payment Term Days', 'CreditDays', 'Credit Days'], false));
+        const salesExec = String(getField(r, ['Sales Executive', 'Sales Exec', 'Executive'], false) || '').trim();
+        const paymentTermDays = parseNumber(getField(r, ['PaymentTermDays', 'Payment Term Days', 'Credit Days', 'TermDays'], false));
         const dispatchDate = parseDate(getField(r, ['DispatchDate', 'Dispatch Date', 'Invoice Date', 'Date'], false));
         const dueDate = parseDate(getField(r, ['DueDate', 'Due Date'], false));
         const status = String(getField(r, ['Status', 'Invoice Status'], false) || '').trim();
-        const invoiceAmount = parseNumber(getField(r, ['InvoiceAmount', 'Invoice Amount', 'Bill Amount', 'Total Amount'], false));
-
-        const hasSheetTotalReceived = hasNumericValue(r, ['TotalReceived', 'Total Received', 'Received Amount', 'Paid Amount']);
-        const sheetTotalReceived = hasSheetTotalReceived
-          ? parseNumber(getField(r, ['TotalReceived', 'Total Received', 'Received Amount', 'Paid Amount'], false))
-          : 0;
-
-        const hasSheetRemaining = hasNumericValue(r, ['RemainingAmount', 'Remaining Amount', 'Balance Amount', 'Pending Amount', 'Due Amount']);
-        const sheetRemainingAmount = hasSheetRemaining
-          ? parseNumber(getField(r, ['RemainingAmount', 'Remaining Amount', 'Balance Amount', 'Pending Amount', 'Due Amount'], false))
-          : null;
+        const invoiceAmount = parseNumber(getField(r, ['InvoiceAmount', 'Invoice Amount', 'Bill Amount'], false));
+        const sheetTotalReceived = parseNumber(getField(r, ['TotalReceived', 'Total Received', 'Received Amount'], false));
+        const remainingAmount = parseNumber(getField(r, ['RemainingAmount', 'Remaining Amount', 'Balance Amount'], false));
+        const expectedDueDate = dispatchDate ? addCalendarDays(dispatchDate, paymentTermDays) : toDayStart(dueDate);
 
         const sheetDueDaysRaw = getField(r, ['DueDays', 'Due Days', 'Overdue Days'], false);
         let dueDays = 0;
         if (sheetDueDaysRaw !== '' && sheetDueDaysRaw !== null && sheetDueDaysRaw !== undefined) {
           dueDays = parseNumber(sheetDueDaysRaw);
-        } else if (dueDate) {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          const due = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-          dueDays = Math.floor((today - due) / 86400000);
+        } else if (expectedDueDate) {
+          dueDays = diffCalendarDays(new Date(), expectedDueDate);
         }
 
         const candidateKeys = getExactInvoiceKeys(invoiceKey, invoiceNo);
@@ -1905,10 +1732,7 @@
         });
 
         const linkedReceiptsTotal = linkedReceipts.reduce((sum, rec) => sum + rec.displayAmount, 0);
-        const totalReceived = hasSheetTotalReceived ? sheetTotalReceived : linkedReceiptsTotal;
-        const remainingAmount = hasSheetRemaining
-          ? sheetRemainingAmount
-          : Math.max(0, invoiceAmount - totalReceived);
+        const totalReceived = sheetTotalReceived > 0 || linkedReceipts.length === 0 ? sheetTotalReceived : linkedReceiptsTotal;
 
         return {
           _uid: `${invoiceKey || invoiceNo || 'row'}_${idx}`,
@@ -1919,16 +1743,15 @@
           paymentTermDays,
           dispatchDate,
           dueDate,
+          expectedDueDate,
           dueDays,
           agingBucket: getAgingBucket(dueDays),
           status,
           invoiceAmount,
           sheetTotalReceived,
           linkedReceiptsTotal,
-          hasSheetTotalReceived,
           totalReceived,
           remainingAmount,
-          hasSheetRemaining,
           linkedReceipts
         };
       });
@@ -1941,12 +1764,10 @@
         if (invoiceNoFilter && !inv.invoiceNo.toLowerCase().includes(invoiceNoFilter) && !inv.invoiceKey.toLowerCase().includes(invoiceNoFilter)) return false;
         if (selectedStatuses.size > 0 && !selectedStatuses.has(inv.status)) return false;
         if (hasDueDaysMin && !(inv.dueDays > dueDaysMinVal)) return false;
-
         if (crossFilter.customer && inv.customerName !== crossFilter.customer) return false;
         if (crossFilter.salesExec && (inv.salesExec || 'UNASSIGNED') !== crossFilter.salesExec) return false;
         if (crossFilter.status && (inv.status || 'OTHER').toUpperCase() !== crossFilter.status.toUpperCase()) return false;
         if (crossFilter.agingBucket && inv.agingBucket !== crossFilter.agingBucket) return false;
-
         if (quickSearch) {
           const hay = `${inv.customerName} ${inv.invoiceNo} ${inv.invoiceKey} ${inv.salesExec} ${inv.status}`.toLowerCase();
           if (!hay.includes(quickSearch)) return false;
@@ -1978,16 +1799,7 @@
           const nextFollowUpDate = parseDate(getField(r, ['Next Follow-Up Date', 'Next FollowUp Date', 'Next Date'], false));
           const remarks = String(getField(r, ['Remarks', 'Remark', 'Notes', 'Note'], false) || '').trim();
           const overdueSum = customerOverdueMap[customerName.toLowerCase()] || 0;
-
-          return {
-            customerName,
-            followUpDate,
-            followUpStatus,
-            committedAmount,
-            nextFollowUpDate,
-            remarks,
-            overdueSum
-          };
+          return { customerName, followUpDate, followUpStatus, committedAmount, nextFollowUpDate, remarks, overdueSum };
         })
         .filter(fup => {
           if (selectedCustomers.size > 0 && !selectedCustomers.has(fup.customerName)) return false;
@@ -2014,8 +1826,8 @@
 
     function computePaymentDiscipline(invoicesList) {
       const custMap = {};
-      const reportList = [];
-      const today = toDayStart(new Date());
+      paymentDisciplineRows = [];
+      const isNinetyPlusBucketFilter = crossFilter.agingBucket === '90+ Days';
 
       invoicesList.forEach(inv => {
         const cName = inv.customerName || 'Unknown Customer';
@@ -2033,97 +1845,81 @@
         const entry = custMap[cName];
         entry.totalPaid += inv.totalReceived;
 
-        const expectedDueDate = inv.dispatchDate
-          ? addCalendarDays(inv.dispatchDate, inv.paymentTermDays)
-          : toDayStart(inv.dueDate);
-
-        const invReceivedPct = inv.invoiceAmount > 0
-          ? (inv.totalReceived / inv.invoiceAmount) * 100
-          : (inv.remainingAmount <= 0 && inv.totalReceived > 0 ? 100 : 0);
-
-        const receiptsWithDates = inv.linkedReceipts.filter(rec => rec.receivedDate && rec.displayAmount > 0);
-        let invHadLateReceipt = false;
-        let invHadValidOnTimeReceipt = false;
+        const expectedDue = inv.expectedDueDate;
+        const termDays = Number(inv.paymentTermDays) || 0;
+        const receiptsWithDates = inv.linkedReceipts.filter(rec => rec.displayAmount > 0 && rec.receivedDate);
+        const invOverdueDays = expectedDue
+          ? Math.max(Number(inv.dueDays) || 0, diffCalendarDays(new Date(), expectedDue))
+          : (Number(inv.dueDays) || 0);
+        const isInNinetyPlusBucket = inv.agingBucket === '90+ Days' || invOverdueDays > 90;
 
         if (receiptsWithDates.length > 0) {
           receiptsWithDates.forEach(rec => {
-            const recDay = toDayStart(rec.receivedDate);
-            const diffDays = expectedDueDate && recDay ? diffCalendarDays(recDay, expectedDueDate) : 0;
-            const isDelayed = diffDays > 0;
-            const payStatusCode = isDelayed ? 'DELAYED' : 'ON_TIME';
-            const payStatusLabel = isDelayed ? 'Delayed' : 'On Time';
+            const diffDays = expectedDue ? diffCalendarDays(rec.receivedDate, expectedDue) : 0;
+            const isDelayed = expectedDue ? diffDays > 0 : false;
+            const receivedPct = inv.invoiceAmount > 0 ? Math.min(100, (rec.displayAmount / inv.invoiceAmount) * 100) : 0;
 
-            const recPctOnInvoice = inv.invoiceAmount > 0
-              ? (rec.displayAmount / inv.invoiceAmount) * 100
-              : invReceivedPct;
-
-            if (isDelayed) {
-              invHadLateReceipt = true;
-              entry.lateInvoices += 1;
-              if (diffDays > entry.maxDelayDays) entry.maxDelayDays = diffDays;
-            } else if (expectedDueDate && recDay && diffDays <= 0 && Number(inv.dueDays) <= 0) {
-              invHadValidOnTimeReceipt = true;
-              entry.earlyDaysList.push(Math.abs(diffDays));
-            }
-
-            reportList.push({
+            paymentDisciplineRows.push({
               customerName: cName,
               invoiceKey: inv.invoiceKey || inv.invoiceNo || '-',
               invoiceNo: inv.invoiceNo || '-',
               receiptId: rec.receiptId || '',
               dispatchDate: inv.dispatchDate,
               dispatchDateStr: formatDateDisplay(inv.dispatchDate),
-              paymentTermDays: inv.paymentTermDays,
-              expectedDueDate,
-              expectedDueDateStr: formatDateDisplay(expectedDueDate),
-              receivedDate: recDay,
-              receivedDateStr: formatDateDisplay(recDay),
+              paymentTermDays: termDays,
+              expectedDueDate: expectedDue,
+              expectedDueDateStr: formatDateDisplay(expectedDue),
+              receivedDate: rec.receivedDate,
+              receivedDateStr: formatDateDisplay(rec.receivedDate),
               invoiceStatus: inv.status || 'N/A',
-              paymentStatusCode: payStatusCode,
-              paymentStatus: payStatusLabel,
+              paymentStatus: isDelayed ? 'DELAYED' : 'ON_TIME',
               delayOrEarlyDays: diffDays,
               invoiceAmount: inv.invoiceAmount,
               receivedAmount: rec.displayAmount,
-              receivedPct: recPctOnInvoice,
+              receivedPct,
               remainingAmount: inv.remainingAmount
             });
+
+            if (isDelayed) {
+              entry.lateInvoices += 1;
+              if (diffDays > entry.maxDelayDays) entry.maxDelayDays = diffDays;
+            } else if (!isDelayed && !isInNinetyPlusBucket && (Number(inv.dueDays) || 0) <= 0) {
+              entry.onTimeInvoices += 1;
+              entry.earlyDaysList.push(Math.abs(diffDays));
+            }
+          });
+        } else {
+          const isOverdueUnpaid = inv.remainingAmount > 0 && ((Number(inv.dueDays) || 0) > 0 || (expectedDue && diffCalendarDays(new Date(), expectedDue) > 0));
+          const overdueDays = expectedDue ? Math.max(0, diffCalendarDays(new Date(), expectedDue)) : Math.max(0, Number(inv.dueDays) || 0);
+          const receivedPct = inv.invoiceAmount > 0 ? Math.min(100, (inv.totalReceived / inv.invoiceAmount) * 100) : 0;
+
+          paymentDisciplineRows.push({
+            customerName: cName,
+            invoiceKey: inv.invoiceKey || inv.invoiceNo || '-',
+            invoiceNo: inv.invoiceNo || '-',
+            receiptId: '',
+            dispatchDate: inv.dispatchDate,
+            dispatchDateStr: formatDateDisplay(inv.dispatchDate),
+            paymentTermDays: termDays,
+            expectedDueDate: expectedDue,
+            expectedDueDateStr: formatDateDisplay(expectedDue),
+            receivedDate: null,
+            receivedDateStr: '-',
+            invoiceStatus: inv.status || 'N/A',
+            paymentStatus: isOverdueUnpaid ? 'OVERDUE_UNPAID' : 'ON_TIME',
+            delayOrEarlyDays: isOverdueUnpaid ? overdueDays : 0,
+            invoiceAmount: inv.invoiceAmount,
+            receivedAmount: inv.totalReceived,
+            receivedPct,
+            remainingAmount: inv.remainingAmount
           });
 
-          if (!invHadLateReceipt && invHadValidOnTimeReceipt && inv.remainingAmount <= 0 && Number(inv.dueDays) <= 0) {
-            entry.onTimeInvoices += 1;
-          }
-        }
-
-        const overdueDays = expectedDueDate ? diffCalendarDays(today, expectedDueDate) : inv.dueDays;
-        if (inv.remainingAmount > 0 && overdueDays > 0) {
-          entry.remainingDue += inv.remainingAmount;
-          if (!invHadLateReceipt) {
+          if (isOverdueUnpaid) {
+            entry.remainingDue += inv.remainingAmount;
             entry.lateInvoices += 1;
-          }
-          if (overdueDays > entry.maxDelayDays) entry.maxDelayDays = overdueDays;
-
-          if (receiptsWithDates.length === 0) {
-            reportList.push({
-              customerName: cName,
-              invoiceKey: inv.invoiceKey || inv.invoiceNo || '-',
-              invoiceNo: inv.invoiceNo || '-',
-              receiptId: '',
-              dispatchDate: inv.dispatchDate,
-              dispatchDateStr: formatDateDisplay(inv.dispatchDate),
-              paymentTermDays: inv.paymentTermDays,
-              expectedDueDate,
-              expectedDueDateStr: formatDateDisplay(expectedDueDate),
-              receivedDate: null,
-              receivedDateStr: 'Not Received',
-              invoiceStatus: inv.status || 'N/A',
-              paymentStatusCode: 'OVERDUE_UNPAID',
-              paymentStatus: 'Overdue Unpaid',
-              delayOrEarlyDays: overdueDays,
-              invoiceAmount: inv.invoiceAmount,
-              receivedAmount: inv.totalReceived,
-              receivedPct: invReceivedPct,
-              remainingAmount: inv.remainingAmount
-            });
+            if (overdueDays > entry.maxDelayDays) entry.maxDelayDays = overdueDays;
+          } else if (inv.totalReceived > 0 && !isInNinetyPlusBucket && (Number(inv.dueDays) || 0) <= 0) {
+            entry.onTimeInvoices += 1;
           }
         }
       });
@@ -2135,44 +1931,50 @@
         c.avgEarly = c.earlyDaysList.length > 0
           ? Math.round(c.earlyDaysList.reduce((a, b) => a + b, 0) / c.earlyDaysList.length)
           : 0;
-
         if (c.lateInvoices > 0 || c.remainingDue > 0) {
           lateCustomersList.push(c);
-        } else if (c.onTimeInvoices > 0 || c.totalPaid > 0) {
+        } else if (!isNinetyPlusBucketFilter && (c.onTimeInvoices > 0 || c.totalPaid > 0)) {
           onTimeCustomersList.push(c);
         }
       });
 
-      paymentDisciplineRows = reportList;
       document.getElementById('countOnTimeCust').textContent = onTimeCustomersList.length;
       document.getElementById('countLateCust').textContent = lateCustomersList.length;
     }
 
     function formatDelayOrEarlyLabel(row) {
       const d = Number(row.delayOrEarlyDays) || 0;
-      if (row.paymentStatusCode === 'OVERDUE_UNPAID') {
-        return `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${d} ${Math.abs(d) === 1 ? 'Day' : 'Days'} Overdue</span>`;
+      if (row.paymentStatus === 'OVERDUE_UNPAID') {
+        return d > 0 ? `${d} ${d === 1 ? 'Day' : 'Days'} Overdue` : 'Overdue';
       }
-      if (d > 0) {
-        return `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${d} ${d === 1 ? 'Day' : 'Days'} Delay</span>`;
-      }
+      if (d > 0) return `${d} ${d === 1 ? 'Day' : 'Days'} Delay`;
       if (d < 0) {
         const early = Math.abs(d);
-        return `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold tabular-nums">${early} ${early === 1 ? 'Day' : 'Days'} Early</span>`;
+        return `${early} ${early === 1 ? 'Day' : 'Days'} Early`;
       }
-      return `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold tabular-nums">On Due Date (0d)</span>`;
+      return 'On Due Date';
+    }
+
+    function getFilteredDisciplineRows() {
+      const statusFilter = (document.getElementById('disciplineStatusFilter')?.value || 'ALL').toUpperCase();
+      const invStatusFilter = (document.getElementById('disciplineInvoiceStatusFilter')?.value || 'ALL').toUpperCase();
+      const q = (document.getElementById('disciplineSearch')?.value || '').trim().toLowerCase();
+
+      return paymentDisciplineRows.filter(r => {
+        if (statusFilter !== 'ALL' && r.paymentStatus !== statusFilter) return false;
+        if (invStatusFilter !== 'ALL' && String(r.invoiceStatus || '').toUpperCase() !== invStatusFilter) return false;
+        if (q) {
+          const hay = `${r.customerName} ${r.invoiceKey} ${r.invoiceNo} ${r.receiptId} ${r.invoiceStatus} ${r.paymentStatus} ${r.dispatchDateStr} ${r.expectedDueDateStr} ${r.receivedDateStr}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
     function renderPaymentDisciplineReport() {
       const tbody = document.getElementById('tbodyPaymentDisciplineReport');
-      const statusFilterEl = document.getElementById('disciplineStatusFilter');
-      const invStatusFilterEl = document.getElementById('disciplineInvoiceStatusFilter');
-      const searchEl = document.getElementById('disciplineSearch');
+      const countEl = document.getElementById('disciplineReportCount');
       if (!tbody) return;
-
-      const statusFilter = statusFilterEl ? statusFilterEl.value : 'ALL';
-      const invStatusFilter = invStatusFilterEl ? invStatusFilterEl.value : 'ALL';
-      const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
 
       updateSortIndicators('discipline', [
         'customerName', 'invoiceKey', 'invoiceNo', 'dispatchDate', 'paymentTermDays',
@@ -2180,153 +1982,112 @@
         'delayOrEarlyDays', 'invoiceAmount', 'receivedAmount', 'receivedPct', 'remainingAmount'
       ]);
 
-      const filtered = paymentDisciplineRows.filter(row => {
-        if (statusFilter !== 'ALL' && row.paymentStatusCode !== statusFilter) return false;
-        if (invStatusFilter !== 'ALL' && String(row.invoiceStatus).toLowerCase() !== invStatusFilter.toLowerCase()) return false;
-        if (q) {
-          const hay = `${row.customerName} ${row.invoiceKey} ${row.invoiceNo} ${row.receiptId} ${row.invoiceStatus} ${row.paymentStatus}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+      const filtered = getFilteredDisciplineRows();
+      if (countEl) countEl.textContent = filtered.length.toLocaleString('en-IN');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400">No payment discipline records match the current selection.</td></tr>`;
+        return;
+      }
 
       const sorted = [...filtered].sort((a, b) =>
         compareValues(a[sortState.discipline.key], b[sortState.discipline.key], sortState.discipline.dir)
       );
 
-      currentFilteredDisciplineRows = sorted;
-      document.getElementById('disciplineReportCount').textContent = sorted.length.toLocaleString('en-IN');
-
-      if (sorted.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400">No payment discipline records match the current selection.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = sorted.map(row => {
-        let badgeClass = 'bg-emerald-100 text-emerald-800';
-        if (row.paymentStatusCode === 'DELAYED') badgeClass = 'bg-rose-100 text-rose-800';
-        else if (row.paymentStatusCode === 'OVERDUE_UNPAID') badgeClass = 'bg-amber-100 text-amber-900';
-
-        const invStLower = String(row.invoiceStatus || '').toLowerCase();
-        let invBadgeClass = 'bg-slate-100 text-slate-700';
-        if (invStLower.includes('paid') || invStLower.includes('settled') || invStLower.includes('clear')) {
-          invBadgeClass = 'bg-emerald-100 text-emerald-800';
-        } else if (invStLower.includes('pending')) {
-          invBadgeClass = 'bg-amber-100 text-amber-800';
-        } else if (invStLower.includes('overdue') || invStLower.includes('due')) {
-          invBadgeClass = 'bg-rose-100 text-rose-800';
-        } else if (row.invoiceStatus && row.invoiceStatus !== 'N/A') {
-          invBadgeClass = 'bg-blue-100 text-blue-800';
+      tbody.innerHTML = sorted.map(r => {
+        let badgeHtml = '';
+        let delayBadgeHtml = '';
+        if (r.paymentStatus === 'DELAYED') {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">Delayed</span>`;
+          delayBadgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${escapeHtml(formatDelayOrEarlyLabel(r))}</span>`;
+        } else if (r.paymentStatus === 'OVERDUE_UNPAID') {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Overdue Unpaid</span>`;
+          delayBadgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold tabular-nums">${escapeHtml(formatDelayOrEarlyLabel(r))}</span>`;
+        } else {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">On Time</span>`;
+          delayBadgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold tabular-nums">${escapeHtml(formatDelayOrEarlyLabel(r))}</span>`;
         }
 
-        const refDisplay = row.receiptId
-          ? `${row.invoiceKey} • ${row.receiptId}`
-          : row.invoiceKey;
+        const stLower = String(r.invoiceStatus || '').toLowerCase();
+        let invStatusBadge = 'bg-slate-100 text-slate-700';
+        if (stLower.includes('paid') || stLower.includes('settled')) invStatusBadge = 'bg-emerald-100 text-emerald-800';
+        else if (stLower.includes('pending')) invStatusBadge = 'bg-amber-100 text-amber-800';
+        else if (stLower.includes('overdue') || stLower.includes('due')) invStatusBadge = 'bg-rose-100 text-rose-800';
 
-        const pctVal = Number(row.receivedPct) || 0;
-        const pctFormatted = `${pctVal.toFixed(1)}%`;
-        const pctColorClass = pctVal >= 99.9
-          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-          : pctVal > 0
-            ? 'text-amber-800 bg-amber-50 border-amber-200'
-            : 'text-rose-700 bg-rose-50 border-rose-200';
+        const refText = r.receiptId ? `${r.invoiceKey} • ${r.receiptId}` : r.invoiceKey;
+        const pctVal = Number(r.receivedPct) || 0;
+        const pctColorClass = pctVal >= 100 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : pctVal > 0 ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-slate-600 bg-slate-100 border-slate-200';
 
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(row.customerName)}</td>
-            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(refDisplay)}</td>
-            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(row.invoiceNo || '-')}</td>
-            <td class="py-2 px-3 text-slate-600 tabular-nums">${escapeHtml(row.dispatchDateStr)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${row.paymentTermDays}d</td>
-            <td class="py-2 px-3 text-slate-700 font-medium tabular-nums">${escapeHtml(row.expectedDueDateStr)}</td>
-            <td class="py-2 px-3 text-slate-700 tabular-nums">${escapeHtml(row.receivedDateStr)}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${invBadgeClass}">${escapeHtml(row.invoiceStatus)}</span></td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(row.paymentStatus)}</span></td>
-            <td class="py-2 px-3 text-right">${formatDelayOrEarlyLabel(row)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(row.invoiceAmount, 2)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatINR(row.receivedAmount, 2)}</td>
-            <td class="py-2 px-3 text-right tabular-nums">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${pctColorClass}">${escapeHtml(pctFormatted)}</span>
-            </td>
-            <td class="py-2 px-3 text-right font-bold ${row.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatNumber(row.remainingAmount, 2)}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${escapeHtml(r.customerName)}</td>
+            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(refText)}</td>
+            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(r.invoiceNo || '-')}</td>
+            <td class="py-2 px-3 text-slate-600 tabular-nums">${escapeHtml(r.dispatchDateStr)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${r.paymentTermDays}d</td>
+            <td class="py-2 px-3 text-slate-700 font-medium tabular-nums">${escapeHtml(r.expectedDueDateStr)}</td>
+            <td class="py-2 px-3 text-slate-700 tabular-nums">${escapeHtml(r.receivedDateStr)}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${invStatusBadge}">${escapeHtml(r.invoiceStatus || 'N/A')}</span></td>
+            <td class="py-2 px-3">${badgeHtml}</td>
+            <td class="py-2 px-3 text-right">${delayBadgeHtml}</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(r.invoiceAmount, 2)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatINR(r.receivedAmount, 2)}</td>
+            <td class="py-2 px-3 text-right tabular-nums"><span class="px-2 py-0.5 rounded border text-[11px] font-bold ${pctColorClass}">${pctVal.toFixed(1)}%</span></td>
+            <td class="py-2 px-3 text-right font-bold ${r.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatNumber(r.remainingAmount, 2)}</td>
           </tr>
         `;
       }).join('');
     }
 
     async function exportPaymentDisciplineCSV() {
-      const rowsToExport = currentFilteredDisciplineRows.length > 0
-        ? currentFilteredDisciplineRows
-        : paymentDisciplineRows;
+      const rows = getFilteredDisciplineRows().map(r => ({
+        ...r,
+        delayOrEarlyLabel: formatDelayOrEarlyLabel(r)
+      }));
+      if (rows.length === 0) return;
 
-      if (!rowsToExport || rowsToExport.length === 0) return;
-
-      const payloadRows = rowsToExport.map(r => {
-        const d = Number(r.delayOrEarlyDays) || 0;
-        let delayLabel = 'On Due Date (0d)';
-        if (r.paymentStatusCode === 'OVERDUE_UNPAID') delayLabel = `${d} Days Overdue`;
-        else if (d > 0) delayLabel = `${d} Days Delay`;
-        else if (d < 0) delayLabel = `${Math.abs(d)} Days Early`;
-
-        return {
-          customerName: r.customerName,
-          invoiceKey: r.invoiceKey,
-          invoiceNo: r.invoiceNo,
-          receiptId: r.receiptId,
-          dispatchDateStr: r.dispatchDateStr,
-          paymentTermDays: r.paymentTermDays,
-          expectedDueDateStr: r.expectedDueDateStr,
-          receivedDateStr: r.receivedDateStr,
-          invoiceStatus: r.invoiceStatus,
-          paymentStatus: r.paymentStatus,
-          delayOrEarlyDays: d,
-          delayOrEarlyLabel: delayLabel,
-          invoiceAmount: r.invoiceAmount,
-          receivedAmount: r.receivedAmount,
-          receivedPct: Number(r.receivedPct || 0).toFixed(1) + '%',
-          remainingAmount: r.remainingAmount
-        };
-      });
-
-      if (window.location.protocol.startsWith('http')) {
-        try {
-          const resp = await fetch('/api/payment-discipline/export', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rows: payloadRows })
-          });
-          if (resp.ok) {
-            const blob = await resp.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'Customer_Payment_Discipline_Report.csv';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            return;
-          }
-        } catch (_) {
-          // Fallback to browser CSV download below
+      try {
+        const resp = await fetch('/api/payment-discipline/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows })
+        });
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Customer_Payment_Discipline_Report.csv';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          return;
         }
-      }
+      } catch (_) {}
 
       const headers = [
-        'Customer Name', 'Invoice Key', 'Invoice No', 'Receipt ID',
-        'Dispatch Date (dd/mm/yyyy)', 'Payment Term Days', 'Expected Due Date (dd/mm/yyyy)',
-        'Received Date (dd/mm/yyyy)', 'Invoice Status', 'Pay Discipline', 'Variance Days',
-        'Delay / Early Label', 'Invoice Amount', 'Received Amount', 'Payment Received %', 'Remaining Amount'
+        'Customer Name', 'Invoice / Receipt Ref', 'Invoice No', 'Dispatch Date', 'Term (Days)',
+        'Expected Due Date', 'Received Date', 'Status', 'Pay Discipline', 'Delay / Early',
+        'Invoice Amount', 'Received Amount', 'Received %', 'Remaining Amount'
       ];
       const csvLines = [
-        headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
-        ...payloadRows.map(item => [
-          item.customerName, item.invoiceKey, item.invoiceNo, item.receiptId,
-          item.dispatchDateStr, item.paymentTermDays, item.expectedDueDateStr,
-          item.receivedDateStr, item.invoiceStatus, item.paymentStatus, item.delayOrEarlyDays,
-          item.delayOrEarlyLabel, Number(item.invoiceAmount || 0).toFixed(2),
-          Number(item.receivedAmount || 0).toFixed(2), item.receivedPct,
-          Number(item.remainingAmount || 0).toFixed(2)
+        headers.join(','),
+        ...rows.map(r => [
+          r.customerName,
+          r.receiptId ? `${r.invoiceKey} • ${r.receiptId}` : r.invoiceKey,
+          r.invoiceNo,
+          r.dispatchDateStr,
+          r.paymentTermDays,
+          r.expectedDueDateStr,
+          r.receivedDateStr,
+          r.invoiceStatus,
+          r.paymentStatus,
+          formatDelayOrEarlyLabel(r),
+          Number(r.invoiceAmount || 0).toFixed(2),
+          Number(r.receivedAmount || 0).toFixed(2),
+          `${Number(r.receivedPct || 0).toFixed(1)}%`,
+          Number(r.remainingAmount || 0).toFixed(2)
         ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
       ];
       const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -2340,6 +2101,51 @@
       URL.revokeObjectURL(url);
     }
 
+    function generateSectionPDF(sectionId, sectionTitle) {
+      closeAllMultiSelects();
+      const allSections = Array.from(document.querySelectorAll('main > section'));
+      let targetSection = sectionId ? document.getElementById(sectionId) : null;
+
+      if (sectionId && !targetSection) {
+        const nested = document.getElementById(sectionId);
+        if (nested) targetSection = nested;
+      }
+
+      if (targetSection) {
+        allSections.forEach(sec => {
+          if (sec.contains(targetSection)) {
+            sec.classList.remove('print-hidden-section');
+            Array.from(sec.children).forEach(child => {
+              if (child.id && child.id !== targetSection.id) {
+                child.classList.add('print-hidden-section');
+              } else if (child.id === targetSection.id) {
+                child.classList.add('print-target-active');
+                child.classList.remove('print-hidden-section');
+              }
+            });
+          } else {
+            sec.classList.add('print-hidden-section');
+          }
+        });
+      }
+
+      const prevTitle = document.title;
+      if (sectionTitle) document.title = sectionTitle;
+
+      const restoreAfterPrint = () => {
+        document.title = prevTitle;
+        document.querySelectorAll('.print-hidden-section').forEach(el => el.classList.remove('print-hidden-section'));
+        document.querySelectorAll('.print-target-active').forEach(el => el.classList.remove('print-target-active'));
+        window.removeEventListener('afterprint', restoreAfterPrint);
+      };
+
+      window.addEventListener('afterprint', restoreAfterPrint);
+      setTimeout(() => {
+        window.print();
+        setTimeout(restoreAfterPrint, 600);
+      }, 60);
+    }
+
     function updateKPIs() {
       const invoiceNumbersSet = new Set();
       const customersSet = new Set();
@@ -2350,12 +2156,9 @@
       filteredInvoices.forEach(inv => {
         if (inv.invoiceNo) invoiceNumbersSet.add(inv.invoiceNo.toLowerCase());
         else if (inv.invoiceKey) invoiceNumbersSet.add(inv.invoiceKey.toLowerCase());
-
         if (inv.customerName) customersSet.add(inv.customerName.toLowerCase());
-
         sumInvoiceAmount += inv.invoiceAmount;
         sumRemainingAmount += inv.remainingAmount;
-
         getExactInvoiceKeys(inv.invoiceKey, inv.invoiceNo).forEach(k => filteredExactKeysSet.add(k));
       });
 
@@ -2378,15 +2181,11 @@
 
       rawReceipts.forEach((r, idx) => {
         const recObj = normalizeReceiptRow(r, idx);
-        const recCust = recObj.customerName;
-
         const recExactKeys = Array.from(getExactInvoiceKeys(recObj.rawInvoiceId, recObj.rawInvoiceNo));
         const matchesInvoice = recExactKeys.some(k => filteredExactKeysSet.has(k));
-        const matchesCustomerOnly = !recObj.invoiceKey && selectedCustomers.size > 0 && selectedCustomers.has(recCust);
+        const matchesCustomerOnly = !recObj.invoiceKey && selectedCustomers.size > 0 && selectedCustomers.has(recObj.customerName);
 
-        if (anyInvoiceFilterActive) {
-          if (!matchesInvoice && !matchesCustomerOnly) return;
-        }
+        if (anyInvoiceFilterActive && !matchesInvoice && !matchesCustomerOnly) return;
 
         const ptLower = (recObj.paymentType || '').toLowerCase();
         if (ptLower.includes('debit')) {
@@ -2401,10 +2200,7 @@
         sumTdsDeducted += recObj.tdsDeducted;
       });
 
-      let sumCommittedAmount = 0;
-      filteredFollowUps.forEach(fup => {
-        sumCommittedAmount += fup.committedAmount;
-      });
+      const sumCommittedAmount = filteredFollowUps.reduce((s, f) => s + f.committedAmount, 0);
 
       document.getElementById('kpiInvoiceCount').textContent = invoiceNumbersSet.size.toLocaleString('en-IN');
       document.getElementById('kpiCustomerCount').textContent = customersSet.size.toLocaleString('en-IN');
@@ -2419,67 +2215,41 @@
 
     function updateCharts() {
       const activeOutMap = {};
+      const overallRemMap = {};
       filteredInvoices.forEach(inv => {
-        if (String(inv.status).trim().toLowerCase() === 'pending') return;
         const c = inv.customerName || 'Unknown';
-        activeOutMap[c] = (activeOutMap[c] || 0) + inv.remainingAmount;
+        overallRemMap[c] = (overallRemMap[c] || 0) + inv.remainingAmount;
+        if (String(inv.status).trim().toLowerCase() !== 'pending') {
+          activeOutMap[c] = (activeOutMap[c] || 0) + inv.remainingAmount;
+        }
       });
-      const topActiveOut = Object.entries(activeOutMap)
-        .filter(([, v]) => v > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
 
       const committedMap = {};
       filteredFollowUps.forEach(fup => {
         const c = fup.customerName || 'Unknown';
         committedMap[c] = (committedMap[c] || 0) + fup.committedAmount;
       });
-      const topCommitted = Object.entries(committedMap)
-        .filter(([, v]) => v > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
 
-      const overallRemMap = {};
-      filteredInvoices.forEach(inv => {
-        const c = inv.customerName || 'Unknown';
-        overallRemMap[c] = (overallRemMap[c] || 0) + inv.remainingAmount;
-      });
-      const topOverallRem = Object.entries(overallRemMap)
-        .filter(([, v]) => v > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
+      const topActiveOut = Object.entries(activeOutMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topCommitted = Object.entries(committedMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topOverallRem = Object.entries(overallRemMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
       chartActiveOutInstance = renderHorizontalBarChart(
-        chartActiveOutInstance,
-        'chartActiveOutstanding',
-        topActiveOut.map(x => x[0]),
-        topActiveOut.map(x => x[1]),
-        '#e11d48',
-        'Active Outstanding',
-        crossFilter.customer,
-        label => toggleCrossFilter('customer', label)
+        chartActiveOutInstance, 'chartActiveOutstanding',
+        topActiveOut.map(x => x[0]), topActiveOut.map(x => x[1]),
+        '#e11d48', 'Active Outstanding', crossFilter.customer, lbl => toggleCrossFilter('customer', lbl)
       );
 
       chartCommittedInstance = renderHorizontalBarChart(
-        chartCommittedInstance,
-        'chartCommittedAmount',
-        topCommitted.map(x => x[0]),
-        topCommitted.map(x => x[1]),
-        '#0d9488',
-        'Committed Amount',
-        crossFilter.customer,
-        label => toggleCrossFilter('customer', label)
+        chartCommittedInstance, 'chartCommittedAmount',
+        topCommitted.map(x => x[0]), topCommitted.map(x => x[1]),
+        '#0d9488', 'Committed Amount', crossFilter.customer, lbl => toggleCrossFilter('customer', lbl)
       );
 
       chartOverallRemInstance = renderHorizontalBarChart(
-        chartOverallRemInstance,
-        'chartOverallRemaining',
-        topOverallRem.map(x => x[0]),
-        topOverallRem.map(x => x[1]),
-        '#f38218',
-        'Overall Remaining',
-        crossFilter.customer,
-        label => toggleCrossFilter('customer', label)
+        chartOverallRemInstance, 'chartOverallRemaining',
+        topOverallRem.map(x => x[0]), topOverallRem.map(x => x[1]),
+        '#f38218', 'Overall Remaining', crossFilter.customer, lbl => toggleCrossFilter('customer', lbl)
       );
 
       const execStatusMap = {};
@@ -2492,38 +2262,24 @@
         execStatusMap[ex][st] = (execStatusMap[ex][st] || 0) + inv.remainingAmount;
         execStatusMap[ex].total += inv.remainingAmount;
       });
-      const topExecs = Object.entries(execStatusMap)
-        .sort((a, b) => b[1].total - a[1].total)
-        .slice(0, 8);
+      const topExecs = Object.entries(execStatusMap).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
       const execLabels = topExecs.map(([k]) => k);
       const statusList = Array.from(allStatusKeys);
       const statusPalette = ['#15803d', '#d97706', '#dc2626', '#2563eb', '#7c3aed'];
-      const hasExecOrStatusFilter = Boolean(crossFilter.salesExec || crossFilter.status);
 
       if (chartExecStatusInstance) chartExecStatusInstance.destroy();
       const ctxExec = document.getElementById('chartExecStatus').getContext('2d');
       chartExecStatusInstance = new Chart(ctxExec, {
         type: 'bar',
         data: {
-          labels: execLabels,
-          datasets: statusList.map((st, idx) => {
+          labels: execLabels.length ? execLabels : ['No Data'],
+          datasets: (statusList.length ? statusList : ['NO DATA']).map((st, idx) => {
             const baseHex = statusPalette[idx % statusPalette.length];
-            const isStatusDimmed = crossFilter.status && crossFilter.status.toUpperCase() !== st.toUpperCase();
-            const bgColors = execLabels.map(exLabel => {
-              const isExecDimmed = crossFilter.salesExec && crossFilter.salesExec !== exLabel;
-              if (hasExecOrStatusFilter && (isStatusDimmed || isExecDimmed)) {
-                return hexToRgba(baseHex, 0.25);
-              }
-              return baseHex;
-            });
-
+            const dataArr = execLabels.length ? topExecs.map(([, obj]) => Math.round(obj[st] || 0)) : [0];
             return {
               label: st,
-              _rawHex: baseHex,
-              data: topExecs.map(([, obj]) => Math.round(obj[st] || 0)),
-              backgroundColor: bgColors,
-              borderColor: baseHex,
-              borderWidth: hasExecOrStatusFilter && !isStatusDimmed ? 1.5 : 0,
+              data: dataArr,
+              backgroundColor: baseHex,
               borderRadius: 3
             };
           })
@@ -2531,34 +2287,19 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          onClick: (event, elements) => {
-            if (!elements || elements.length === 0) return;
+          onClick: (_, elements) => {
+            if (!elements || elements.length === 0 || !execLabels.length) return;
             const first = elements[0];
             const clickedExec = execLabels[first.index];
             const clickedStatus = statusList[first.datasetIndex];
-            if (clickedExec && crossFilter.salesExec === clickedExec && (!clickedStatus || crossFilter.status === clickedStatus)) {
-              crossFilter.salesExec = null;
-              crossFilter.status = null;
-              applyFilters();
-            } else {
-              if (clickedExec) crossFilter.salesExec = clickedExec;
-              if (clickedStatus) crossFilter.status = clickedStatus;
-              applyFilters();
-            }
+            if (clickedExec) crossFilter.salesExec = crossFilter.salesExec === clickedExec ? null : clickedExec;
+            if (clickedStatus) crossFilter.status = crossFilter.status === clickedStatus ? null : clickedStatus;
+            applyFilters();
           },
           plugins: {
-            legend: {
-              position: 'top',
-              labels: { boxWidth: 10, font: { size: 11 } },
-              onClick: (e, legendItem) => toggleCrossFilter('status', legendItem.text)
-            },
-            tooltip: {
-              callbacks: { label: ctx => `${ctx.dataset.label}: ${formatINR(ctx.raw)}` }
-            },
-            datalabels: {
-              ...PILL_DATALABEL,
-              formatter: val => val > 0 ? formatRupeeBadge(val) : ''
-            }
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${formatINR(ctx.raw)}` } },
+            datalabels: { ...PILL_DATALABEL, formatter: val => val > 0 ? formatRupeeBadge(val) : '' }
           },
           scales: {
             x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
@@ -2580,8 +2321,8 @@
         stShareMap[st] = (stShareMap[st] || 0) + inv.remainingAmount;
       });
       const stShareEntries = Object.entries(stShareMap).filter(([, v]) => v > 0);
-      const stShareLabels = stShareEntries.map(([k]) => k);
-      const stPalette = ['#15803d', '#d97706', '#dc2626', '#2563eb', '#7c3aed'];
+      const hasShareData = stShareEntries.length > 0;
+      const stShareLabels = hasShareData ? stShareEntries.map(([k]) => k) : ['No Remaining'];
 
       if (chartStatusPctInstance) chartStatusPctInstance.destroy();
       const ctxPct = document.getElementById('chartStatusPct').getContext('2d');
@@ -2590,14 +2331,10 @@
         data: {
           labels: stShareLabels,
           datasets: [{
-            data: stShareEntries.map(([, v]) => Math.round(v)),
-            backgroundColor: stShareLabels.map((lbl, idx) => {
-              const hex = stPalette[idx % stPalette.length];
-              if (crossFilter.status && crossFilter.status.toUpperCase() !== lbl.toUpperCase()) {
-                return hexToRgba(hex, 0.25);
-              }
-              return hex;
-            }),
+            data: hasShareData ? stShareEntries.map(([, v]) => Math.round(v)) : [1],
+            backgroundColor: hasShareData
+              ? stShareLabels.map((_, idx) => statusPalette[idx % statusPalette.length])
+              : ['#e2e8f0'],
             borderWidth: 2,
             borderColor: '#ffffff'
           }]
@@ -2606,21 +2343,19 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '52%',
-          onClick: (event, elements) => {
-            if (!elements || elements.length === 0) return;
+          onClick: (_, elements) => {
+            if (!hasShareData || !elements || elements.length === 0) return;
             const clickedStatus = stShareLabels[elements[0].index];
             if (clickedStatus) toggleCrossFilter('status', clickedStatus);
           },
           plugins: {
-            legend: {
-              position: 'top',
-              labels: { boxWidth: 10, font: { size: 11 } },
-              onClick: (e, legendItem) => toggleCrossFilter('status', legendItem.text)
-            },
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
             tooltip: {
+              enabled: hasShareData,
               callbacks: { label: ctx => `${ctx.label}: ${formatINR(ctx.raw)}` }
             },
             datalabels: {
+              display: hasShareData,
               ...PILL_DATALABEL,
               formatter: (val, ctx) => {
                 const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
@@ -2633,15 +2368,9 @@
         }
       });
 
-      const agingBuckets = {
-        '0–30 Days': 0,
-        '31–60 Days': 0,
-        '61–90 Days': 0,
-        '90+ Days': 0
-      };
+      const agingBuckets = { '0–30 Days': 0, '31–60 Days': 0, '61–90 Days': 0, '90+ Days': 0 };
       filteredInvoices.forEach(inv => {
-        if (inv.remainingAmount <= 0) return;
-        agingBuckets[getAgingBucket(inv.dueDays)] += inv.remainingAmount;
+        if (inv.remainingAmount > 0) agingBuckets[getAgingBucket(inv.dueDays)] += inv.remainingAmount;
       });
       const agingEntries = Object.entries(agingBuckets);
       const agingLabels = agingEntries.map(([k]) => k);
@@ -2656,40 +2385,25 @@
           datasets: [{
             label: 'Remaining Amount',
             data: agingEntries.map(([, v]) => Math.round(v)),
-            backgroundColor: agingLabels.map((lbl, idx) => {
-              const hex = agingPalette[idx % agingPalette.length];
-              if (crossFilter.agingBucket && crossFilter.agingBucket !== lbl) {
-                return hexToRgba(hex, 0.25);
-              }
-              return hex;
-            }),
-            borderColor: agingLabels.map((lbl, idx) =>
-              crossFilter.agingBucket === lbl ? '#0f172a' : agingPalette[idx % agingPalette.length]
+            backgroundColor: agingLabels.map((lbl, idx) =>
+              crossFilter.agingBucket && crossFilter.agingBucket !== lbl
+                ? hexToRgba(agingPalette[idx], 0.25)
+                : agingPalette[idx]
             ),
-            borderWidth: agingLabels.map(lbl => crossFilter.agingBucket === lbl ? 2 : 0),
             borderRadius: 5
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          onClick: (event, elements) => {
+          onClick: (_, elements) => {
             if (!elements || elements.length === 0) return;
-            const clickedBucket = agingLabels[elements[0].index];
-            if (clickedBucket) toggleCrossFilter('agingBucket', clickedBucket);
+            toggleCrossFilter('agingBucket', agingLabels[elements[0].index]);
           },
           plugins: {
             legend: { display: false },
-            tooltip: {
-              callbacks: { label: ctx => `Remaining: ${formatINR(ctx.raw)}` }
-            },
-            datalabels: {
-              ...PILL_DATALABEL,
-              anchor: 'end',
-              align: 'top',
-              offset: 4,
-              formatter: val => val > 0 ? formatRupeeBadge(val) : ''
-            }
+            tooltip: { callbacks: { label: ctx => `Remaining: ${formatINR(ctx.raw)}` } },
+            datalabels: { ...PILL_DATALABEL, anchor: 'end', align: 'top', offset: 4, formatter: val => val > 0 ? formatRupeeBadge(val) : '' }
           },
           scales: {
             x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } },
@@ -2712,20 +2426,6 @@
       const safeLabels = hasData ? labels : ['No Data'];
       const safeData = hasData ? data : [0];
 
-      const bgColors = safeLabels.map(lbl => {
-        if (!hasData) return hexToRgba(colorHex, 0.4);
-        if (selectedValue && selectedValue !== lbl) return hexToRgba(colorHex, 0.25);
-        return colorHex;
-      });
-
-      const borderColors = safeLabels.map(lbl =>
-        hasData && selectedValue === lbl ? '#0f172a' : colorHex
-      );
-
-      const borderWidths = safeLabels.map(lbl =>
-        hasData && selectedValue === lbl ? 2 : 0
-      );
-
       return new Chart(ctx, {
         type: 'bar',
         data: {
@@ -2733,9 +2433,10 @@
           datasets: [{
             label: labelName,
             data: safeData,
-            backgroundColor: bgColors,
-            borderColor: borderColors,
-            borderWidth: borderWidths,
+            backgroundColor: safeLabels.map(lbl =>
+              !hasData ? hexToRgba(colorHex, 0.4) :
+              selectedValue && selectedValue !== lbl ? hexToRgba(colorHex, 0.25) : colorHex
+            ),
             borderRadius: 4,
             barPercentage: 0.72
           }]
@@ -2745,17 +2446,18 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: { padding: { right: 56 } },
-          onClick: (event, elements) => {
+          onClick: (_, elements) => {
             if (!hasData || !onItemClick || !elements || elements.length === 0) return;
-            const clickedLabel = safeLabels[elements[0].index];
-            if (clickedLabel) onItemClick(clickedLabel);
+            onItemClick(safeLabels[elements[0].index]);
           },
           plugins: {
             legend: { display: false },
             tooltip: {
+              enabled: hasData,
               callbacks: { label: ctx => `${labelName}: ${formatINR(ctx.raw)}` }
             },
             datalabels: {
+              display: hasData,
               ...PILL_DATALABEL,
               anchor: 'end',
               align: 'right',
@@ -2768,13 +2470,8 @@
               beginAtZero: true,
               ticks: {
                 font: { size: 10 },
-                callback: val => {
-                  if (val >= 100000) return `₹${(val / 100000).toFixed(0)}L`;
-                  if (val >= 1000) return `₹${(val / 1000).toFixed(0)}k`;
-                  return `₹${val}`;
-                }
-              },
-              grid: { color: '#f1f5f9' }
+                callback: val => val >= 100000 ? `₹${(val / 100000).toFixed(0)}L` : val >= 1000 ? `₹${(val / 1000).toFixed(0)}k` : `₹${val}`
+              }
             },
             y: {
               ticks: {
@@ -2783,8 +2480,7 @@
                   const lbl = this.getLabelForValue(value);
                   return lbl && lbl.length > 26 ? lbl.substring(0, 25) + '…' : lbl;
                 }
-              },
-              grid: { display: false }
+              }
             }
           }
         }
@@ -2798,7 +2494,7 @@
         st.dir = st.dir === 'asc' ? 'desc' : 'asc';
       } else {
         st.key = colKey;
-        const stringCols = ['name', 'customerName', 'invoiceNo', 'salesExec', 'invoiceKey', 'invoiceStatus', 'paymentStatus', 'status', 'followUpStatus', 'remarks'];
+        const stringCols = ['name', 'customerName', 'invoiceNo', 'salesExec', 'invoiceKey', 'status', 'invoiceStatus', 'paymentStatus', 'followUpStatus', 'remarks'];
         st.dir = stringCols.includes(colKey) ? 'asc' : 'desc';
       }
       if (tableKey === 'invoices') renderInvoicesTable();
@@ -2831,17 +2527,10 @@
       if (aNull && bNull) return 0;
       if (aNull) return 1;
       if (bNull) return -1;
-
       if (a instanceof Date || b instanceof Date) {
-        const ta = a instanceof Date ? a.getTime() : 0;
-        const tb = b instanceof Date ? b.getTime() : 0;
-        return (ta - tb) * mult;
+        return ((a instanceof Date ? a.getTime() : 0) - (b instanceof Date ? b.getTime() : 0)) * mult;
       }
-
-      if (typeof a === 'number' && typeof b === 'number') {
-        return (a - b) * mult;
-      }
-
+      if (typeof a === 'number' && typeof b === 'number') return (a - b) * mult;
       return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * mult;
     }
 
@@ -2855,47 +2544,38 @@
       const sortedOnTime = [...onTimeCustomersList].sort((a, b) => compareValues(a[sortState.ontime.key], b[sortState.ontime.key], sortState.ontime.dir));
       const sortedLate = [...lateCustomersList].sort((a, b) => compareValues(a[sortState.late.key], b[sortState.late.key], sortState.late.dir));
 
-      if (sortedOnTime.length === 0) {
-        tbodyOnTime.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No customers with strictly on-time payments in selection</td></tr>`;
-      } else {
-        tbodyOnTime.innerHTML = sortedOnTime.map(c => `
-          <tr class="hover:bg-emerald-50/40">
-            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${c.onTimeInvoices}</td>
-            <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatINR(c.totalPaid)}</td>
-            <td class="py-2 px-3 text-right text-emerald-600 font-medium tabular-nums">${c.avgEarly} days</td>
-          </tr>
-        `).join('');
-      }
+      tbodyOnTime.innerHTML = sortedOnTime.length === 0
+        ? `<tr><td colspan="4" class="py-6 text-center text-slate-400">No customers with strictly on-time payments in selection</td></tr>`
+        : sortedOnTime.map(c => `
+            <tr class="hover:bg-emerald-50/40">
+              <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
+              <td class="py-2 px-3 text-right font-semibold text-emerald-700 tabular-nums">${c.onTimeInvoices}</td>
+              <td class="py-2 px-3 text-right font-semibold text-slate-700 tabular-nums">${formatINR(c.totalPaid)}</td>
+              <td class="py-2 px-3 text-right text-emerald-600 font-medium tabular-nums">${c.avgEarly} days</td>
+            </tr>
+          `).join('');
 
-      if (sortedLate.length === 0) {
-        tbodyLate.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No delayed or overdue customers in selection</td></tr>`;
-      } else {
-        tbodyLate.innerHTML = sortedLate.map(c => `
-          <tr class="hover:bg-rose-50/40">
-            <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
-            <td class="py-2 px-3 text-right font-semibold text-rose-700 tabular-nums">${c.lateInvoices}</td>
-            <td class="py-2 px-3 text-right font-bold text-rose-600 tabular-nums">${formatINR(c.remainingDue)}</td>
-            <td class="py-2 px-3 text-right tabular-nums"><span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">${c.maxDelayDays}d</span></td>
-          </tr>
-        `).join('');
-      }
+      tbodyLate.innerHTML = sortedLate.length === 0
+        ? `<tr><td colspan="4" class="py-6 text-center text-slate-400">No delayed or overdue customers in selection</td></tr>`
+        : sortedLate.map(c => `
+            <tr class="hover:bg-rose-50/40">
+              <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(c.name)}</td>
+              <td class="py-2 px-3 text-right font-semibold text-rose-700 tabular-nums">${c.lateInvoices}</td>
+              <td class="py-2 px-3 text-right font-bold text-rose-600 tabular-nums">${formatINR(c.remainingDue)}</td>
+              <td class="py-2 px-3 text-right tabular-nums"><span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">${c.maxDelayDays}d</span></td>
+            </tr>
+          `).join('');
     }
 
     function toggleInvoiceRow(uid) {
-      if (expandedInvoiceIds.has(uid)) {
-        expandedInvoiceIds.delete(uid);
-      } else {
-        expandedInvoiceIds.add(uid);
-      }
+      if (expandedInvoiceIds.has(uid)) expandedInvoiceIds.delete(uid);
+      else expandedInvoiceIds.add(uid);
       renderInvoicesTable();
     }
 
     function toggleAllReceipts(expand) {
       expandedInvoiceIds.clear();
-      if (expand) {
-        filteredInvoices.forEach(inv => expandedInvoiceIds.add(inv._uid));
-      }
+      if (expand) filteredInvoices.forEach(inv => expandedInvoiceIds.add(inv._uid));
       renderInvoicesTable();
     }
 
@@ -2903,84 +2583,22 @@
       if (!receipts || receipts.length === 0) {
         return `<div class="text-xs text-slate-400 italic py-2">No receipt records found for this invoice.</div>`;
       }
-
-      const cardsHtml = receipts.map((rec, i) => {
-        const ptLower = (rec.paymentType || '').toLowerCase();
-        let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
-        let amtClass = 'text-slate-900';
-        if (ptLower.includes('against invoice')) {
-          badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          amtClass = 'text-emerald-800';
-        } else if (ptLower.includes('debit')) {
-          badgeClass = 'bg-orange-50 text-orange-700 border-orange-200';
-          amtClass = 'text-orange-800';
-        } else if (ptLower.includes('credit')) {
-          badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
-          amtClass = 'text-purple-800';
-        }
-
-        const extraAmounts = [];
-        if (rec.amountReceived > 0 && rec.displayAmount !== rec.amountReceived) {
-          extraAmounts.push(`<span class="text-emerald-700">Received: <strong>${formatINR(rec.amountReceived)}</strong></span>`);
-        }
-        if (rec.effectiveDebitNote > 0 && rec.displayAmount !== rec.effectiveDebitNote) {
-          extraAmounts.push(`<span class="text-orange-700">Debit Note: <strong>${formatINR(rec.effectiveDebitNote)}</strong></span>`);
-        }
-        if (rec.effectiveCreditNote > 0 && rec.displayAmount !== rec.effectiveCreditNote) {
-          extraAmounts.push(`<span class="text-purple-700">Credit Note: <strong>${formatINR(rec.effectiveCreditNote)}</strong></span>`);
-        }
-        if (rec.advanceBalanceRemaining > 0) {
-          extraAmounts.push(`<span class="text-amber-700">Adv Bal: <strong>${formatINR(rec.advanceBalanceRemaining)}</strong></span>`);
-        }
-
-        return `
-          <div class="receipt-card flex flex-col justify-between gap-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receipt #${i + 1}</span>
-                  ${rec.receiptId ? `<span class="text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(rec.receiptId)}</span>` : ''}
-                </div>
-                <div class="text-sm font-bold ${amtClass} mt-0.5 tabular-nums">${formatINR(rec.displayAmount)}</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass} whitespace-nowrap">
-                ${escapeHtml(rec.paymentType || 'Receipt')}
-              </span>
+      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${receipts.map((rec, i) => `
+        <div class="receipt-card flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">Receipt #${i + 1} ${rec.receiptId ? `• ${escapeHtml(rec.receiptId)}` : ''}</div>
+              <div class="text-sm font-bold text-emerald-800 mt-0.5 tabular-nums">${formatINR(rec.displayAmount)}</div>
             </div>
-
-            ${extraAmounts.length > 0 ? `
-              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] bg-slate-50 px-2 py-1 rounded border border-slate-100 tabular-nums">
-                ${extraAmounts.join('')}
-              </div>
-            ` : ''}
-
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
-              <div>
-                <span class="text-slate-400 block">Received Date</span>
-                <span class="font-semibold text-slate-700 tabular-nums">${formatDateDisplay(rec.receivedDate)}</span>
-              </div>
-              <div>
-                <span class="text-slate-400 block">TDS Deducted</span>
-                <span class="font-semibold text-cyan-700 tabular-nums">${formatINR(rec.tdsDeducted)}</span>
-              </div>
-            </div>
-
-            ${rec.paymentMode ? `
-              <div class="text-[11px] text-slate-500">
-                <span class="text-slate-400">Mode:</span> <span class="font-medium text-slate-700">${escapeHtml(rec.paymentMode)}</span>
-              </div>
-            ` : ''}
-
-            ${rec.remarks ? `
-              <div class="text-[11px] text-slate-600 bg-slate-50 rounded-md px-2.5 py-1.5 border border-slate-100 break-words whitespace-normal">
-                <span class="font-semibold text-slate-500">Remarks:</span> ${escapeHtml(rec.remarks)}
-              </div>
-            ` : ''}
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(rec.paymentType || 'Receipt')}</span>
           </div>
-        `;
-      }).join('');
-
-      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${cardsHtml}</div>`;
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
+            <div><span class="text-slate-400 block">Received Date</span><span class="font-semibold text-slate-700">${formatDateDisplay(rec.receivedDate)}</span></div>
+            <div><span class="text-slate-400 block">TDS Deducted</span><span class="font-semibold text-cyan-700">${formatINR(rec.tdsDeducted)}</span></div>
+          </div>
+          ${rec.remarks ? `<div class="text-[11px] text-slate-600 bg-slate-50 rounded-md px-2.5 py-1.5 border border-slate-100 break-words">${escapeHtml(rec.remarks)}</div>` : ''}
+        </div>
+      `).join('')}</div>`;
     }
 
     function renderInvoicesTable() {
@@ -3005,78 +2623,39 @@
       sortedInvoices.forEach(inv => {
         const isExpanded = expandedInvoiceIds.has(inv._uid);
         const recCount = inv.linkedReceipts.length;
-
         const stLower = inv.status.toLowerCase();
-        let statusBadge = 'bg-slate-100 text-slate-700';
-        if (stLower.includes('paid') || stLower.includes('settled') || stLower.includes('clear')) {
-          statusBadge = 'bg-emerald-100 text-emerald-800';
-        } else if (stLower.includes('pending')) {
-          statusBadge = 'bg-amber-100 text-amber-800';
-        } else if (stLower.includes('overdue') || stLower.includes('due')) {
-          statusBadge = 'bg-rose-100 text-rose-800';
-        } else if (inv.status) {
-          statusBadge = 'bg-blue-100 text-blue-800';
-        }
+        const statusBadge = stLower.includes('paid') ? 'bg-emerald-100 text-emerald-800'
+          : stLower.includes('pending') ? 'bg-amber-100 text-amber-800'
+          : stLower.includes('overdue') || stLower.includes('due') ? 'bg-rose-100 text-rose-800'
+          : 'bg-slate-100 text-slate-700';
 
         const dueDaysBadge = inv.dueDays > 0
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold tabular-nums">${inv.dueDays}d</span>`
           : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold tabular-nums">${inv.dueDays}d</span>`;
 
-        const hasReceiptMismatch = Math.abs(inv.linkedReceiptsTotal - inv.sheetTotalReceived) > 0.01 && recCount > 0;
-        const mismatchTitle = hasReceiptMismatch
-          ? `Sheet TotalReceived: ${formatINR(inv.sheetTotalReceived, 2)} | Linked Receipts Sum: ${formatINR(inv.linkedReceiptsTotal, 2)}`
-          : `Total Received: ${formatINR(inv.totalReceived, 2)}`;
-
         html += `
           <tr onclick="toggleInvoiceRow('${inv._uid}')" class="hover:bg-orange-50/50 cursor-pointer transition ${isExpanded ? 'bg-orange-50/40' : ''}">
-            <td class="py-2.5 px-3 text-center text-slate-500">
-              <i class="fas ${isExpanded ? 'fa-chevron-down text-[#f38218]' : 'fa-chevron-right'} text-xs"></i>
-            </td>
+            <td class="py-2.5 px-3 text-center text-slate-500"><i class="fas ${isExpanded ? 'fa-chevron-down text-[#f38218]' : 'fa-chevron-right'} text-xs"></i></td>
             <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(inv.customerName)}</td>
             <td class="py-2.5 px-3 font-mono text-slate-700">${escapeHtml(inv.invoiceNo)}</td>
             <td class="py-2.5 px-3 text-slate-600">${escapeHtml(inv.salesExec || '-')}</td>
             <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDateDisplay(inv.dispatchDate)}</td>
             <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDateDisplay(inv.dueDate)}</td>
             <td class="py-2.5 px-3 text-right">${dueDaysBadge}</td>
-            <td class="py-2.5 px-3 text-slate-700">
-              ${escapeHtml(inv.invoiceKey || '-')}
-              ${recCount > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums" title="${recCount} linked receipt(s)">${recCount}</span>` : ''}
-            </td>
-            <td class="py-2.5 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusBadge}">${escapeHtml(inv.status || 'N/A')}</span>
-            </td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(inv.invoiceKey || '-')} ${recCount > 0 ? `<span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700">${recCount}</span>` : ''}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusBadge}">${escapeHtml(inv.status || 'N/A')}</span></td>
             <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">${formatINR(inv.invoiceAmount, 2)}</td>
-            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums" title="${escapeHtml(mismatchTitle)}">
-              ${formatINR(inv.totalReceived, 2)}
-              ${hasReceiptMismatch ? `<span class="ml-1 text-[10px] text-amber-600 font-bold" title="${escapeHtml(mismatchTitle)}">*</span>` : ''}
-            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums">${formatINR(inv.totalReceived, 2)}</td>
             <td class="py-2.5 px-3 text-right font-bold ${inv.remainingAmount > 0 ? 'text-rose-600' : 'text-slate-600'} tabular-nums">${formatNumber(inv.remainingAmount, 2)}</td>
           </tr>
         `;
 
         if (isExpanded) {
-          const sumRecAmt = inv.linkedReceipts.reduce((s, x) => s + x.displayAmount, 0);
-          const sumRecTds = inv.linkedReceipts.reduce((s, x) => s + x.tdsDeducted, 0);
-          const displayRef = inv.invoiceKey && inv.invoiceNo && inv.invoiceKey !== inv.invoiceNo
-            ? `${inv.invoiceKey} (${inv.invoiceNo})`
-            : (inv.invoiceKey || inv.invoiceNo);
-
           html += `
             <tr class="bg-slate-50/90">
               <td colspan="12" class="p-4 border-t border-b border-orange-200/70">
                 <div class="bg-slate-100/80 rounded-xl p-3.5 border border-slate-200">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2 flex-wrap">
-                      <i class="fas fa-receipt text-[#f38218]"></i>
-                      Linked Receipts for Invoice <span class="text-slate-900 font-mono">${escapeHtml(displayRef)}</span>
-                      <span class="text-slate-400 font-normal normal-case">(${recCount} ${recCount === 1 ? 'receipt' : 'receipts'})</span>
-                      ${hasReceiptMismatch ? `<span class="text-[11px] font-medium normal-case text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">Ledger TotalReceived: ${formatINR(inv.sheetTotalReceived, 2)}</span>` : ''}
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold tabular-nums">
-                      <span class="text-emerald-700">Total Linked Value: ${formatINR(sumRecAmt)}</span>
-                      <span class="text-cyan-700">Total TDS: ${formatINR(sumRecTds)}</span>
-                    </div>
-                  </div>
+                  <div class="text-xs font-bold text-slate-700 uppercase mb-3">Linked Receipts for ${escapeHtml(inv.invoiceKey || inv.invoiceNo)} (${recCount})</div>
                   ${renderReceiptsCardGrid(inv.linkedReceipts)}
                 </div>
               </td>
@@ -3106,30 +2685,17 @@
         compareValues(a[sortState.followup.key], b[sortState.followup.key], sortState.followup.dir)
       );
 
-      tbody.innerHTML = sortedFollowUps.map(fup => {
-        const fsLower = fup.followUpStatus.toLowerCase();
-        let fupBadge = 'bg-slate-100 text-slate-700';
-        if (fsLower.includes('commit') || fsLower.includes('prom')) fupBadge = 'bg-teal-100 text-teal-800';
-        else if (fsLower.includes('escal') || fsLower.includes('hold') || fsLower.includes('disput')) fupBadge = 'bg-rose-100 text-rose-800';
-        else if (fsLower.includes('follow') || fsLower.includes('pend')) fupBadge = 'bg-amber-100 text-amber-800';
-        else if (fup.followUpStatus) fupBadge = 'bg-indigo-100 text-indigo-800';
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(fup.customerName)}</td>
-            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.followUpDate)}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${fupBadge}">${escapeHtml(fup.followUpStatus || 'N/A')}</span>
-            </td>
-            <td class="py-2.5 px-3 text-right font-bold text-teal-700 whitespace-nowrap tabular-nums">${formatINR(fup.committedAmount)}</td>
-            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.nextFollowUpDate)}</td>
-            <td class="py-2.5 px-3 text-slate-600 max-w-md whitespace-normal break-words">${escapeHtml(fup.remarks || '-')}</td>
-            <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap tabular-nums ${fup.overdueSum > 0 ? 'text-rose-600' : 'text-slate-500'}">
-              ${formatINR(fup.overdueSum)}
-            </td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = sortedFollowUps.map(fup => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(fup.customerName)}</td>
+          <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.followUpDate)}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-100 text-teal-800">${escapeHtml(fup.followUpStatus || 'N/A')}</span></td>
+          <td class="py-2.5 px-3 text-right font-bold text-teal-700 whitespace-nowrap tabular-nums">${formatINR(fup.committedAmount)}</td>
+          <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap tabular-nums">${formatDateDisplay(fup.nextFollowUpDate)}</td>
+          <td class="py-2.5 px-3 text-slate-600 max-w-md whitespace-normal break-words">${escapeHtml(fup.remarks || '-')}</td>
+          <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap tabular-nums ${fup.overdueSum > 0 ? 'text-rose-600' : 'text-slate-500'}">${formatINR(fup.overdueSum)}</td>
+        </tr>
+      `).join('');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
