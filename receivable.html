@@ -157,7 +157,7 @@
         <img src="IronmartLogo1.png" alt="Ironmart Logo" class="h-8 w-auto object-contain" onerror="this.style.display='none'" />
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Accounts Receivable Executive Dashboard</h1>
-          <p class="text-xs text-slate-500"> Local CSV Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
+          <p class="text-xs text-slate-500">Local CSV Receivables, Inline Receipt Cards &amp; Follow-Up Tracker</p>
         </div>
       </div>
 
@@ -2042,6 +2042,8 @@
           : (inv.remainingAmount <= 0 && inv.totalReceived > 0 ? 100 : 0);
 
         const receiptsWithDates = inv.linkedReceipts.filter(rec => rec.receivedDate && rec.displayAmount > 0);
+        let invHadLateReceipt = false;
+        let invHadValidOnTimeReceipt = false;
 
         if (receiptsWithDates.length > 0) {
           receiptsWithDates.forEach(rec => {
@@ -2056,9 +2058,11 @@
               : invReceivedPct;
 
             if (isDelayed) {
+              invHadLateReceipt = true;
               entry.lateInvoices += 1;
               if (diffDays > entry.maxDelayDays) entry.maxDelayDays = diffDays;
-            } else {
+            } else if (expectedDueDate && recDay && diffDays <= 0 && Number(inv.dueDays) <= 0) {
+              invHadValidOnTimeReceipt = true;
               entry.earlyDaysList.push(Math.abs(diffDays));
             }
 
@@ -2085,7 +2089,7 @@
             });
           });
 
-          if (entry.lateInvoices === 0 && inv.remainingAmount <= 0) {
+          if (!invHadLateReceipt && invHadValidOnTimeReceipt && inv.remainingAmount <= 0 && Number(inv.dueDays) <= 0) {
             entry.onTimeInvoices += 1;
           }
         }
@@ -2093,7 +2097,9 @@
         const overdueDays = expectedDueDate ? diffCalendarDays(today, expectedDueDate) : inv.dueDays;
         if (inv.remainingAmount > 0 && overdueDays > 0) {
           entry.remainingDue += inv.remainingAmount;
-          entry.lateInvoices += 1;
+          if (!invHadLateReceipt) {
+            entry.lateInvoices += 1;
+          }
           if (overdueDays > entry.maxDelayDays) entry.maxDelayDays = overdueDays;
 
           if (receiptsWithDates.length === 0) {
