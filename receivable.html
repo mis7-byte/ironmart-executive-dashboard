@@ -440,9 +440,14 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="border border-emerald-200 rounded-lg overflow-hidden">
-          <div class="bg-emerald-50 px-4 py-2.5 border-b border-emerald-200 flex justify-between items-center">
-            <h4 class="text-sm font-bold text-emerald-900"><i class="fas fa-clock mr-1.5"></i>Paid On-Time (Within Due Date)</h4>
-            <span class="text-xs text-emerald-700 font-medium">Zero late payments</span>
+          <div class="bg-emerald-50 px-4 py-2.5 border-b border-emerald-200 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-emerald-900"><i class="fas fa-clock mr-1.5"></i>Paid On-Time (Within Due Date)</h4>
+              <span class="text-xs text-emerald-700 font-medium">Zero late payments</span>
+            </div>
+            <button type="button" onclick="exportOnTimeCustomersCSV()" class="no-print bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1 cursor-pointer">
+              <i class="fas fa-download"></i> CSV
+            </button>
           </div>
           <div class="table-container max-h-72">
             <table class="w-full text-left border-collapse text-xs">
@@ -460,9 +465,14 @@
         </div>
 
         <div class="border border-rose-200 rounded-lg overflow-hidden">
-          <div class="bg-rose-50 px-4 py-2.5 border-b border-rose-200 flex justify-between items-center">
-            <h4 class="text-sm font-bold text-rose-900"><i class="fas fa-exclamation-triangle mr-1.5"></i>Delayed / Not Paid Within Due Date</h4>
-            <span class="text-xs text-rose-700 font-medium">Paid late or unpaid past due</span>
+          <div class="bg-rose-50 px-4 py-2.5 border-b border-rose-200 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-rose-900"><i class="fas fa-exclamation-triangle mr-1.5"></i>Delayed / Not Paid Within Due Date</h4>
+              <span class="text-xs text-rose-700 font-medium">Paid late or unpaid past due</span>
+            </div>
+            <button type="button" onclick="exportLateCustomersCSV()" class="no-print bg-rose-900 hover:bg-rose-950 text-white font-semibold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1 cursor-pointer">
+              <i class="fas fa-download"></i> CSV
+            </button>
           </div>
           <div class="table-container max-h-72">
             <table class="w-full text-left border-collapse text-xs">
@@ -554,6 +564,9 @@
             <button type="button" onclick="toggleAllReceipts(false)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer">
               <i class="fas fa-minus-square mr-1"></i> Collapse All
             </button>
+            <button type="button" onclick="exportInvoicesLedgerCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fas fa-download"></i> Export CSV
+            </button>
           </div>
         </div>
         <div class="table-container">
@@ -589,6 +602,9 @@
             <p class="text-xs text-slate-500">Showing <span id="followupTableCount" class="font-bold text-slate-700">0</span> filtered records (Includes Customer Overall Outstanding)</p>
           </div>
           <div class="no-print relative flex flex-wrap items-center gap-2" data-ms="followUpStatus">
+            <button type="button" onclick="exportFollowUpRecordsCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fas fa-download"></i> Export CSV
+            </button>
             <span class="text-xs font-semibold text-slate-600">Follow-Up Status:</span>
             <div class="relative min-w-[200px]">
               <button type="button" onclick="toggleMultiSelect('followUpStatus', event)" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-[#f38218] focus:outline-none cursor-pointer">
@@ -1993,6 +2009,107 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+    }
+
+    function downloadCsvFile(filename, headers, rowsArray) {
+      if (!Array.isArray(rowsArray) || rowsArray.length === 0) return;
+      const csvLines = [
+        headers.map(h => `"${String(h ?? '').replace(/"/g, '""')}"`).join(','),
+        ...rowsArray.map(r =>
+          r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
+        )
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportOnTimeCustomersCSV() {
+      const sorted = [...onTimeCustomersList].sort((a, b) =>
+        compareValues(a[sortState.ontime.key], b[sortState.ontime.key], sortState.ontime.dir)
+      );
+      downloadCsvFile(
+        'Paid_On_Time_Customers.csv',
+        ['Customer Name', 'Invoices Paid', 'Total Paid Amount', 'Avg Days Early'],
+        sorted.map(c => [
+          c.name,
+          c.onTimeInvoices,
+          Number(c.totalPaid || 0).toFixed(2),
+          `${c.avgEarly} days`
+        ])
+      );
+    }
+
+    function exportLateCustomersCSV() {
+      const sorted = [...lateCustomersList].sort((a, b) =>
+        compareValues(a[sortState.late.key], b[sortState.late.key], sortState.late.dir)
+      );
+      downloadCsvFile(
+        'Delayed_Overdue_Customers.csv',
+        ['Customer Name', 'Delayed Invoices', 'Remaining Due', 'Max Days Delayed'],
+        sorted.map(c => [
+          c.name,
+          c.lateInvoices,
+          Number(c.remainingDue || 0).toFixed(2),
+          `${c.maxDelayDays}d`
+        ])
+      );
+    }
+
+    function exportInvoicesLedgerCSV() {
+      const sorted = [...filteredInvoices].sort((a, b) =>
+        compareValues(a[sortState.invoices.key], b[sortState.invoices.key], sortState.invoices.dir)
+      );
+      downloadCsvFile(
+        'Invoices_Ledger.csv',
+        [
+          'Customer Name', 'Invoice No', 'Sales Executive', 'Dispatch Date',
+          'Due Date', 'Due Days', 'Invoices', 'Status',
+          'Invoice Amount', 'Total Received', 'Remaining Amount', 'Linked Receipts Count'
+        ],
+        sorted.map(inv => [
+          inv.customerName,
+          inv.invoiceNo,
+          inv.salesExec || '-',
+          formatDateDisplay(inv.dispatchDate),
+          formatDateDisplay(inv.dueDate),
+          `${inv.dueDays}d`,
+          inv.invoiceKey || '-',
+          inv.status || 'N/A',
+          Number(inv.invoiceAmount || 0).toFixed(2),
+          Number(inv.totalReceived || 0).toFixed(2),
+          Number(inv.remainingAmount || 0).toFixed(2),
+          inv.linkedReceipts.length
+        ])
+      );
+    }
+
+    function exportFollowUpRecordsCSV() {
+      const sorted = [...filteredFollowUps].sort((a, b) =>
+        compareValues(a[sortState.followup.key], b[sortState.followup.key], sortState.followup.dir)
+      );
+      downloadCsvFile(
+        'Customer_FollowUp_Records.csv',
+        [
+          'Customer Name', 'Follow-Up Date', 'Follow-Up Status',
+          'Committed Amount', 'Next Follow-Up Date', 'Remarks', 'Overall Outstanding'
+        ],
+        sorted.map(fup => [
+          fup.customerName,
+          formatDateDisplay(fup.followUpDate),
+          fup.followUpStatus || 'N/A',
+          Number(fup.committedAmount || 0).toFixed(2),
+          formatDateDisplay(fup.nextFollowUpDate),
+          fup.remarks || '-',
+          Number(fup.overdueSum || 0).toFixed(2)
+        ])
+      );
     }
 
     function generateSectionPDF(sectionId, sectionTitle) {
