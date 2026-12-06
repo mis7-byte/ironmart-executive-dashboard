@@ -72,7 +72,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
           <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
-          <span>Sync Data</span>
+          <span>Sync Sheet</span>
         </button>
 
         <label for="fileInput" title="Upload local Excel (.xlsx/.xls) or CSV with IMS and In/Out (Manual)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 bg-white hover:bg-blue-50/40 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer transition active:scale-[0.98]">
@@ -110,7 +110,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
     </div>
 
     <!-- Filters Grid -->
-    <div id="filterGrid" class="hidden lg:grid filter-grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5 no-print">
+    <div id="filterGrid" class="hidden lg:grid filter-grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 no-print">
       <!-- From Date -->
       <div class="flex flex-col">
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Date</label>
@@ -176,6 +176,22 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">SKU</label>
         <div id="filterSku" class="relative"></div>
       </div>
+
+      <!-- Remarks Filter Dropdown -->
+      <div class="flex flex-col">
+        <label for="filterRemarksSelect" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Remarks</label>
+        <select id="filterRemarksSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-blue-800 cursor-pointer">
+          <option value="">All Remarks</option>
+          <option value="Opening">Opening</option>
+          <option value="Sale">Sale</option>
+          <option value="Purchase">Purchase</option>
+          <option value="Coil Out">Coil Out (Coil Given To CTL for Production)</option>
+          <option value="Coil In">Coil In (Purchase of New Coil)</option>
+          <option value="Plate Out">Plate Out (Plate Given For Gas Cutting)</option>
+          <option value="Plate In">Plate In (Plates That Comes after The Cutting)</option>
+          <option value="Production In">Production In (Sheets or Plates There were The out Put of The Coil)</option>
+        </select>
+      </div>
     </div>
 
     <!-- Reverse Calculation Rule & Active Cross-Filter Strip -->
@@ -202,7 +218,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
 <!-- MAIN DASHBOARD -->
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- KPI SECTION: ROW 1 CLOSING STOCK, ROW 2 FIVE DIMENSION CARDS -->
+  <!-- KPI SECTION: ROW 1 CLOSING STOCK, ROW 2 FIVE INDIVIDUAL DIMENSION CARDS -->
   <section class="space-y-4">
     <!-- Row 1: Primary Closing Stock Card + Period Movement Summary -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
@@ -239,13 +255,25 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
           <div id="kpiPeriodOut" class="mt-2 text-lg sm:text-2xl font-bold text-rose-800 tabular-nums">-</div>
           <div id="kpiPostOutNote" class="text-[11px] text-rose-700/80 mt-1 tabular-nums">Reversed post-date: -</div>
         </div>
+
+        <!-- New KPI Card in Row Below Period OUT Qty -->
+        <div id="kpiCardPeriodNet" title="Click to clear cross-filters" class="card-section col-span-3 bg-indigo-50/80 hover:bg-indigo-100/70 rounded-2xl border border-indigo-200 p-3.5 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 cursor-pointer transition">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Period Net Movement (IN − OUT)</div>
+            <div id="kpiPeriodNetSub" class="text-[11px] text-indigo-700/80 mt-0.5 tabular-nums">Net stock change in selected date range</div>
+          </div>
+          <div class="text-right">
+            <div id="kpiPeriodNet" class="text-lg sm:text-2xl font-extrabold text-indigo-950 tabular-nums">-</div>
+            <div id="kpiPeriodNetBreakdown" class="text-[11px] text-indigo-800/80 mt-0.5 tabular-nums">IN: - | OUT: -</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Row 2: 5 Dimension Stock KPI Cards -->
+    <!-- Row 2: 5 Individual Dimension Stock KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
       <!-- Category Wise Stock -->
-      <div class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+      <div id="kpiCardCategory" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between cursor-pointer transition hover:border-blue-300">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Category Wise Stock</span>
@@ -258,7 +286,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
       </div>
 
       <!-- Grade Wise Stock -->
-      <div class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+      <div id="kpiCardGrade" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between cursor-pointer transition hover:border-indigo-300">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Grade Wise Stock</span>
@@ -271,7 +299,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
       </div>
 
       <!-- Thickness Wise Stock -->
-      <div class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+      <div id="kpiCardThickness" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between cursor-pointer transition hover:border-teal-300">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Thickness Wise Stock</span>
@@ -284,7 +312,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
       </div>
 
       <!-- Width Wise Stock -->
-      <div class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+      <div id="kpiCardWidth" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between cursor-pointer transition hover:border-amber-300">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Width Wise Stock</span>
@@ -297,7 +325,7 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
       </div>
 
       <!-- Length Wise Stock -->
-      <div class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+      <div id="kpiCardLength" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between cursor-pointer transition hover:border-purple-300">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Length Wise Stock</span>
@@ -404,6 +432,52 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
     <div id="tablePagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
   </section>
 
+  <!-- REMARKS SECTION (MOVED BELOW BIFURCATED TABLE + MULTI-SELECT REMARKS) -->
+  <section id="remarksSection" class="card-section bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Remarks &amp; Ledger Movement Section</h2>
+        <p class="text-xs text-slate-500">
+          Select one or multiple Remarks to filter &amp; cross-filter movements from <span class="font-semibold text-slate-700">In/Out (Manual)</span>. Click remark chips or rows to cross-filter by SKU.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <span class="text-xs font-semibold text-slate-700">Remarks (Multi-Select):</span>
+        <div id="remarksMultiSelectContainer" class="relative min-w-[210px] sm:min-w-[240px]"></div>
+        <button id="clearRemarksSelectionBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">
+          Clear
+        </button>
+        <button id="exportRemarksCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer">
+          Export Remarks CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Multi-Select Toggle Chips for Quick Multiple Selection -->
+    <div id="remarksMultiChipsBar" class="flex flex-wrap items-center gap-1.5 no-print"></div>
+
+    <!-- Remarks Summary Cards (Supports Multiple Selection) -->
+    <div id="remarksSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
+
+    <!-- Remarks Movement Table -->
+    <div class="table-scroll overflow-x-auto max-h-[380px]">
+      <table class="min-w-full text-left text-xs border-collapse">
+        <thead id="remarksThead" class="bg-slate-800 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700" data-rsort="date">Date <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700" data-rsort="sku">SKU <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700" data-rsort="itemName">Item Name <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700" data-rsort="direction">In/Out <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700" data-rsort="remarkCanonical">Remarks <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-700" data-rsort="qty">Quantity <span class="rsort-ind ml-1 text-[10px]">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="remarksTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+  </section>
+
 </main>
 
 <footer class="border-t border-slate-200 bg-white py-4 px-6 mt-8">
@@ -421,6 +495,18 @@ const IMS_GID = '1105757494';
 const SHEET_IMS = 'IMS';
 const SHEET_IN_OUT = 'In/Out (Manual)';
 
+// Canonical Remarks Options with Descriptive Definitions
+const REMARKS_DEFINITIONS = [
+  { key: 'Opening', label: 'Opening', desc: 'Opening Stock Entry' },
+  { key: 'Sale', label: 'Sale', desc: 'Sales Dispatch / Outward' },
+  { key: 'Purchase', label: 'Purchase', desc: 'Purchase Inward' },
+  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil Given To CTL for Production' },
+  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of New Coil' },
+  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate Given For Gas Cutting' },
+  { key: 'Plate In', label: 'Plate In', desc: 'Plates That Comes after The Cutting' },
+  { key: 'Production In', label: 'Production In', desc: 'Sheets or Plates There were The out Put of The Coil' }
+];
+
 function getSheetCsvUrlByName(tabName) {
   return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(GOOGLE_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
 }
@@ -430,13 +516,15 @@ function getSheetCsvUrlByGid(gid) {
 }
 
 // =================== GLOBAL STATE ===================
-let baseStockItems = [];      // Parsed IMS items with bifurcation + latest closing stock
+let baseStockItems = [];      // Parsed IMS items with category-restricted bifurcation + latest closing stock
 let movementRows = [];        // Parsed In/Out (Manual) rows
 let computedStockRows = [];   // Date-adjusted stock rows prior to multi-select/cross filters
 let currentTableRows = [];    // Final filtered & sorted rows for table & KPIs
+let currentRemarksRows = [];  // Filtered & sorted ledger rows for Remarks section
 let currentPage = 1;
 const PAGE_SIZE = 100;
 let sortState = { key: 'qty', dir: 'desc' };
+let remarksSortState = { key: 'date', dir: 'desc' };
 
 const multiSelects = {};
 const crossFilters = {
@@ -445,7 +533,8 @@ const crossFilters = {
   thickness: '',
   width: '',
   length: '',
-  sku: ''
+  sku: '',
+  remarks: ''
 };
 const charts = {};
 
@@ -482,9 +571,33 @@ function parseNum(v, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function normalizeUpper(v, fallback = 'UNSPECIFIED') {
+function normalizeUpper(v, fallback = '-') {
   const s = String(v ?? '').trim().replace(/\s+/g, ' ');
   return s ? s.toUpperCase() : fallback;
+}
+
+function normalizeRemarkCanonical(rawRemark) {
+  const s = String(rawRemark ?? '').trim().replace(/\s+/g, ' ');
+  if (!s) return 'Other';
+  const low = s.toLowerCase();
+
+  if (low === 'opening' || low.startsWith('opening')) return 'Opening';
+  if (low === 'sale' || low.startsWith('sale')) return 'Sale';
+  if (low === 'purchase' || low.startsWith('purchase')) return 'Purchase';
+  if (low.includes('coil out') || low.includes('ctl')) return 'Coil Out';
+  if (low.includes('coil in') || low.includes('new coil')) return 'Coil In';
+  if (low.includes('plate out') || low.includes('gas cutting')) return 'Plate Out';
+  if (low.includes('plate in') || low.includes('after the cutting')) return 'Plate In';
+  if (low.includes('production in') || low.includes('output of the coil')) return 'Production In';
+
+  // Exact match against known keys
+  const matched = REMARKS_DEFINITIONS.find(d => d.key.toLowerCase() === low);
+  return matched ? matched.key : s;
+}
+
+function getRemarkDescription(canonicalKey) {
+  const found = REMARKS_DEFINITIONS.find(d => d.key === canonicalKey);
+  return found ? found.desc : 'Ledger Entry';
 }
 
 function showBanner(msg, type = 'info') {
@@ -583,7 +696,7 @@ function bindDualDateInput(isoInputId, onChangeCallback) {
           return;
         }
       } catch (_err) {
-        // Cross-origin iframes block HTMLInputElement.showPicker(); fall back safely
+        // Fallback if showPicker is blocked in sandboxed iframe
       }
       try {
         isoEl.focus({ preventScroll: true });
@@ -636,66 +749,65 @@ function bindDualDateInput(isoInputId, onChangeCallback) {
   }
 }
 
-// =================== SMART ITEM NAME BIFURCATION ===================
+// =================== CATEGORY-RESTRICTED ITEM BIFURCATION ===================
 /**
- * Bifurcates Item Name based on Category & Item Name patterns:
- * - SHEET / PLATE:
- *     Width  = number immediately before X / x / ×
- *     Length = number immediately after X / x / × (or 'RANDOM' if RANDOM)
- *     Thickness = number with MM / mm (e.g., 6MM -> 6MM)
- *     Grade = grade token(s) such as E250BR, E350BR, JSPLHARD, SAILHARD, TISCRAL, BSK46, etc.
- * - COIL / COILCHQ:
- *     Thickness = number with MM / mm
- *     Width = dimension width number (e.g., 1250)
- *     Length = '-'
- *     Grade = grade token such as E250BR, E350BR, E450BR, BSK46, TISCROL, TISCRAL, etc.
- * - STRUCTURE (ANGLE, CHANNEL, FLAT, NPB, MS BEAM, SQUAREPIPE, SQUARE BAR, PIPE, TMT, ROUNDS, etc.):
- *     Separates profile/grade, thickness (MM / NB where applicable), and dimensions (W x L / leg sizes).
+ * Strict Category Bifurcation Rules:
+ * 1. ONLY when Category is PLATE or SHEET (including PLATES, SHEETS, CHQ, CQ):
+ *    - Grade: words before the number/thickness (or known steel grade)
+ *    - Thickness: number with MM/mm (e.g., 6MM)
+ *    - Width: number immediately before X/x/×
+ *    - Length: number immediately after X/x/× (or RANDOM)
+ * 2. ONLY when Category is COIL (including COILS, COILCHQ):
+ *    - Width: number in that coil item name (e.g., 1500)
+ *    - Grade & Thickness: extracted if present
+ *    - Length: '-'
+ * 3. For ALL OTHER Categories (anything other than PLATE, SHEET, or COIL):
+ *    - Grade, Thickness, Width, and Length are all set to '-' so non-Plate/Sheet/Coil
+ *      categories do not carry Grade, Thickness, Width, or Length.
  */
 function bifurcateItemName(rawItemName, rawCategory) {
   const itemName = String(rawItemName ?? '').trim().replace(/\s+/g, ' ');
-  const rawCatUpper = normalizeUpper(rawCategory, '');
+  const rawCatUpper = normalizeUpper(rawCategory, 'UNSPECIFIED');
+
+  const isSheetOrPlate = /\b(SHEET|SHEETS|PLATE|PLATES|CHQ|CQ)\b/i.test(rawCatUpper);
+  const isCoil = /\b(COIL|COILS|COILCHQ)\b/i.test(rawCatUpper);
+
+  // Non-Plate, non-Sheet, non-Coil categories do not have Grade, Thickness, Width, or Length
+  if (!isSheetOrPlate && !isCoil) {
+    return {
+      category: rawCatUpper,
+      grade: '-',
+      thickness: '-',
+      width: '-',
+      length: '-'
+    };
+  }
 
   if (!itemName) {
     return {
-      category: rawCatUpper || 'UNSPECIFIED',
-      grade: 'UNSPECIFIED',
-      thickness: 'UNSPECIFIED',
-      width: 'UNSPECIFIED',
-      length: 'UNSPECIFIED'
+      category: rawCatUpper,
+      grade: '-',
+      thickness: '-',
+      width: '-',
+      length: '-'
     };
   }
 
   const upperName = itemName.toUpperCase();
-  const isSheetOrPlate = /\b(SHEET|SHEETS|PLATE|PLATES|CHQ|CQ)\b/i.test(rawCatUpper) ||
-    /^(?:CHQ|CQ)\b/i.test(upperName);
-  const isCoil = /\b(COIL|COILS|COILCHQ)\b/i.test(rawCatUpper) ||
-    /^(?:COIL|COILS|COILCHQ)\b/i.test(upperName);
 
-  const category = rawCatUpper || (isCoil ? 'COIL' : (isSheetOrPlate ? 'PLATE' : 'STRUCTURE'));
-
-  // Extract thickness like "6MM", "2.5 MM", "0.80mm" (also handles typo "40MME350BR" or "14MME250")
-  let thickness = 'UNSPECIFIED';
+  // Extract thickness like "6MM", "2.5 MM", "0.80mm"
+  let thickness = '-';
   const thkMatches = [...itemName.matchAll(/(\d+(?:\.\d+)?)\s*MM(?:\b|(?=[A-Z0-9]))/gi)];
   if (thkMatches.length > 0) {
     const val = parseFloat(thkMatches[0][1]);
     thickness = `${Number.isFinite(val) ? val : thkMatches[0][1]}MM`;
-  } else {
-    const nbMatch = itemName.match(/\b(\d+(?:\.\d+)?)\s*NB\b/i);
-    if (nbMatch) {
-      thickness = `${parseFloat(nbMatch[1])}NB`;
-    }
   }
 
-  // Known steel grades / brand-grades in Ironmart inventory
-  const knownGradeRegex = /\b((?:E250|E350|E410|E450)[A-Z0-9]{1,3}|250BR|350C|410BR|R260BQ|R260|R250BR|220TQ|DSQ|BQ|BR|BO|BSK46|BSK|TISCRAL|TISCROL|JSPLHARD|JSPHARD|SAILHARD|HTBR|HTBO|HTFR|HT|DAMAGE\s+LAHAR|RANDOM)\b/i;
+  const knownGradeRegex = /\b((?:E250|E350|E410|E450)[A-Z0-9]{1,3}|250BR|350C|410BR|R260BQ|R260|R250BR|220TQ|DSQ|BQ|BR|BO|BSK46|BSK|TISCRAL|TISCROL|JSPLHARD|JSPHARD|SAILHARD|HTBR|HTBO|HTFR|HT|DAMAGE\s+LAHAR)\b/i;
 
-  let width = 'UNSPECIFIED';
-  let length = 'UNSPECIFIED';
-  let grade = 'UNSPECIFIED';
-
-  // Match W x L pattern such as "1250 X 2500", "1500x6000", "1220 × 2440"
-  const dimPairMatch = itemName.match(/(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
+  let width = '-';
+  let length = '-';
+  let grade = '-';
 
   if (isCoil) {
     length = '-';
@@ -709,7 +821,7 @@ function bifurcateItemName(rawItemName, rawCategory) {
       const nonThkNums = allNums.filter(m => {
         const isMm = Boolean(m[2]);
         if (!isMm) return true;
-        return thickness === 'UNSPECIFIED' || `${parseFloat(m[1])}MM` !== thickness;
+        return thickness === '-' || `${parseFloat(m[1])}MM` !== thickness;
       });
       if (nonThkNums.length > 0) {
         widthMatch = nonThkNums[nonThkNums.length - 1];
@@ -729,86 +841,58 @@ function bifurcateItemName(rawItemName, rawCategory) {
         .replace(/\b\d+(?:\.\d+)?\s*MM\b/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      grade = beforePart ? beforePart.toUpperCase() : 'UNSPECIFIED';
-    }
-  } else if (isSheetOrPlate) {
-    if (dimPairMatch) {
-      width = String(parseFloat(dimPairMatch[1]));
-      length = String(parseFloat(dimPairMatch[2]));
-
-      const betweenPart = itemName.slice(thkMatches.length ? (thkMatches[0].index + thkMatches[0][0].length) : 0, dimPairMatch.index).trim();
-      const gMatchBetween = betweenPart.match(knownGradeRegex);
-      if (gMatchBetween) {
-        grade = gMatchBetween[1].replace(/\s+/g, ' ').toUpperCase();
-      } else {
-        const cleanedBetween = betweenPart
-          .replace(/\b\d+(?:\.\d+)?\s*MM\b/gi, ' ')
-          .replace(/[^\w\s./+-]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        grade = cleanedBetween ? cleanedBetween.toUpperCase() : 'UNSPECIFIED';
-      }
-    } else if (/\bRANDOM\b/i.test(upperName)) {
-      length = 'RANDOM';
-      width = '-';
-      const gMatch = upperName.match(knownGradeRegex);
-      if (gMatch) {
-        grade = gMatch[1].replace(/\s+/g, ' ').toUpperCase();
-      } else {
-        const cleaned = upperName
-          .replace(/\b\d+(?:\.\d+)?\s*MM\b/gi, ' ')
-          .replace(/\bRANDOM\b/gi, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        grade = cleaned || 'RANDOM';
-      }
-    } else {
-      const gMatch = upperName.match(knownGradeRegex);
-      grade = gMatch ? gMatch[1].replace(/\s+/g, ' ').toUpperCase() : 'UNSPECIFIED';
-      length = '-';
-    }
-  } else {
-    // STRUCTURE (ANGLE, CHANNEL, FLAT, NPB, MS BEAM, SQUAREPIPE, SQUARE BAR, PIPE, TMT, ROUNDS, SCRAP, etc.)
-    const profileMatch = upperName.match(/^(MS\s+BEAM|SQUARE\s*PIPE|SQARE\s*PIPE|SQUARE\s*BAR|ROUND\s*PIPE|ANGLE|CHANNEL|FLAT|NPB|PIPE|TMT|ROUNDS|SCRAP)\b/i);
-    const profileName = profileMatch ? profileMatch[1].replace(/\s+/g, ' ').toUpperCase() : 'STRUCTURE';
-
-    if (dimPairMatch) {
-      const d1 = String(parseFloat(dimPairMatch[1]));
-      const d2 = String(parseFloat(dimPairMatch[2]));
-      const afterDimPair = itemName.slice(dimPairMatch.index + dimPairMatch[0].length);
-      const thirdDimMatch = afterDimPair.match(/^\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
-
-      if (thirdDimMatch) {
-        // 3-part dimension such as CHANNEL 100X50X12000, NPB 250X125X6000, SQUAREPIPE 50X50X4MM
-        const d3 = String(parseFloat(thirdDimMatch[1]));
-        width = d1;
-        length = d3;
-        if (thickness === 'UNSPECIFIED') {
-          thickness = d2;
-        }
-      } else {
-        // 2-part dimension such as ANGLE 35X4MM, CHANNEL 100X50, FLAT 50X8MM
-        width = d1;
-        length = d2;
-      }
-    } else {
-      length = '-';
-      const numTokens = [...upperName.replace(/\b\d+(?:\.\d+)?\s*(?:MM|NB)\b/gi, ' ').matchAll(/\b(\d+(?:\.\d+)?)\b/g)];
-      if (numTokens.length > 0) {
-        width = String(parseFloat(numTokens[0][1]));
-      }
+      grade = beforePart ? beforePart.toUpperCase() : '-';
     }
 
-    const gMatch = upperName.match(knownGradeRegex);
-    grade = gMatch ? `${profileName} (${gMatch[1].toUpperCase()})` : profileName;
+    return {
+      category: rawCatUpper,
+      grade,
+      thickness,
+      width,
+      length
+    };
+  }
+
+  // SHEET / PLATE bifurcation:
+  // Width = number immediately before X / x / ×
+  // Length = number immediately after X / x / × (or RANDOM)
+  // Grade = words before the number/thickness (or known grade)
+  const dimPairMatch = itemName.match(/(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
+  if (dimPairMatch) {
+    width = String(parseFloat(dimPairMatch[1]));
+    length = String(parseFloat(dimPairMatch[2]));
+  } else if (/\bRANDOM\b/i.test(upperName)) {
+    length = 'RANDOM';
+  }
+
+  const firstNumMatch = itemName.match(/\d+(?:\.\d+)?/);
+  const wordsBeforeNumber = firstNumMatch
+    ? itemName.slice(0, firstNumMatch.index)
+        .replace(/\b(?:SHEET|SHEETS|PLATE|PLATES|CHQ|CQ)\b/gi, ' ')
+        .replace(/[^\w\s./+-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : '';
+
+  const gMatch = upperName.match(knownGradeRegex);
+  if (wordsBeforeNumber) {
+    grade = wordsBeforeNumber.toUpperCase();
+  } else if (gMatch) {
+    grade = gMatch[1].replace(/\s+/g, ' ').toUpperCase();
+  } else if (dimPairMatch) {
+    const betweenPart = itemName.slice(
+      thkMatches.length ? (thkMatches[0].index + thkMatches[0][0].length) : 0,
+      dimPairMatch.index
+    ).replace(/[^\w\s./+-]/g, ' ').replace(/\s+/g, ' ').trim();
+    grade = betweenPart ? betweenPart.toUpperCase() : '-';
   }
 
   return {
-    category,
-    grade: grade || 'UNSPECIFIED',
-    thickness: thickness || 'UNSPECIFIED',
-    width: width || 'UNSPECIFIED',
-    length: length || 'UNSPECIFIED'
+    category: rawCatUpper,
+    grade,
+    thickness,
+    width,
+    length
   };
 }
 
@@ -842,7 +926,6 @@ function sheetToObjectsWithRawIndex(ws) {
   const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
   if (!aoa || aoa.length < 2) return [];
 
-  // Locate header row (first row with at least 2 non-empty cells)
   let headerRowIdx = 0;
   for (let i = 0; i < Math.min(10, aoa.length); i++) {
     const nonEmpty = (aoa[i] || []).filter(c => String(c ?? '').trim() !== '').length;
@@ -865,7 +948,6 @@ function sheetToObjectsWithRawIndex(ws) {
 
     const obj = { __rawArray: arr };
     rawHeaders.forEach((h, cIdx) => {
-      // Preserve first occurrence if duplicate header names exist (e.g. two Date columns in In/Out (Manual))
       if (!(h in obj)) {
         obj[h] = arr[cIdx] ?? '';
       }
@@ -880,7 +962,7 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
   const itemMap = new Map();
 
   imsRawRows.forEach((row, idx) => {
-    // Columns A, B, C, L correspond to indices 0, 1, 2, 11 in IMS sheet
+    // IMS columns: A=SKU (0), B=Item Name (1), C=Category (2), L=CLOSING STOCK (11)
     const sku = String(getRowField(row, ['SKU', 'Sku', 'sku', 'Item Code', 'Code', '__col_0'], 0)).trim();
     const itemName = String(getRowField(row, ['Item Name', 'ItemName', 'item_name', 'Description', 'Item', '__col_1'], 1)).trim();
     const category = String(getRowField(row, ['Category', 'category', 'Group', '__col_2'], 2)).trim();
@@ -922,7 +1004,8 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
     const ioRaw = String(getRowField(row, ['In/Out', 'In / Out', 'IN/OUT', 'Type', 'Movement', '__col_2'], 2)).trim().toUpperCase();
     const qty = Math.abs(parseNum(getRowField(row, ['Quantity', 'Qty', 'QTY', 'quantity', '__col_4'], 4), 0));
     const itemName = String(getRowField(row, ['Item Name', 'ItemName', 'item_name', '__col_5'], 5)).trim();
-    const remarks = String(getRowField(row, ['REMARKS', 'Remarks', 'remarks', 'Note', '__col_6'], 6)).trim();
+    const remarksRaw = String(getRowField(row, ['REMARKS', 'Remarks', 'remarks', 'Note', '__col_6'], 6)).trim();
+    const remarkCanonical = normalizeRemarkCanonical(remarksRaw);
 
     if (!skuRaw && !itemName && !qty) return;
 
@@ -934,7 +1017,6 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
 
     if (direction === 'UNKNOWN') return;
 
-    // If movement references a SKU not in IMS, create a stock entry so ledger remains complete
     if (skuRaw && !itemMap.has(skuRaw)) {
       const bifurcated = bifurcateItemName(itemName || skuRaw, 'UNSPECIFIED');
       itemMap.set(skuRaw, {
@@ -949,14 +1031,21 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
       });
     }
 
+    const mappedItem = skuRaw ? itemMap.get(skuRaw) : null;
     movements.push({
       id: idx + 1,
       date: dateISO,
       sku: skuRaw,
       direction,
       qty,
-      itemName,
-      remarks
+      itemName: itemName || (mappedItem ? mappedItem.itemName : skuRaw),
+      category: mappedItem ? mappedItem.category : 'UNSPECIFIED',
+      grade: mappedItem ? mappedItem.grade : '-',
+      thickness: mappedItem ? mappedItem.thickness : '-',
+      width: mappedItem ? mappedItem.width : '-',
+      length: mappedItem ? mappedItem.length : '-',
+      remarksRaw,
+      remarkCanonical
     });
   });
 
@@ -969,13 +1058,6 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
 }
 
 // =================== REVERSE STOCK CALCULATION ===================
-/**
- * Computes historical stock as of targetCutoffDate (`toDate`) by reversing
- * movements that occurred strictly AFTER `targetCutoffDate`:
- *   Stock_at_Cutoff = Latest_Closing_Stock - (Post_Cutoff_IN - Post_Cutoff_OUT)
- *                    = Latest_Closing_Stock - Post_Cutoff_IN + Post_Cutoff_OUT
- * Also computes IN Qty, OUT Qty, and Net Movement within [fromDate, toDate].
- */
 function computeStockForDates(items, movements, fromDate, toDate) {
   const allMoveDates = movements.map(m => m.date).filter(Boolean).sort();
   const maxMovementDate = allMoveDates[allMoveDates.length - 1] || '';
@@ -991,7 +1073,6 @@ function computeStockForDates(items, movements, fromDate, toDate) {
   movements.forEach(m => {
     if (!m.sku || !m.date) return;
 
-    // Movements strictly after cutoff date must be reversed to get stock as of cutoff date
     if (effectiveCutoff && m.date > effectiveCutoff) {
       const sign = m.direction === 'IN' ? 1 : -1;
       postCutoffDeltaBySku.set(m.sku, (postCutoffDeltaBySku.get(m.sku) || 0) + sign * m.qty);
@@ -1002,7 +1083,6 @@ function computeStockForDates(items, movements, fromDate, toDate) {
       }
     }
 
-    // Movements within [fromDate, toDate]
     const afterFrom = !fromDate || m.date >= fromDate;
     const beforeTo = !toDate || m.date <= toDate;
     if (afterFrom && beforeTo) {
@@ -1021,12 +1101,10 @@ function computeStockForDates(items, movements, fromDate, toDate) {
     const periodIn = periodInBySku.get(it.sku) || 0;
     const periodOut = periodOutBySku.get(it.sku) || 0;
 
-    // Reverse calculation: subtract post-cutoff IN, add back post-cutoff OUT
     const reverseQty = it.latestClosingStock - postDelta;
 
     return {
       ...it,
-      latestClosingStock: it.latestClosingStock,
       qty: reverseQty,
       postIn,
       postOut,
@@ -1044,17 +1122,13 @@ function getSampleDataset() {
     { sku: 'ST-002', itemName: 'CHANNEL 100X50X12000', category: 'STRUCTURE', qty: 320.5 },
     { sku: 'ST-003', itemName: 'FLAT 50X8MM', category: 'STRUCTURE', qty: 210.0 },
     { sku: 'ST-004', itemName: 'NPB 250X125X6000', category: 'STRUCTURE', qty: 540.0 },
-    { sku: 'ST-005', itemName: 'MS BEAM 200X100X6000', category: 'STRUCTURE', qty: 410.0 },
-    { sku: 'ST-006', itemName: 'SQUAREPIPE50X50X4MM', category: 'STRUCTURE', qty: 185.5 },
-    { sku: 'ST-007', itemName: 'PIPE40NB', category: 'STRUCTURE', qty: 95.0 },
-    { sku: 'ST-008', itemName: 'TMT12MMX12000', category: 'STRUCTURE', qty: 620.0 },
-    { sku: 'SH-101', itemName: '06MM E250BR 1500X6000', category: 'SHEET', qty: 420.5 },
-    { sku: 'SH-102', itemName: '03MM E250BR 1250X2500', category: 'SHEET', qty: 315.0 },
-    { sku: 'PL-201', itemName: '12MM E350BR 2000X6000', category: 'PLATE', qty: 890.0 },
-    { sku: 'PL-202', itemName: '10MM JSPLHARD 2000X6000', category: 'PLATE', qty: 540.25 },
-    { sku: 'PL-203', itemName: '20MM SAILHARD 2500X12000', category: 'PLATE', qty: 675.0 },
-    { sku: 'CL-301', itemName: 'COIL 04MM E250BR 1500', category: 'COIL', qty: 1120.0 },
-    { sku: 'CL-302', itemName: 'COIL 08MM E350BR 1500', category: 'COIL', qty: 785.75 }
+    { sku: 'SH-101', itemName: 'E250BR 06MM 1500X6000', category: 'SHEET', qty: 420.5 },
+    { sku: 'SH-102', itemName: 'E250BR 03MM 1250X2500', category: 'SHEET', qty: 315.0 },
+    { sku: 'PL-201', itemName: 'E350BR 12MM 2000X6000', category: 'PLATE', qty: 890.0 },
+    { sku: 'PL-202', itemName: 'JSPLHARD 10MM 2000X6000', category: 'PLATE', qty: 540.25 },
+    { sku: 'PL-203', itemName: 'SAILHARD 20MM 2500X12000', category: 'PLATE', qty: 675.0 },
+    { sku: 'CL-301', itemName: 'E250BR 04MM COIL 1500', category: 'COIL', qty: 1120.0 },
+    { sku: 'CL-302', itemName: 'E350BR 08MM COIL 1500', category: 'COIL', qty: 785.75 }
   ];
 
   const imsRawRows = sampleNames.map(s => ({
@@ -1065,14 +1139,18 @@ function getSampleDataset() {
   }));
 
   const ioRawRows = [
-    { Date: '2026-11-12', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 80, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Mill inward' },
-    { Date: '2026-11-18', SKU: 'ST-002', 'In/Out': 'OUT', Quantity: 45, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Customer dispatch' },
-    { Date: '2026-12-03', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 60, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Recent inward' },
-    { Date: '2026-11-15', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 140, 'Item Name': '12MM E350BR 2000X6000', REMARKS: 'Project order' },
-    { Date: '2026-12-02', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 90, 'Item Name': '12MM E350BR 2000X6000', REMARKS: 'Recent dispatch' },
-    { Date: '2026-11-20', SKU: 'CL-301', 'In/Out': 'IN', Quantity: 300, 'Item Name': 'COIL 04MM E250BR 1500', REMARKS: 'Coil batch receipt' },
-    { Date: '2026-12-04', SKU: 'CL-301', 'In/Out': 'OUT', Quantity: 150, 'Item Name': 'COIL 04MM E250BR 1500', REMARKS: 'Slitting / dispatch' },
-    { Date: '2026-11-28', SKU: 'PL-202', 'In/Out': 'IN', Quantity: 110, 'Item Name': '10MM JSPLHARD 2000X6000', REMARKS: 'Hard plate inward' }
+    { Date: '2026-11-10', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 120, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Opening' },
+    { Date: '2026-11-12', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 80, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Purchase' },
+    { Date: '2026-11-18', SKU: 'ST-002', 'In/Out': 'OUT', Quantity: 45, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Sale' },
+    { Date: '2026-12-03', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 60, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Purchase' },
+    { Date: '2026-11-15', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 140, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Plate Out' },
+    { Date: '2026-11-19', SKU: 'PL-201', 'In/Out': 'IN', Quantity: 115, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Plate In' },
+    { Date: '2026-12-02', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 90, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Sale' },
+    { Date: '2026-11-20', SKU: 'CL-301', 'In/Out': 'IN', Quantity: 300, 'Item Name': 'E250BR 04MM COIL 1500', REMARKS: 'Coil In' },
+    { Date: '2026-11-25', SKU: 'CL-301', 'In/Out': 'OUT', Quantity: 180, 'Item Name': 'E250BR 04MM COIL 1500', REMARKS: 'Coil Out' },
+    { Date: '2026-11-26', SKU: 'SH-101', 'In/Out': 'IN', Quantity: 175, 'Item Name': 'E250BR 06MM 1500X6000', REMARKS: 'Production In' },
+    { Date: '2026-12-04', SKU: 'CL-301', 'In/Out': 'OUT', Quantity: 150, 'Item Name': 'E250BR 04MM COIL 1500', REMARKS: 'Coil Out' },
+    { Date: '2026-11-28', SKU: 'PL-202', 'In/Out': 'IN', Quantity: 110, 'Item Name': 'JSPLHARD 10MM 2000X6000', REMARKS: 'Purchase' }
   ];
 
   return { imsRawRows, ioRawRows };
@@ -1291,7 +1369,7 @@ async function syncFromGoogleSheet() {
     imsRows = await fetchSheetTabCsv(SHEET_IMS, IMS_GID);
     try {
       ioRows = await fetchSheetTabCsv(SHEET_IN_OUT);
-    } catch (ioErr) {
+    } catch (_ioErr) {
       ioWarning = ` (Note: "${SHEET_IN_OUT}" not accessible directly — showing IMS closing stock without ledger adjustments)`;
     }
 
@@ -1308,7 +1386,7 @@ async function syncFromGoogleSheet() {
     applyLoadedDatasets(
       sample.imsRawRows,
       sample.ioRawRows,
-      `Live Google Sheet fetch blocked (${err.message}). Loaded interactive sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
+      `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
       'warning'
     );
     document.getElementById('footerStatsText').textContent = 'Sample Mode (Offline/Restricted)';
@@ -1347,7 +1425,7 @@ function handleLocalFile(file) {
 
 // =================== FILTERS & CROSS-FILTERING ===================
 function populateFilterOptions() {
-  const uniq = (fn) => [...new Set(baseStockItems.map(fn).filter(v => v && v !== 'UNSPECIFIED'))]
+  const uniq = (fn) => [...new Set(baseStockItems.map(fn).filter(v => v && v !== '-' && v !== 'UNSPECIFIED'))]
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   if (!multiSelects.category) {
@@ -1362,6 +1440,13 @@ function populateFilterOptions() {
     multiSelects.width = new CustomMultiSelect('filterWidth', 'All Widths', onFilterChange);
     multiSelects.length = new CustomMultiSelect('filterLength', 'All Lengths', onFilterChange);
     multiSelects.sku = new CustomMultiSelect('filterSku', 'All SKUs', onFilterChange);
+    multiSelects.remarks = new CustomMultiSelect('remarksMultiSelectContainer', 'All Remarks (Multi)', () => {
+      const selectedList = multiSelects.remarks.getSelected();
+      crossFilters.remarks = selectedList.length ? selectedList.join(', ') : '';
+      syncTopRemarksDropdown(selectedList);
+      currentPage = 1;
+      recomputeAndRender();
+    });
   }
 
   multiSelects.category.setOptions(uniq(r => r.category));
@@ -1371,6 +1456,48 @@ function populateFilterOptions() {
   multiSelects.width.setOptions(uniq(r => r.width));
   multiSelects.length.setOptions(uniq(r => r.length));
   multiSelects.sku.setOptions(uniq(r => r.sku));
+  multiSelects.remarks.setOptions(REMARKS_DEFINITIONS.map(d => d.key));
+}
+
+function syncTopRemarksDropdown(selectedArray) {
+  const topSel = document.getElementById('filterRemarksSelect');
+  if (!topSel) return;
+  if (!selectedArray || selectedArray.length === 0) {
+    topSel.value = '';
+  } else if (selectedArray.length === 1) {
+    topSel.value = selectedArray[0];
+  } else {
+    topSel.value = '';
+  }
+}
+
+function setSelectedRemarksArray(arr) {
+  const uniqueArr = [...new Set((arr || []).filter(Boolean))];
+  if (multiSelects.remarks) {
+    multiSelects.remarks.selected = new Set(uniqueArr);
+    multiSelects.remarks.updateUI();
+  }
+  crossFilters.remarks = uniqueArr.length ? uniqueArr.join(', ') : '';
+  syncTopRemarksDropdown(uniqueArr);
+}
+
+function getSelectedRemarksArray() {
+  if (multiSelects.remarks) {
+    return multiSelects.remarks.getSelected();
+  }
+  return [];
+}
+
+function toggleRemarkSelection(remarkKey) {
+  const current = new Set(getSelectedRemarksArray());
+  if (current.has(remarkKey)) {
+    current.delete(remarkKey);
+  } else {
+    current.add(remarkKey);
+  }
+  setSelectedRemarksArray([...current]);
+  currentPage = 1;
+  recomputeAndRender();
 }
 
 function resetFilters(rerender = true) {
@@ -1381,17 +1508,25 @@ function resetFilters(rerender = true) {
   setDateFilterPair('filterDateFrom', minDate);
   setDateFilterPair('filterDateTo', maxDate);
 
-  Object.values(multiSelects).forEach(ms => ms.clear());
+  Object.keys(multiSelects).forEach(k => {
+    if (k !== 'remarks') multiSelects[k].clear();
+  });
+  setSelectedRemarksArray([]);
   clearAllCrossFilters(false);
   document.getElementById('tableSearchInput').value = '';
   currentPage = 1;
   sortState = { key: 'qty', dir: 'desc' };
+  remarksSortState = { key: 'date', dir: 'desc' };
 
   if (rerender) recomputeAndRender();
 }
 
 function setCrossFilter(field, value) {
   if (!field || !value) return;
+  if (field === 'remarks') {
+    toggleRemarkSelection(value);
+    return;
+  }
   if (crossFilters[field] === value) {
     crossFilters[field] = '';
   } else {
@@ -1403,6 +1538,7 @@ function setCrossFilter(field, value) {
 
 function clearAllCrossFilters(rerender = true) {
   Object.keys(crossFilters).forEach(k => { crossFilters[k] = ''; });
+  setSelectedRemarksArray([]);
   currentPage = 1;
   if (rerender) recomputeAndRender();
 }
@@ -1433,6 +1569,7 @@ function renderCrossFilterBar() {
     btn.addEventListener('click', () => {
       const k = btn.getAttribute('data-cf-key');
       crossFilters[k] = '';
+      if (k === 'remarks') setSelectedRemarksArray([]);
       currentPage = 1;
       recomputeAndRender();
     });
@@ -1447,7 +1584,27 @@ function getFilteredRows(dateAdjustedRows) {
   const widthSel = multiSelects.width ? multiSelects.width.getSelected() : [];
   const lengthSel = multiSelects.length ? multiSelects.length.getSelected() : [];
   const skuSel = multiSelects.sku ? multiSelects.sku.getSelected() : [];
+  const activeRemarks = getSelectedRemarksArray();
   const quickSearch = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+
+  const fromDate = document.getElementById('filterDateFrom').value;
+  const toDate = document.getElementById('filterDateTo').value;
+  let remarkMatchedSkus = null;
+
+  if (activeRemarks.length > 0) {
+    const remarkSet = new Set(activeRemarks);
+    remarkMatchedSkus = new Set(
+      movementRows
+        .filter(m => {
+          if (!remarkSet.has(m.remarkCanonical)) return false;
+          if (fromDate && m.date && m.date < fromDate) return false;
+          if (toDate && m.date && m.date > toDate) return false;
+          return true;
+        })
+        .map(m => m.sku)
+        .filter(Boolean)
+    );
+  }
 
   return dateAdjustedRows.filter(r => {
     if (catSel.length && !catSel.includes(r.category)) return false;
@@ -1457,6 +1614,8 @@ function getFilteredRows(dateAdjustedRows) {
     if (widthSel.length && !widthSel.includes(r.width)) return false;
     if (lengthSel.length && !lengthSel.includes(r.length)) return false;
     if (skuSel.length && !skuSel.includes(r.sku)) return false;
+
+    if (remarkMatchedSkus && !remarkMatchedSkus.has(r.sku)) return false;
 
     if (crossFilters.category && r.category !== crossFilters.category) return false;
     if (crossFilters.grade && r.grade !== crossFilters.grade) return false;
@@ -1477,8 +1636,9 @@ function getFilteredRows(dateAdjustedRows) {
 function aggregateDimension(rows, field) {
   const map = new Map();
   rows.forEach(r => {
-    const key = r[field] || 'UNSPECIFIED';
-    map.set(key, (map.get(key) || 0) + r.qty);
+    const val = r[field];
+    if (val === undefined || val === null || val === '' || val === '-') return;
+    map.set(val, (map.get(val) || 0) + r.qty);
   });
   return [...map.entries()]
     .map(([label, qty]) => ({ label, qty }))
@@ -1487,14 +1647,14 @@ function aggregateDimension(rows, field) {
 
 function renderDimensionKpiCard({ rows, field, countId, leaderValId, leaderNameId, listId, prefixLabel }) {
   const ranked = aggregateDimension(rows, field);
-  const totalQty = rows.reduce((s, r) => s + r.qty, 0);
+  const totalQty = ranked.reduce((s, x) => s + x.qty, 0);
 
   document.getElementById(countId).textContent = `${ranked.length} ${ranked.length === 1 ? 'Group' : 'Groups'}`;
 
   if (!ranked.length) {
     document.getElementById(leaderValId).textContent = '0.00';
     document.getElementById(leaderNameId).textContent = `Top ${prefixLabel}: -`;
-    document.getElementById(listId).innerHTML = `<div class="text-slate-400">No data</div>`;
+    document.getElementById(listId).innerHTML = `<div class="text-slate-400">No applicable stock</div>`;
     return;
   }
 
@@ -1527,21 +1687,26 @@ function renderKPIs(rows, fromDate, toDate) {
   const latestImsQty = rows.reduce((s, r) => s + r.latestClosingStock, 0);
   const periodIn = rows.reduce((s, r) => s + r.periodIn, 0);
   const periodOut = rows.reduce((s, r) => s + r.periodOut, 0);
+  const periodNet = periodIn - periodOut;
   const postIn = rows.reduce((s, r) => s + r.postIn, 0);
   const postOut = rows.reduce((s, r) => s + r.postOut, 0);
-  const impliedOpening = closingQty - (periodIn - periodOut);
+  const impliedOpening = closingQty - periodNet;
 
   const valuationLabel = toDate ? `As of ${fmtDateDMY(toDate)}` : 'Latest Available Stock';
   document.getElementById('kpiClosingStockSub').textContent = `${valuationLabel} • From ${fromDate ? fmtDateDMY(fromDate) : 'Start'}`;
   document.getElementById('kpiSkuCountBadge').textContent = `${fmt(rows.length, 0)} SKUs`;
   document.getElementById('kpiClosingStock').textContent = fmt(closingQty, 2);
-  document.getElementById('kpiImpliedOpening').textContent = `Period Opening: ${fmt(impliedOpening, 2)} | Net: ${(periodIn - periodOut) >= 0 ? '+' : ''}${fmt(periodIn - periodOut, 2)}`;
+  document.getElementById('kpiImpliedOpening').textContent = `Period Opening: ${fmt(impliedOpening, 2)} | Net: ${periodNet >= 0 ? '+' : ''}${fmt(periodNet, 2)}`;
 
   document.getElementById('kpiLatestClosing').textContent = fmt(latestImsQty, 2);
   document.getElementById('kpiPeriodIn').textContent = `+${fmt(periodIn, 2)}`;
   document.getElementById('kpiPeriodOut').textContent = `-${fmt(periodOut, 2)}`;
   document.getElementById('kpiPostInNote').textContent = `Reversed post-date IN: -${fmt(postIn, 2)}`;
   document.getElementById('kpiPostOutNote').textContent = `Reversed post-date OUT: +${fmt(postOut, 2)}`;
+
+  document.getElementById('kpiPeriodNet').textContent = `${periodNet >= 0 ? '+' : ''}${fmt(periodNet, 2)}`;
+  document.getElementById('kpiPeriodNetSub').textContent = `${fromDate ? fmtDateDMY(fromDate) : 'Start'} to ${toDate ? fmtDateDMY(toDate) : 'Latest'}`;
+  document.getElementById('kpiPeriodNetBreakdown').textContent = `IN: +${fmt(periodIn, 2)} | OUT: -${fmt(periodOut, 2)}`;
 
   document.getElementById('valuationDateNotice').textContent = toDate
     ? `Valuation Cutoff Date: ${fmtDateDMY(toDate)} (post-cutoff movements reversed)`
@@ -1639,12 +1804,14 @@ function mountMovementChart(filteredSkus, fromDate, toDate) {
   if (!canvas) return;
 
   const allowedSkuSet = new Set(filteredSkus.map(r => r.sku));
+  const activeRemarksSet = new Set(getSelectedRemarksArray());
   const byDate = new Map();
 
   movementRows.forEach(m => {
     if (!m.date || !allowedSkuSet.has(m.sku)) return;
     if (fromDate && m.date < fromDate) return;
     if (toDate && m.date > toDate) return;
+    if (activeRemarksSet.size > 0 && !activeRemarksSet.has(m.remarkCanonical)) return;
 
     if (!byDate.has(m.date)) byDate.set(m.date, { inQty: 0, outQty: 0 });
     const entry = byDate.get(m.date);
@@ -1812,6 +1979,116 @@ function renderTable() {
   renderPagination(sorted.length);
 }
 
+// =================== REMARKS SECTION RENDERING ===================
+function updateRemarksSortIndicators() {
+  document.querySelectorAll('#remarksThead th[data-rsort]').forEach(th => {
+    const key = th.getAttribute('data-rsort');
+    const ind = th.querySelector('.rsort-ind');
+    if (!ind) return;
+    if (remarksSortState.key === key) {
+      ind.textContent = remarksSortState.dir === 'asc' ? '▲' : '▼';
+      ind.className = 'rsort-ind ml-1 text-[10px] font-bold text-amber-300';
+    } else {
+      ind.textContent = '⇅';
+      ind.className = 'rsort-ind ml-1 text-[10px] font-normal text-slate-400';
+    }
+  });
+}
+
+function renderRemarksSection(filteredStockRows, fromDate, toDate) {
+  const activeRemarks = getSelectedRemarksArray();
+  const activeRemarksSet = new Set(activeRemarks);
+  const visibleSkuSet = new Set(filteredStockRows.map(r => r.sku));
+
+  const baseLedger = movementRows.filter(m => {
+    if (visibleSkuSet.size && !visibleSkuSet.has(m.sku)) return false;
+    if (fromDate && m.date && m.date < fromDate) return false;
+    if (toDate && m.date && m.date > toDate) return false;
+    return true;
+  });
+
+  // Render quick multi-select chip toggles in the Remarks table header area
+  const chipsBar = document.getElementById('remarksMultiChipsBar');
+  chipsBar.innerHTML = REMARKS_DEFINITIONS.map(def => {
+    const isSel = activeRemarksSet.has(def.key);
+    return `
+      <button type="button" data-chip-remark="${esc(def.key)}" class="remark-chip-toggle inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${isSel ? 'bg-blue-900 text-white border-blue-900 shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+        <span>${isSel ? '✓' : '+'}</span>
+        <span>${esc(def.label)}</span>
+      </button>
+    `;
+  }).join('');
+
+  chipsBar.querySelectorAll('.remark-chip-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      toggleRemarkSelection(btn.getAttribute('data-chip-remark'));
+    });
+  });
+
+  // Render summary cards for all 8 Remarks categories (supports multi-select)
+  const summaryGrid = document.getElementById('remarksSummaryGrid');
+  summaryGrid.innerHTML = REMARKS_DEFINITIONS.map(def => {
+    const matching = baseLedger.filter(m => m.remarkCanonical === def.key);
+    const totalQty = matching.reduce((s, m) => s + m.qty, 0);
+    const isSelected = activeRemarksSet.has(def.key);
+    return `
+      <button type="button" data-remark-key="${esc(def.key)}" class="remark-card-btn p-3 rounded-xl border text-left transition cursor-pointer ${isSelected ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400' : 'bg-slate-50/80 hover:bg-slate-100 border-slate-200'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900">${esc(def.label)}</span>
+          <span class="font-bold text-blue-900 tabular-nums">${fmt(totalQty, 2)}</span>
+        </div>
+        <div class="text-[11px] text-slate-500 truncate mt-0.5">${esc(def.desc)}</div>
+        <div class="text-[10px] text-slate-400 mt-1 tabular-nums">${matching.length} ${matching.length === 1 ? 'entry' : 'entries'}</div>
+      </button>
+    `;
+  }).join('');
+
+  summaryGrid.querySelectorAll('.remark-card-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      toggleRemarkSelection(btn.getAttribute('data-remark-key'));
+    });
+  });
+
+  const filteredLedger = activeRemarksSet.size > 0
+    ? baseLedger.filter(m => activeRemarksSet.has(m.remarkCanonical))
+    : baseLedger;
+
+  currentRemarksRows = [...filteredLedger].sort((a, b) =>
+    compareValues(a[remarksSortState.key], b[remarksSortState.key], remarksSortState.dir)
+  );
+
+  updateRemarksSortIndicators();
+  const tbody = document.getElementById('remarksTbody');
+
+  if (!currentRemarksRows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No In/Out (Manual) movement entries match the current filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = currentRemarksRows.slice(0, 200).map(m => {
+    const dirCls = m.direction === 'IN'
+      ? 'bg-emerald-100 text-emerald-800'
+      : 'bg-rose-100 text-rose-800';
+    return `
+      <tr data-rsku="${esc(m.sku)}" class="rem-row hover:bg-blue-50/50 transition cursor-pointer">
+        <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(m.date))}</td>
+        <td class="py-2 px-3 font-mono text-[11px] font-bold text-blue-900 whitespace-nowrap">${esc(m.sku)}</td>
+        <td class="py-2 px-3 text-slate-800">${esc(m.itemName)}</td>
+        <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${dirCls}">${esc(m.direction)}</span></td>
+        <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${esc(m.remarkCanonical)}</td>
+        <td class="py-2 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmt(m.qty, 2)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.rem-row').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const skuVal = tr.getAttribute('data-rsku');
+      if (skuVal) setCrossFilter('sku', skuVal);
+    });
+  });
+}
+
 // =================== MASTER RECOMPUTE & RENDER ===================
 function recomputeAndRender() {
   if (!baseStockItems.length) return;
@@ -1825,6 +2102,7 @@ function recomputeAndRender() {
   renderKPIs(currentTableRows, fromDate, toDate);
   renderCharts(currentTableRows, fromDate, toDate);
   renderTable();
+  renderRemarksSection(currentTableRows, fromDate, toDate);
 }
 
 // =================== EVENT BINDINGS ===================
@@ -1837,6 +2115,29 @@ document.getElementById('clearCrossFilterBtn').addEventListener('click', () => c
 document.getElementById('kpiCardClosingStock').addEventListener('click', () => {
   clearAllCrossFilters(true);
 });
+
+document.getElementById('kpiCardPeriodNet').addEventListener('click', () => {
+  clearAllCrossFilters(true);
+});
+
+const topRemarksEl = document.getElementById('filterRemarksSelect');
+if (topRemarksEl) {
+  topRemarksEl.addEventListener('change', (e) => {
+    const val = e.target.value;
+    setSelectedRemarksArray(val ? [val] : []);
+    currentPage = 1;
+    recomputeAndRender();
+  });
+}
+
+const clearRemarksBtn = document.getElementById('clearRemarksSelectionBtn');
+if (clearRemarksBtn) {
+  clearRemarksBtn.addEventListener('click', () => {
+    setSelectedRemarksArray([]);
+    currentPage = 1;
+    recomputeAndRender();
+  });
+}
 
 document.getElementById('fileInput').addEventListener('change', (e) => {
   if (e.target.files && e.target.files[0]) {
@@ -1874,6 +2175,21 @@ document.querySelectorAll('#bifurcatedThead th[data-sort]').forEach(th => {
   });
 });
 
+document.querySelectorAll('#remarksThead th[data-rsort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.getAttribute('data-rsort');
+    if (remarksSortState.key === key) {
+      remarksSortState.dir = remarksSortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      remarksSortState.key = key;
+      remarksSortState.dir = key === 'qty' ? 'desc' : 'asc';
+    }
+    const fromDate = document.getElementById('filterDateFrom').value;
+    const toDate = document.getElementById('filterDateTo').value;
+    renderRemarksSection(currentTableRows, fromDate, toDate);
+  });
+});
+
 document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
   const grid = document.getElementById('filterGrid');
   const isHidden = grid.classList.contains('hidden');
@@ -1903,6 +2219,29 @@ document.getElementById('downloadCsvBtn').addEventListener('click', () => {
   const dateStamp = fmtDateDMY(document.getElementById('filterDateTo').value || new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
   a.href = url;
   a.download = `Ironmart_Bifurcated_Inventory_${dateStamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('exportRemarksCsvBtn').addEventListener('click', () => {
+  if (!currentRemarksRows.length) return;
+  const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Remarks', 'Quantity'];
+  const lines = [headers.map(csvCell).join(',')];
+  currentRemarksRows.forEach(m => {
+    lines.push([
+      csvCell(fmtDateDMY(m.date)),
+      csvCell(m.sku),
+      csvCell(m.itemName),
+      csvCell(m.direction),
+      csvCell(m.remarkCanonical),
+      m.qty.toFixed(2)
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Ironmart_Remarks_Movements.csv`;
   a.click();
   URL.revokeObjectURL(url);
 });
