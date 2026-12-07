@@ -524,6 +524,10 @@
       color: #ffffff;
     }
 
+    .voice-fab-btn.hidden-by-role {
+      display: none !important;
+    }
+
     .voice-fab-btn.live {
       background: #dc2626;
       border-color: #fca5a5;
@@ -1162,7 +1166,7 @@
             type="password"
             id="voiceApiKeyInput"
             class="voice-key-input"
-            placeholder="Optional Gemini API key (uses browser voice fallback if blank)"
+            placeholder="Optional Gemini API key (saved in browser only)"
             autocomplete="off"
           />
           <button type="button" id="voiceSaveKeyBtn" class="voice-key-save-btn" onclick="saveVoiceApiKey()">Save Key</button>
@@ -1192,6 +1196,7 @@
   <script type="module">
     import { GoogleGenAI, Modality } from 'https://esm.sh/@google/genai';
 
+    // Never commit live API keys into source code or Google Sheets; paste at runtime in the drawer instead.
     const DEFAULT_GEMINI_API_KEY = '';
     const VOICE_KEY_STORAGE = 'ironmart_gemini_api_key_v1';
     const LIVE_MODEL = 'gemini-3.1-flash-live-preview';
@@ -1265,7 +1270,7 @@
       } catch (_e) {}
       useHttpFallback = false;
       useBrowserSpeechFallback = false;
-      appendVoiceMessage('agent', val ? 'Gemini API key saved for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
+      appendVoiceMessage('agent', val ? 'Gemini API key saved in this browser for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
     };
 
     const recorderWorkletCode = `
@@ -1571,12 +1576,13 @@
         try { window.speechSynthesis.cancel(); } catch (_e) {}
       }
     }
+
     async function speakTextWithGeminiTts(spokenText, voiceName = 'Aoede') {
       const cleanText = String(spokenText || '').trim();
       if (!cleanText) return;
 
       const apiKey = getConfiguredApiKey();
-      if (!apiKey) {
+      if (!apiKey || !apiKey.startsWith('AIza')) {
         speakWithBrowserSpeechSynthesis(cleanText);
         return;
       }
@@ -1645,7 +1651,7 @@
       if (!apiKey.startsWith('AIza')) {
         appendVoiceMessage(
           'agent',
-          `${localReply} (Configured key does not start with "AIza", so Gemini API is skipped—paste a standard Google AI Studio API key starting with "AIza" if you want cloud Gemini replies.)`,
+          `${localReply} (Configured key does not start with "AIza", so direct Gemini API is skipped—paste a standard Google AI Studio API key starting with "AIza" if you want cloud Gemini replies.)`,
           false
         );
         speakWithBrowserSpeechSynthesis(localReply);
@@ -1907,6 +1913,9 @@
     }
 
     window.openVoiceAgent = function() {
+      if (typeof window.hasVoiceAgentAccess === 'function' && !window.hasVoiceAgentAccess()) {
+        return;
+      }
       hydrateSavedApiKeyInput();
       const backdrop = document.getElementById('voiceDrawerBackdrop');
       if (backdrop) {
@@ -1933,7 +1942,7 @@
       hydrateSavedApiKeyInput();
       const apiKey = getConfiguredApiKey();
 
-      if (apiKey && !useHttpFallback) {
+      if (apiKey && apiKey.startsWith('AIza') && !useHttpFallback) {
         try {
           const sessionPromise = await openSessionConnection();
           await startMicrophoneStream(sessionPromise);
@@ -1989,7 +1998,7 @@
 
       try {
         const apiKey = getConfiguredApiKey();
-        if (useHttpFallback || !apiKey) {
+        if (useHttpFallback || !apiKey || !apiKey.startsWith('AIza')) {
           await askGeminiHttpFallback(question);
         } else {
           const sessionPromise = await openSessionConnection();
@@ -2127,6 +2136,10 @@
       const role = String(getColumnValue(row, 'role') || '').trim();
       const roleNorm = role.toLowerCase().replace(/[\s_-]/g, '');
       const isFullAccess = roleNorm === 'superadmin' || roleNorm === 'admin';
+      const rawVoiceCell = String(getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice') || '').trim().toLowerCase();
+      const voiceAllowed = isFullAccess
+        ? (rawVoiceCell === '' ? true : parseBool(rawVoiceCell))
+        : parseBool(rawVoiceCell);
 
       return {
         userId: String(getColumnValue(row, 'user_id') || '').trim(),
@@ -2139,10 +2152,15 @@
           enquiry: isFullAccess || parseBool(getColumnValue(row, 'enquiry')),
           receivables: isFullAccess || parseBool(getColumnValue(row, 'receivables')),
           gatepass: isFullAccess || parseBool(getColumnValue(row, 'gatepass')),
-          ims: isFullAccess || parseBool(getColumnValue(row, 'ims'))
+          ims: isFullAccess || parseBool(getColumnValue(row, 'ims')),
+          voiceAgent: voiceAllowed
         }
       };
     }
+
+    window.hasVoiceAgentAccess = function() {
+      return Boolean(currentSession && currentSession.permissions && currentSession.permissions.voiceAgent);
+    };
 
     function applyRoleVisibility(session) {
       const perms = session.permissions;
@@ -2156,6 +2174,15 @@
       document.getElementById('cardReceivable').style.display = perms.receivables ? '' : 'none';
       document.getElementById('cardGatepass').style.display = perms.gatepass ? '' : 'none';
       document.getElementById('cardIms').style.display = perms.ims ? '' : 'none';
+
+      const voiceBtn = document.getElementById('voiceAgentBtn');
+      if (voiceBtn) {
+        const allowVoice = Boolean(perms.voiceAgent);
+        voiceBtn.classList.toggle('hidden-by-role', !allowVoice);
+        if (!allowVoice && typeof window.closeVoiceAgent === 'function') {
+          window.closeVoiceAgent();
+        }
+      }
 
       const visibleCards = [perms.enquiry, perms.receivables, perms.gatepass, perms.ims].filter(Boolean).length;
       const cardsGrid = document.getElementById('quickCardsGrid');
