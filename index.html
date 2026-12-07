@@ -580,7 +580,7 @@ tailwind.config = {
       <div>
         <h2 class="text-base sm:text-lg font-bold text-slate-900">Stock Reconciliation (Stock Reco) — <span class="font-mono text-xs sm:text-sm text-indigo-900">In/Out (Manual) vs Daily Summary</span></h2>
         <p class="text-xs text-slate-500">
-          Compares <span class="font-semibold text-slate-700">In/Out (Manual)</span> against the <span class="font-semibold text-slate-700">Daily Summary</span> workbook by <span class="font-semibold text-slate-700">SKU</span> and <span class="font-semibold text-slate-700">In/Out</span> direction to spot entries missing in In/Out Manual or added extra in In/Out Manual before IMS is updated.
+          Compares <span class="font-semibold text-slate-700">In/Out (Manual)</span> (<span class="font-semibold text-slate-700">Opening, Sale, Purchase, Coil Out, Coil In, Plate Out, Plate In, Production In, Adjustment</span>) against <span class="font-semibold text-slate-700">Daily Summary</span> (<span class="font-semibold text-slate-700">PURCHASE → Purchase, SALES → Sale, COIL_OUT → Coil Out, PRODUCTION_IN → Production In, GAS_CUTTING_OUT → Plate Out, GAS_CUTTING_IN → Plate In</span>) by <span class="font-semibold text-slate-700">Date + SKU + Direction + Remark</span>.
         </p>
       </div>
 
@@ -609,7 +609,8 @@ tailwind.config = {
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="sku">SKU <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="itemName">Item Name <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="direction">In/Out <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
-            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="summarySheets">Summary Sheets <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="remarkKey">Remark <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="summarySheets">Summary Sheet <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="summaryQty">Summary Qty <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="manualQty">In/Out Manual Qty <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="diffQty">Diff (Manual − Summary) <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
@@ -650,35 +651,40 @@ const DAILY_SUMMARY_TABS = [
     key: 'PURCHASE',
     label: 'PURCHASE',
     defaultDir: 'IN',
-    desc: 'Purchase inward (ACTUAL_QTY / INVOICE_QTY)',
+    mappedRemark: 'Purchase',
+    desc: 'Purchase inward (ACTUAL_QTY / INVOICE_QTY) → Purchase',
     variants: ['PURCHASE', 'Purchase', 'purchase', 'PURCHASES', 'Purchases']
   },
   {
     key: 'SALES',
     label: 'SALES',
     defaultDir: 'OUT',
-    desc: 'Sales outward (ACTUAL_QTY)',
+    mappedRemark: 'Sale',
+    desc: 'Sales outward (ACTUAL_QTY) → Sale',
     variants: ['SALES', 'Sales', 'sales', 'SALE', 'Sale', 'SALES SHEET', 'Sales Sheet']
   },
   {
     key: 'COIL_OUT',
     label: 'COIL_OUT',
     defaultDir: 'OUT',
-    desc: 'Coil given for production to CTL (WEIGHT)',
+    mappedRemark: 'Coil Out',
+    desc: 'Coil given to CTL for production (WEIGHT) → Coil Out',
     variants: ['COIL_OUT', 'COIL OUT', 'Coil Out', 'Coil_Out', 'CoilOut', 'COILOUT']
   },
   {
     key: 'PRODUCTION_IN',
     label: 'PRODUCTION_IN',
     defaultDir: 'IN',
-    desc: 'Sheets or plates produced from coils (WEIGHT)',
+    mappedRemark: 'Production In',
+    desc: 'Sheets/plates produced from coils (WEIGHT) → Production In',
     variants: ['PRODUCTION_IN', 'PRODUCTION IN', 'Production In', 'Production_In', 'ProductionIn', 'PRODUCTIONIN']
   },
   {
     key: 'GAS_CUTTING_OUT',
     label: 'GAS_CUTTING_OUT',
     defaultDir: 'OUT',
-    desc: 'Plates given for gas cutting (WEIGHT)',
+    mappedRemark: 'Plate Out',
+    desc: 'Plates given for gas cutting (WEIGHT) → Plate Out',
     variants: [
       'GAS_CUTTING_OUT', 'GAS CUTTING OUT', 'Gas Cutting Out', 'Gas_Cutting_Out',
       'GasCutting_Out', 'GasCuttingOut', 'GASCUTTINGOUT', 'GAS CUTTING (OUT)', 'GAS_CUTTING (OUT)'
@@ -688,7 +694,8 @@ const DAILY_SUMMARY_TABS = [
     key: 'GAS_CUTTING_IN',
     label: 'GAS_CUTTING_IN',
     defaultDir: 'IN',
-    desc: 'Output come from gas cutting (WEIGHT)',
+    mappedRemark: 'Plate In',
+    desc: 'Plates coming after gas cutting (WEIGHT) → Plate In',
     variants: [
       'GAS_CUTTING_IN', 'GAS CUTTING IN', 'Gas Cutting In', 'Gas_Cutting_In',
       'GasCutting_In', 'GasCuttingIn', 'GASCUTTINGIN', 'GAS CUTTING (IN)', 'GAS_CUTTING (IN)'
@@ -696,38 +703,41 @@ const DAILY_SUMMARY_TABS = [
   }
 ];
 
-const REMARKS_DEFINITIONS = [
-  { key: 'Opening', label: 'Opening', desc: 'Opening Stock Entry' },
-  { key: 'Sale', label: 'Sale', desc: 'Sales Dispatch / Outward' },
-  { key: 'Purchase', label: 'Purchase', desc: 'Purchase Inward' },
-  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil Given To CTL for Production' },
-  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of New Coil' },
-  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate Given For Gas Cutting' },
-  { key: 'Plate In', label: 'Plate In', desc: 'Plates That Comes after The Cutting' },
-  { key: 'Production In', label: 'Production In', desc: 'Sheets or Plates There were The out Put of The Coil' },
-  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment Stock Qty Transfer' }
-];
+const SUMMARY_SHEET_TO_REMARK = Object.fromEntries(
+  DAILY_SUMMARY_TABS.map(t => [t.key, t.mappedRemark])
+);
 
-// =================== GLOBAL STATE ===================
 let baseStockItems = [];
 let movementRows = [];
-let rawDailyByTab = {};
-let dailySummaryRows = [];
-let dailyFetchStats = {};
 let computedStockRows = [];
 let currentTableRows = [];
 let currentRemarksRows = [];
+let rawDailyByTab = {};
+let dailyFetchStats = {};
+let dailySummaryRows = [];
 let currentDailySummaryRows = [];
 let currentRecoRows = [];
 let activeDailySheetFilter = 'ALL';
 let activeRecoStatusFilter = 'ALL';
+let lastSyncDisplay = 'Never';
 let currentPage = 1;
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 let sortState = { key: 'qty', dir: 'desc' };
 let remarksSortState = { key: 'date', dir: 'desc' };
 let dailySortState = { key: 'date', dir: 'desc' };
 let recoSortState = { key: 'absDiff', dir: 'desc' };
-let lastSyncDisplay = 'Never';
+
+const REMARKS_DEFINITIONS = [
+  { key: 'Opening', label: 'Opening', desc: 'Opening stock balance' },
+  { key: 'Sale', label: 'Sale', desc: 'Sales outward movement' },
+  { key: 'Purchase', label: 'Purchase', desc: 'Purchase inward movement' },
+  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil given to CTL for production' },
+  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of new coil' },
+  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate given for gas cutting' },
+  { key: 'Plate In', label: 'Plate In', desc: 'Plates that come after gas cutting' },
+  { key: 'Production In', label: 'Production In', desc: 'Sheets or plates output of the coil' },
+  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment stock qty transfer' }
+];
 
 const multiSelects = {};
 const crossFilters = {
@@ -741,8 +751,8 @@ const crossFilters = {
 };
 const charts = {};
 
-if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
-  Chart.register(ChartDataLabels);
+if (window.Chart && window.ChartDataLabels) {
+  Chart.register(window.ChartDataLabels);
   Chart.defaults.font.family = "'Inter', sans-serif";
 }
 
@@ -1343,6 +1353,7 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
       parsedRows.push({
         id: `${tabMeta.key}-${idx + 1}`,
         sheetName: tabMeta.key,
+        mappedRemark: tabMeta.mappedRemark,
         direction: tabMeta.defaultDir,
         date: dateISO,
         sku: skuDisplay || '-',
@@ -1783,7 +1794,7 @@ async function syncFromGoogleSheet() {
     applyLoadedDatasets(
       imsRows,
       ioRows,
-      `Synced Data at ${nowTime}${ioWarning}${dailyNote}`,
+      `Synced Data from Google Sheet at ${nowTime}${ioWarning}${dailyNote}`,
       ioWarning ? 'warning' : 'success',
       nowTime,
       dailyByTab,
@@ -1796,7 +1807,7 @@ async function syncFromGoogleSheet() {
     applyLoadedDatasets(
       sample.imsRawRows,
       sample.ioRawRows,
-      `Live fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
+      `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
       'warning',
       `${fallbackTime} (Sample)`,
       sample.dailySummaryByTab,
@@ -2708,9 +2719,10 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     Boolean(document.getElementById('tableSearchInput').value.trim());
 
   const buckets = new Map();
-  const ensureBucket = (dateISO, skuNorm, skuDisplay, direction, fallbackName) => {
+  const ensureBucket = (dateISO, skuNorm, skuDisplay, direction, remarkKey, fallbackName) => {
     const dKey = dateISO || 'NO_DATE';
-    const key = `${dKey}__${skuNorm}__${direction}`;
+    const rKey = remarkKey || 'Unmapped';
+    const key = `${dKey}__${skuNorm}__${direction}__${rKey}`;
     if (!buckets.has(key)) {
       buckets.set(key, {
         date: dateISO || '',
@@ -2718,6 +2730,7 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
         skuNorm,
         itemName: imsNameByNormSku.get(skuNorm) || fallbackName || skuDisplay || skuNorm,
         direction,
+        remarkKey: rKey,
         summaryQty: 0,
         manualQty: 0,
         summaryCount: 0,
@@ -2738,7 +2751,8 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     if (hasStockNarrowing && !visibleSkuNormSet.has(d.skuNorm)) return;
 
     const dir = d.direction === 'IN' ? 'IN' : 'OUT';
-    const b = ensureBucket(d.date, d.skuNorm, d.sku, dir, d.itemName);
+    const mappedRemark = d.mappedRemark || SUMMARY_SHEET_TO_REMARK[d.sheetName] || 'Unmapped';
+    const b = ensureBucket(d.date, d.skuNorm, d.sku, dir, mappedRemark, d.itemName);
     b.summaryQty += d.qty;
     b.summaryCount += 1;
     b.summarySheetsSet.add(d.sheetName);
@@ -2753,7 +2767,8 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
 
     const dir = m.direction === 'IN' ? 'IN' : 'OUT';
-    const b = ensureBucket(m.date, skuNorm, m.sku, dir, m.itemName);
+    const remarkKey = m.remarkCanonical || 'Other';
+    const b = ensureBucket(m.date, skuNorm, m.sku, dir, remarkKey, m.itemName);
     b.manualQty += m.qty;
     b.manualCount += 1;
   });
@@ -2768,20 +2783,20 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     const dateLabel = b.date ? fmtDateDMY(b.date) : 'No Date';
 
     let status = 'RECONCILED';
-    let observation = `Matches Daily Summary (${b.summaryCount} Summary / ${b.manualCount} Manual)`;
+    let observation = `Matches on ${dateLabel} [${b.remarkKey}] (${b.summaryCount} Summary / ${b.manualCount} Manual)`;
 
     if (b.summaryQty > EPS && b.manualQty <= EPS) {
       status = 'MISSING_IN_MANUAL';
-      observation = `Missing in In/Out Manual on ${dateLabel} (${fmt(b.summaryQty, 2)} ${b.direction} in ${summarySheets})`;
+      observation = `Missing in In/Out Manual on ${dateLabel} (${fmt(b.summaryQty, 2)} ${b.direction} • ${b.remarkKey} in ${summarySheets})`;
     } else if (b.manualQty > EPS && b.summaryQty <= EPS) {
       status = 'EXTRA_IN_MANUAL';
-      observation = `Extra in In/Out Manual on ${dateLabel} (+${fmt(b.manualQty, 2)} ${b.direction}; not in Summary)`;
+      observation = `Extra in In/Out Manual on ${dateLabel} (+${fmt(b.manualQty, 2)} ${b.direction} • ${b.remarkKey}; not in Summary)`;
     } else if (absDiff > EPS && diffQty < 0) {
       status = 'PARTIAL_MISSING';
-      observation = `Short by ${fmt(absDiff, 2)} on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `Short by ${fmt(absDiff, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
     } else if (absDiff > EPS && diffQty > 0) {
       status = 'PARTIAL_EXTRA';
-      observation = `Extra +${fmt(diffQty, 2)} on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `Extra +${fmt(diffQty, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
     }
 
     rows.push({
@@ -2790,6 +2805,7 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
       skuNorm: b.skuNorm,
       itemName: b.itemName,
       direction: b.direction,
+      remarkKey: b.remarkKey,
       summarySheets,
       summaryQty: b.summaryQty,
       manualQty: b.manualQty,
@@ -2911,7 +2927,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
     if (activeRecoStatusFilter === 'RECONCILED' && r.status !== 'RECONCILED') return false;
 
     if (recoSearch) {
-      const hay = `${r.sku} ${r.itemName} ${r.direction} ${r.summarySheets} ${r.status} ${r.observation}`.toLowerCase();
+      const hay = `${r.sku} ${r.itemName} ${r.direction} ${r.remarkKey} ${r.summarySheets} ${r.status} ${r.observation}`.toLowerCase();
       if (!hay.includes(recoSearch)) return false;
     }
     return true;
@@ -2925,7 +2941,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
   const tbody = document.getElementById('recoTbody');
 
   if (!currentRecoRows.length) {
-    tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">No reconciliation items match the active filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400">No reconciliation items match the active filter.</td></tr>`;
     return;
   }
 
@@ -2955,6 +2971,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
         <td class="py-2 px-3 font-mono text-[11px] font-bold text-blue-900 whitespace-nowrap">${esc(r.sku)}</td>
         <td class="py-2 px-3 text-slate-800">${esc(r.itemName)}</td>
         <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${dirCls}">${esc(r.direction)}</span></td>
+        <td class="py-2 px-3 font-semibold text-indigo-900 whitespace-nowrap">${esc(r.remarkKey)}</td>
         <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${esc(r.summarySheets)}</td>
         <td class="py-2 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${fmt(r.summaryQty, 2)}</td>
         <td class="py-2 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${fmt(r.manualQty, 2)}</td>
@@ -3212,7 +3229,7 @@ document.getElementById('exportDailySummaryCsvBtn').addEventListener('click', ()
 
 document.getElementById('exportRecoCsvBtn').addEventListener('click', () => {
   if (!currentRecoRows.length) return;
-  const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Summary Sheets', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
+  const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Remark', 'Summary Sheet', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
   const lines = [headers.map(csvCell).join(',')];
   currentRecoRows.forEach(r => {
     lines.push([
@@ -3220,6 +3237,7 @@ document.getElementById('exportRecoCsvBtn').addEventListener('click', () => {
       csvCell(r.sku),
       csvCell(r.itemName),
       csvCell(r.direction),
+      csvCell(r.remarkKey),
       csvCell(r.summarySheets),
       r.summaryQty.toFixed(2),
       r.manualQty.toFixed(2),
