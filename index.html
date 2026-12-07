@@ -1317,10 +1317,31 @@
       if (!cleanText || typeof window.speechSynthesis === 'undefined') return false;
       try {
         window.speechSynthesis.cancel();
-      useHttpFallback = false;
-      useBrowserSpeechFallback = false;
-      appendVoiceMessage('agent', val ? 'Gemini API key saved in this browser for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
-    };
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        window.speechSynthesis.speak(utterance);
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function startBrowserSpeechRecognition(onSpokenQuestion) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return false;
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'en-IN';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        rec.onresult = (event) => {
+          const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
+          if (!transcript) return;
+          appendVoiceMessage('director', transcript, false);
+          if (typeof onSpokenQuestion === 'function') {
+            onSpokenQuestion(transcript);
+          }
+        };
 
         rec.onerror = () => {};
         rec.onend = () => {
@@ -1571,27 +1592,34 @@
           speakWithBrowserSpeechSynthesis(cleanText);
           return;
         }
-        const result = await resp.json();
-        const part = result?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-        if (!part?.inlineData?.data) {
+
+        const data = await resp.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find((p) => p?.inlineData?.data && String(p.inlineData.mimeType || '').startsWith('audio/'));
+        if (!audioPart?.inlineData?.data) {
           speakWithBrowserSpeechSynthesis(cleanText);
           return;
         }
 
-        const mimeType = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
-        const rateMatch = mimeType.match(/rate=(\d+)/);
-        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-        const pcmBytes = decodeBase64(part.inlineData.data);
-        const pcm16 = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, Math.floor(pcmBytes.byteLength / 2));
-        const wavBlob = pcm16ToWavBlob(pcm16, sampleRate, 1);
-        const audioUrl = URL.createObjectURL(wavBlob);
+        const mimeType = String(audioPart.inlineData.mimeType || '');
+        const pcmBytes = decodeBase64(audioPart.inlineData.data);
+        const int16 = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, Math.floor(pcmBytes.byteLength / 2));
+        const wavBlob = mimeType.toLowerCase().includes('wav')
+          ? new Blob([pcmBytes], { type: 'audio/wav' })
+          : pcm16ToWavBlob(int16, OUTPUT_SAMPLE_RATE, 1);
 
+        const audioUrl = URL.createObjectURL(wavBlob);
         stopOutputAudioQueue();
         const audio = new Audio(audioUrl);
         activeAudioElement = audio;
         audio.onended = () => {
           URL.revokeObjectURL(audioUrl);
           if (activeAudioElement === audio) activeAudioElement = null;
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(audioUrl);
+          if (activeAudioElement === audio) activeAudioElement = null;
+          speakWithBrowserSpeechSynthesis(cleanText);
         };
         await audio.play();
       } catch (_err) {
@@ -1605,50 +1633,52 @@
       const localReply = buildLocalPortalReply(question);
 
       if (!apiKey) {
-        appendVoiceMessage('agent', `${localReply} (No Gemini API key configured.)`, false);
-        speakWithBrowserSpeechSynthesis(localReply);
-        return;
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: question }] }],
-          systemInstruction: {
-            parts: [{ text: getPortalContextInstruction() }]
-          }
-        })
-      });
-
-      if (!resp.ok) {
-        const keyHint = !apiKey.startsWith('AIza')
-          ? ' Standard Gemini API keys start with "AIza"; "AQ..." keys are rejected by direct Gemini API calls.'
-          : ' Verify your key in Google AI Studio.';
-        const reason = resp.status === 401 || resp.status === 403
-          ? `HTTP ${resp.status} — API key rejected or unauthorized`
-          : `HTTP ${resp.status}`;
-        appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}.${keyHint})`, false);
-        speakWithBrowserSpeechSynthesis(localReply);
-        return;
-      }
-
-      const data = await resp.json();
-      const answer = data?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || '')
-        .join('')
-        .trim();
-
-      if (!answer) {
         appendVoiceMessage('agent', localReply, false);
         speakWithBrowserSpeechSynthesis(localReply);
         return;
       }
 
-      appendVoiceMessage('agent', answer, false);
-      await speakTextWithGeminiTts(answer, selectedVoice);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: question }] }],
+            systemInstruction: {
+              parts: [{ text: getPortalContextInstruction() }]
+            }
+          })
+        });
+
+        if (!resp.ok) {
+          const reason = resp.status === 401 || resp.status === 403
+            ? `HTTP ${resp.status} — API key rejected or unauthorized`
+            : `HTTP ${resp.status}`;
+          appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}; verify your key in Google AI Studio.)`, false);
+          speakWithBrowserSpeechSynthesis(localReply);
+          return;
+        }
+
+        const data = await resp.json();
+        const answer = data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || '')
+          .join('')
+          .trim();
+
+        if (!answer) {
+          appendVoiceMessage('agent', localReply, false);
+          speakWithBrowserSpeechSynthesis(localReply);
+          return;
+        }
+
+        appendVoiceMessage('agent', answer, false);
+        await speakTextWithGeminiTts(answer, selectedVoice);
+      } catch (_err) {
+        appendVoiceMessage('agent', localReply, false);
+        speakWithBrowserSpeechSynthesis(localReply);
+      }
     }
 
     function getPortalContextInstruction() {
