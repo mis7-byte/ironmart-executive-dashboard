@@ -1192,7 +1192,7 @@
   <script type="module">
     import { GoogleGenAI, Modality } from 'https://esm.sh/@google/genai';
 
-    const DEFAULT_GEMINI_API_KEY = '';
+    const DEFAULT_GEMINI_API_KEY = 'AQ.Ab8RN6KjjmsXBUf3u0btN1zZdmJZH2rIwxEc_7Skj1Lw0DdusA';
     const VOICE_KEY_STORAGE = 'ironmart_gemini_api_key_v1';
     const LIVE_MODEL = 'gemini-3.1-flash-live-preview';
     const TEXT_MODEL = 'gemini-3-flash-preview';
@@ -1233,11 +1233,22 @@
       if (!keyInput) return;
       try {
         const stored = sessionStorage.getItem(VOICE_KEY_STORAGE) || localStorage.getItem(VOICE_KEY_STORAGE) || '';
-        if (stored && !keyInput.value) {
-          keyInput.value = stored;
+        const effectiveKey = (stored || '').trim() || DEFAULT_GEMINI_API_KEY;
+        if (effectiveKey && !keyInput.value) {
+          keyInput.value = effectiveKey;
         }
-      } catch (_e) {}
+        if (effectiveKey && !stored) {
+          sessionStorage.setItem(VOICE_KEY_STORAGE, effectiveKey);
+          localStorage.setItem(VOICE_KEY_STORAGE, effectiveKey);
+        }
+      } catch (_e) {
+        if (DEFAULT_GEMINI_API_KEY && !keyInput.value) {
+          keyInput.value = DEFAULT_GEMINI_API_KEY;
+        }
+      }
     }
+
+    hydrateSavedApiKeyInput();
 
     window.saveVoiceApiKey = function() {
       const keyInput = document.getElementById('voiceApiKeyInput');
