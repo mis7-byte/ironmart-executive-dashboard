@@ -1317,48 +1317,10 @@
       if (!cleanText || typeof window.speechSynthesis === 'undefined') return false;
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 800));
-        utter.rate = 1.0;
-        utter.pitch = 1.0;
-        window.speechSynthesis.speak(utter);
-        return true;
-      } catch (_e) {
-        return false;
-      }
-    }
-
-    function startBrowserSpeechRecognition(onFinalTranscript) {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) return false;
-
-      try {
-        const rec = new SpeechRec();
-        rec.lang = 'en-IN';
-        rec.continuous = true;
-        rec.interimResults = true;
-
-        rec.onresult = (event) => {
-          let interim = '';
-          let finalText = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0]?.transcript || '';
-            if (event.results[i].isFinal) {
-              finalText += transcript;
-            } else {
-              interim += transcript;
-            }
-          }
-          if (interim.trim()) {
-            updateDraftMessage('director', interim.trim());
-          }
-          if (finalText.trim()) {
-            appendVoiceMessage('director', finalText.trim(), false);
-            currentDirectorDraftEl = null;
-            if (typeof onFinalTranscript === 'function') {
-              onFinalTranscript(finalText.trim());
-            }
-          }
-        };
+      useHttpFallback = false;
+      useBrowserSpeechFallback = false;
+      appendVoiceMessage('agent', val ? 'Gemini API key saved in this browser for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
+    };
 
         rec.onerror = () => {};
         rec.onend = () => {
@@ -1582,7 +1544,7 @@
       if (!cleanText) return;
 
       const apiKey = getConfiguredApiKey();
-      if (!apiKey || !apiKey.startsWith('AIza')) {
+      if (!apiKey) {
         speakWithBrowserSpeechSynthesis(cleanText);
         return;
       }
@@ -1648,16 +1610,6 @@
         return;
       }
 
-      if (!apiKey.startsWith('AIza')) {
-        appendVoiceMessage(
-          'agent',
-          `${localReply} (Configured key does not start with "AIza", so direct Gemini API is skipped—paste a standard Google AI Studio API key starting with "AIza" if you want cloud Gemini replies.)`,
-          false
-        );
-        speakWithBrowserSpeechSynthesis(localReply);
-        return;
-      }
-
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const resp = await fetch(url, {
@@ -1672,10 +1624,13 @@
       });
 
       if (!resp.ok) {
+        const keyHint = !apiKey.startsWith('AIza')
+          ? ' Standard Gemini API keys start with "AIza"; "AQ..." keys are rejected by direct Gemini API calls.'
+          : ' Verify your key in Google AI Studio.';
         const reason = resp.status === 401 || resp.status === 403
           ? `HTTP ${resp.status} — API key rejected or unauthorized`
           : `HTTP ${resp.status}`;
-        appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}; verify your key in Google AI Studio.)`, false);
+        appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}.${keyHint})`, false);
         speakWithBrowserSpeechSynthesis(localReply);
         return;
       }
@@ -1942,7 +1897,7 @@
       hydrateSavedApiKeyInput();
       const apiKey = getConfiguredApiKey();
 
-      if (apiKey && apiKey.startsWith('AIza') && !useHttpFallback) {
+      if (apiKey && !useHttpFallback) {
         try {
           const sessionPromise = await openSessionConnection();
           await startMicrophoneStream(sessionPromise);
@@ -1998,7 +1953,7 @@
 
       try {
         const apiKey = getConfiguredApiKey();
-        if (useHttpFallback || !apiKey || !apiKey.startsWith('AIza')) {
+        if (useHttpFallback || !apiKey) {
           await askGeminiHttpFallback(question);
         } else {
           const sessionPromise = await openSessionConnection();
