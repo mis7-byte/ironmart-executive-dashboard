@@ -1297,113 +1297,210 @@
 
       if (pill) {
         pill.textContent = connected ? (modeLabel || 'Live') : 'Offline';
-        pill.classList.toggle('connected', connected);
+        pill.classList.toggle('connected', Boolean(connected));
       }
       if (fab) {
-        fab.classList.toggle('live', connected);
+        fab.classList.toggle('live', Boolean(connected));
       }
-      if (startBtn) startBtn.disabled = connected;
-      if (stopBtn) stopBtn.disabled = !connected;
-      if (voiceSelect) voiceSelect.disabled = connected;
-      if (hint) {
-        hint.textContent = connected
-          ? 'Listening... speak naturally or type below'
-          : 'Tap Start Voice to begin speaking';
+      if (startBtn) {
+        startBtn.disabled = Boolean(connected);
+      }
+      if (stopBtn) {
+        stopBtn.disabled = !connected;
+      }
+      if (voiceSelect) {
+        voiceSelect.disabled = Boolean(connected);
+      }
+      if (hint && !connected) {
+        hint.textContent = 'Speak or type a question for spoken answers';
       }
     }
 
     function speakWithBrowserSpeechSynthesis(text) {
       const cleanText = String(text || '').trim();
-      if (!cleanText || typeof window.speechSynthesis === 'undefined') return false;
+      if (!cleanText || typeof window.speechSynthesis === 'undefined') return;
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.rate = 1.02;
+        utterance.pitch = 1.0;
         window.speechSynthesis.speak(utterance);
-        return true;
-      } catch (_e) {
-        return false;
-      }
-    }
-
-    function startBrowserSpeechRecognition(onSpokenQuestion) {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) return false;
-      try {
-        const rec = new SpeechRec();
-        rec.lang = 'en-IN';
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-
-        rec.onresult = (event) => {
-          const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
-          if (!transcript) return;
-          appendVoiceMessage('director', transcript, false);
-          if (typeof onSpokenQuestion === 'function') {
-            onSpokenQuestion(transcript);
-          }
-        };
-
-        rec.onerror = () => {};
-        rec.onend = () => {
-          if (isSessionActive && useBrowserSpeechFallback && browserRecognition === rec) {
-            try { rec.start(); } catch (_e) {}
-          }
-        };
-
-        browserRecognition = rec;
-        rec.start();
-        return true;
-      } catch (_e) {
-        browserRecognition = null;
-        return false;
-      }
+      } catch (_err) {}
     }
 
     function stopBrowserSpeechRecognition() {
-      const rec = browserRecognition;
-      browserRecognition = null;
-      if (rec) {
+      if (browserRecognition) {
         try {
-          rec.onend = null;
-          rec.stop();
-        } catch (_e) {}
-      }
-      if (typeof window.speechSynthesis !== 'undefined') {
-        try { window.speechSynthesis.cancel(); } catch (_e) {}
+          browserRecognition.onresult = null;
+          browserRecognition.onerror = null;
+          browserRecognition.onend = null;
+          browserRecognition.stop();
+        } catch (_err) {}
+        browserRecognition = null;
       }
     }
 
+    function startBrowserSpeechRecognition(onFinalTranscript) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return false;
+      stopBrowserSpeechRecognition();
+
+      try {
+        const recognition = new SpeechRec();
+        recognition.lang = 'en-IN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = res?.[0]?.transcript || '';
+            if (res.isFinal) {
+              finalText += transcript;
+            } else {
+              interim += transcript;
+            }
+          }
+
+          if (interim.trim()) {
+            updateDraftMessage('director', interim.trim());
+          }
+          if (finalText.trim()) {
+            finalizeTurnDrafts();
+            const cleanQuestion = finalText.trim();
+            appendVoiceMessage('director', cleanQuestion, false);
+            if (typeof onFinalTranscript === 'function') {
+              onFinalTranscript(cleanQuestion);
+            }
+          }
+        };
+
+        recognition.onerror = () => {};
+        recognition.onend = () => {
+          if (isSessionActive && useBrowserSpeechFallback && browserRecognition === recognition) {
+            try { recognition.start(); } catch (_err) {}
+          }
+        };
+
+        recognition.start();
+        browserRecognition = recognition;
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function readLiveDashboardSnapshot() {
+      const sections = [];
+      const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
+      const session = window.currentSession || null;
+      const userName = session?.fullName || session?.loginId || 'Director';
+      const userRole = session?.role || 'Executive';
+      const allowedModules = session?.permissions
+        ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k).join(', ')
+        : 'none';
+
+      sections.push(`User: ${userName} (${userRole}) | Allowed Modules: ${allowedModules || 'none'} | Active View: ${activeTitle}`);
+
+      const homeViewEl = document.getElementById('homeView');
+      const isHomeVisible = homeViewEl && window.getComputedStyle(homeViewEl).display !== 'none';
+      if (isHomeVisible) {
+        const cards = Array.from(homeViewEl.querySelectorAll('.quick-card'))
+          .filter((c) => window.getComputedStyle(c).display !== 'none')
+          .map((c) => c.textContent.replace(/\s+/g, ' ').trim());
+        if (cards.length) {
+          sections.push(`Home Quick Cards: ${cards.join(' | ')}`);
+        }
+      }
+
+      const iframeEl = document.getElementById('moduleFrame');
+      const isFrameVisible = iframeEl && window.getComputedStyle(iframeEl).display !== 'none';
+      if (isFrameVisible) {
+        sections.push(`Active Module Frame: ${iframeEl.getAttribute('src') || 'unknown'}`);
+        try {
+          const doc = iframeEl.contentDocument || iframeEl.contentWindow?.document;
+          if (doc && doc.body) {
+            const kpiCards = Array.from(doc.querySelectorAll('[class*="kpi"], [class*="card"], [data-kpi], h1, h2, h3'))
+              .map((el) => el.textContent.replace(/\s+/g, ' ').trim())
+              .filter((txt) => txt.length > 1 && txt.length < 240);
+
+            const uniqueSnippets = [];
+            const seen = new Set();
+            for (const item of kpiCards) {
+              if (!seen.has(item)) {
+                seen.add(item);
+                uniqueSnippets.push(item);
+              }
+              if (uniqueSnippets.length >= 25) break;
+            }
+            if (uniqueSnippets.length) {
+              sections.push(`Visible Module Metrics & Headings: ${uniqueSnippets.join(' || ')}`);
+            }
+
+            const rows = Array.from(doc.querySelectorAll('table tr'))
+              .slice(0, 12)
+              .map((tr) => Array.from(tr.querySelectorAll('th, td'))
+                .map((cell) => cell.textContent.replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join(' | '))
+              .filter(Boolean);
+            if (rows.length) {
+              sections.push(`Visible Module Table Rows (top ${rows.length}): ${rows.join(' // ')}`);
+            }
+
+            const bodyText = (doc.body.innerText || '').replace(/\s+/g, ' ').trim();
+            if (bodyText) {
+              sections.push(`Module Text Excerpt: ${bodyText.slice(0, 1800)}`);
+            }
+          }
+        } catch (_crossOriginOrAccessErr) {
+          sections.push('Module frame contents could not be read directly (cross-origin or restricted frame).');
+        }
+      }
+
+      return sections.join('\n');
+    }
+
     function buildLocalPortalReply(question) {
-      const q = String(question || '').toLowerCase();
+      const q = String(question || '').toLowerCase().trim();
+      const snapshot = readLiveDashboardSnapshot();
       const session = window.currentSession || null;
       const userName = session?.fullName || session?.loginId || 'Director';
       const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
-      const allowedModules = session?.permissions
-        ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k)
-        : [];
 
-      if (q.includes('ims') || q.includes('stock') || q.includes('inventory')) {
-        const hasIms = allowedModules.includes('ims');
-        return `Hello ${userName}, you are currently viewing ${activeTitle}. ${
-          hasIms
-            ? 'Your account has IMS access enabled—open the IMS module from the sidebar or quick card to view reverse-calculated closing stock, IN/OUT movements, and item bifurcation.'
-            : 'IMS access is not enabled on your active session.'
-        }`;
+      const iframeEl = document.getElementById('moduleFrame');
+      const isFrameVisible = iframeEl && window.getComputedStyle(iframeEl).display !== 'none';
+      if (isFrameVisible) {
+        try {
+          const doc = iframeEl.contentDocument || iframeEl.contentWindow?.document;
+          if (doc && doc.body) {
+            const rows = Array.from(doc.querySelectorAll('table tr'))
+              .map((tr) => Array.from(tr.querySelectorAll('th, td'))
+                .map((cell) => cell.textContent.replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join(' | '))
+              .filter(Boolean);
+
+            const terms = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+            const matchedRows = terms.length
+              ? rows.filter((r) => terms.some((t) => r.toLowerCase().includes(t))).slice(0, 5)
+              : rows.slice(1, 6);
+
+            if (matchedRows.length) {
+              return `From ${activeTitle} (${userName}), matching visible records: ${matchedRows.join(' ; ')}.`;
+            }
+
+            const visibleText = (doc.body.innerText || '').replace(/\s+/g, ' ').trim();
+            if (visibleText) {
+              return `Currently on ${activeTitle} (${userName}). Visible dashboard summary: ${visibleText.slice(0, 420)}.`;
+            }
+          }
+        } catch (_err) {}
       }
 
-      if (q.includes('receivable') || q.includes('due') || q.includes('payment') || q.includes('aging')) {
-        return `Hello ${userName}, Receivables analytics is available via the Receivable navigation tab when permitted on your account.`;
-      }
-
-      if (q.includes('gatepass') || q.includes('vehicle') || q.includes('logistics')) {
-        return `Hello ${userName}, Gatepass & vehicle movement logs are accessible from the Gatepass section when enabled for your role.`;
-      }
-
-      if (q.includes('enquiry') || q.includes('lead') || q.includes('sales')) {
-        return `Hello ${userName}, Enquiry pipeline and conversion metrics are available from the Enquiry tab when enabled for your role.`;
-      }
-
-      return `Hello ${userName}, you are on ${activeTitle} with access to: ${allowedModules.length ? allowedModules.join(', ') : 'Home'}. You can ask about IMS stock, receivables, gatepass, or enquiries.`;
+      return `Hello ${userName}, you are currently on ${activeTitle}. Live screen context: ${snapshot.replace(/\s+/g, ' ').slice(0, 320)}.`;
     }
 
     function pcm16ToWavBlob(pcm16Array, sampleRate = 24000, numChannels = 1) {
@@ -1689,14 +1786,17 @@
       const allowedModules = session?.permissions
         ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k).join(', ')
         : 'none';
+      const liveSnapshot = readLiveDashboardSnapshot();
 
       return [
         'You are the Executive Voice Assistant for Ironmart Pvt. Ltd.',
         `Current user: ${userName} (Role: ${userRole}).`,
         `Active portal view: ${activeTitle}.`,
         `Enabled modules for this user: ${allowedModules || 'none'}.`,
-        'Give clear, concise, executive-ready spoken answers suited for voice playback.'
-      ].join(' ');
+        'Ground your answers strictly in the live dashboard snapshot below. Do not invent numbers, stock figures, or module data that are not present in the snapshot; if data is not visible on the current screen, state clearly what is visible and suggest opening or filtering that view.',
+        'Give clear, concise, executive-ready spoken answers suited for voice playback.',
+        `LIVE DASHBOARD SNAPSHOT:\n${liveSnapshot}`
+      ].join('\n');
     }
 
     async function playModelAudioChunk(base64Audio) {
