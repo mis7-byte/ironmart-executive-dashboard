@@ -1400,22 +1400,22 @@
           hasIms
             ? 'Your account has IMS access enabled—open the IMS module from the sidebar or quick card to view reverse-calculated closing stock, IN/OUT movements, and item bifurcation.'
             : 'IMS access is not enabled on your active session.'
-        } (Running in local fallback mode without a Gemini API key.)`;
+        }`;
       }
 
       if (q.includes('receivable') || q.includes('due') || q.includes('payment') || q.includes('aging')) {
-        return `Hello ${userName}, Receivables analytics is available via the Receivable navigation tab when permitted on your account. (Running in local fallback mode without a Gemini API key.)`;
+        return `Hello ${userName}, Receivables analytics is available via the Receivable navigation tab when permitted on your account.`;
       }
 
       if (q.includes('gatepass') || q.includes('vehicle') || q.includes('logistics')) {
-        return `Hello ${userName}, Gatepass & vehicle movement logs are accessible from the Gatepass section when enabled for your role. (Running in local fallback mode without a Gemini API key.)`;
+        return `Hello ${userName}, Gatepass & vehicle movement logs are accessible from the Gatepass section when enabled for your role.`;
       }
 
       if (q.includes('enquiry') || q.includes('lead') || q.includes('sales')) {
-        return `Hello ${userName}, Enquiry pipeline and conversion metrics are available from the Enquiry tab when enabled for your role. (Running in local fallback mode without a Gemini API key.)`;
+        return `Hello ${userName}, Enquiry pipeline and conversion metrics are available from the Enquiry tab when enabled for your role.`;
       }
 
-      return `Hello ${userName}, you are on ${activeTitle} with access to: ${allowedModules.length ? allowedModules.join(', ') : 'Home'}. Add a Gemini API key above for full AI responses, or ask about IMS stock, receivables, gatepass, or enquiries.`;
+      return `Hello ${userName}, you are on ${activeTitle} with access to: ${allowedModules.length ? allowedModules.join(', ') : 'Home'}. You can ask about IMS stock, receivables, gatepass, or enquiries.`;
     }
 
     function pcm16ToWavBlob(pcm16Array, sampleRate = 24000, numChannels = 1) {
@@ -1657,7 +1657,7 @@
 
       if (!resp.ok) {
         const localReply = buildLocalPortalReply(question);
-        appendVoiceMessage('agent', `${localReply} (Note: Gemini API request returned HTTP ${resp.status}; verify your API key if needed.)`, false);
+        appendVoiceMessage('agent', `${localReply} (Gemini API returned HTTP ${resp.status} for the configured key—check your API key in Google AI Studio.)`, false);
         speakWithBrowserSpeechSynthesis(localReply);
         return;
       }
@@ -1869,7 +1869,6 @@
               appendVoiceMessage('agent', 'Live WebSocket is blocked in this preview frame. You can still type questions below for text & voice answers.');
               return;
             }
-            appendVoiceMessage('agent', 'Voice connection encountered an error. Please try again.');
             cleanupMediaAndSession(false);
           },
           onclose: () => {
@@ -1985,7 +1984,9 @@
         }
       } catch (err) {
         const fallbackReply = buildLocalPortalReply(question);
-        appendVoiceMessage('agent', `${fallbackReply} (${err?.message || 'Fallback active'})`);
+        const msg = String(err?.message || '');
+        const isSandboxWsBlock = msg.toLowerCase().includes('websocket');
+        appendVoiceMessage('agent', isSandboxWsBlock ? fallbackReply : `${fallbackReply} (${msg || 'Fallback active'})`);
         speakWithBrowserSpeechSynthesis(fallbackReply);
       } finally {
         if (sendBtn) sendBtn.disabled = false;
