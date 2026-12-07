@@ -1634,10 +1634,20 @@
     async function askGeminiHttpFallback(question) {
       const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
       const apiKey = getConfiguredApiKey();
+      const localReply = buildLocalPortalReply(question);
 
       if (!apiKey) {
-        const localReply = buildLocalPortalReply(question);
-        appendVoiceMessage('agent', localReply, false);
+        appendVoiceMessage('agent', `${localReply} (No Gemini API key configured.)`, false);
+        speakWithBrowserSpeechSynthesis(localReply);
+        return;
+      }
+
+      if (!apiKey.startsWith('AIza')) {
+        appendVoiceMessage(
+          'agent',
+          `${localReply} (Configured key does not start with "AIza", so Gemini API is skipped—paste a standard Google AI Studio API key starting with "AIza" if you want cloud Gemini replies.)`,
+          false
+        );
         speakWithBrowserSpeechSynthesis(localReply);
         return;
       }
@@ -1656,8 +1666,10 @@
       });
 
       if (!resp.ok) {
-        const localReply = buildLocalPortalReply(question);
-        appendVoiceMessage('agent', `${localReply} (Gemini API returned HTTP ${resp.status} for the configured key—check your API key in Google AI Studio.)`, false);
+        const reason = resp.status === 401 || resp.status === 403
+          ? `HTTP ${resp.status} — API key rejected or unauthorized`
+          : `HTTP ${resp.status}`;
+        appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}; verify your key in Google AI Studio.)`, false);
         speakWithBrowserSpeechSynthesis(localReply);
         return;
       }
@@ -1669,7 +1681,9 @@
         .trim();
 
       if (!answer) {
-        throw new Error('No response returned from Gemini.');
+        appendVoiceMessage('agent', localReply, false);
+        speakWithBrowserSpeechSynthesis(localReply);
+        return;
       }
 
       appendVoiceMessage('agent', answer, false);
