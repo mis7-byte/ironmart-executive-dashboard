@@ -688,6 +688,42 @@
       font-weight: 600;
     }
 
+    .voice-key-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .voice-key-input {
+      flex: 1;
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid #fdba74;
+      background: #ffffff;
+      color: #18181b;
+      outline: none;
+    }
+
+    .voice-key-input:focus {
+      border-color: var(--brand-orange);
+    }
+
+    .voice-key-save-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: #18181b;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .voice-key-save-btn:hover {
+      background: var(--brand-orange);
+    }
+
     .voice-transcript-box {
       flex: 1;
       overflow-y: auto;
@@ -1121,6 +1157,16 @@
             <option value="Fenrir">Fenrir</option>
           </select>
         </div>
+        <div class="voice-key-row">
+          <input
+            type="password"
+            id="voiceApiKeyInput"
+            class="voice-key-input"
+            placeholder="Optional Gemini API key (uses browser voice fallback if blank)"
+            autocomplete="off"
+          />
+          <button type="button" id="voiceSaveKeyBtn" class="voice-key-save-btn" onclick="saveVoiceApiKey()">Save Key</button>
+        </div>
       </div>
 
       <div id="voiceTranscriptBox" class="voice-transcript-box">
@@ -1146,7 +1192,8 @@
   <script type="module">
     import { GoogleGenAI, Modality } from 'https://esm.sh/@google/genai';
 
-    const GEMINI_API_KEY = '';
+    const DEFAULT_GEMINI_API_KEY = '';
+    const VOICE_KEY_STORAGE = 'ironmart_gemini_api_key_v1';
     const LIVE_MODEL = 'gemini-3.1-flash-live-preview';
     const TEXT_MODEL = 'gemini-3-flash-preview';
     const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
@@ -1156,6 +1203,8 @@
     let liveSessionPromise = null;
     let isSessionActive = false;
     let useHttpFallback = false;
+    let useBrowserSpeechFallback = false;
+    let browserRecognition = null;
     let activeAudioElement = null;
     let inputAudioCtx = null;
     let outputAudioCtx = null;
@@ -1170,11 +1219,49 @@
     let currentDirectorText = '';
     let currentAgentText = '';
 
+    function getConfiguredApiKey() {
+      try {
+        const stored = sessionStorage.getItem(VOICE_KEY_STORAGE) || localStorage.getItem(VOICE_KEY_STORAGE) || '';
+        if (stored.trim()) return stored.trim();
+      } catch (_e) {}
+      const inputVal = document.getElementById('voiceApiKeyInput')?.value?.trim() || '';
+      return inputVal || DEFAULT_GEMINI_API_KEY;
+    }
+
+    function hydrateSavedApiKeyInput() {
+      const keyInput = document.getElementById('voiceApiKeyInput');
+      if (!keyInput) return;
+      try {
+        const stored = sessionStorage.getItem(VOICE_KEY_STORAGE) || localStorage.getItem(VOICE_KEY_STORAGE) || '';
+        if (stored && !keyInput.value) {
+          keyInput.value = stored;
+        }
+      } catch (_e) {}
+    }
+
+    window.saveVoiceApiKey = function() {
+      const keyInput = document.getElementById('voiceApiKeyInput');
+      if (!keyInput) return;
+      const val = keyInput.value.trim();
+      try {
+        if (val) {
+          sessionStorage.setItem(VOICE_KEY_STORAGE, val);
+          localStorage.setItem(VOICE_KEY_STORAGE, val);
+        } else {
+          sessionStorage.removeItem(VOICE_KEY_STORAGE);
+          localStorage.removeItem(VOICE_KEY_STORAGE);
+        }
+      } catch (_e) {}
+      useHttpFallback = false;
+      useBrowserSpeechFallback = false;
+      appendVoiceMessage('agent', val ? 'Gemini API key saved for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
+    };
+
     const recorderWorkletCode = `
       class DirectorRecorderProcessor extends AudioWorkletProcessor {
         process(inputs) {
           const input = inputs[0];
-          if (input && input.length > 0 && input[0].length > 0) {
+          if (input && input[0] && input[0].length > 0) {
             this.port.postMessage(new Float32Array(input[0]));
           }
           return true;
@@ -1182,6 +1269,179 @@
       }
       registerProcessor('director-recorder-processor', DirectorRecorderProcessor);
     `;
+
+    function setVoiceUiState(connected, modeLabel = '') {
+      isSessionActive = connected;
+      const pill = document.getElementById('voiceStatusPill');
+      const fab = document.getElementById('voiceAgentBtn');
+      const startBtn = document.getElementById('voiceStartBtn');
+      const stopBtn = document.getElementById('voiceStopBtn');
+      const voiceSelect = document.getElementById('voiceNameSelect');
+      const hint = document.getElementById('voiceHintText');
+
+      if (pill) {
+        pill.textContent = connected ? (modeLabel || 'Live') : 'Offline';
+        pill.classList.toggle('connected', connected);
+      }
+      if (fab) {
+        fab.classList.toggle('live', connected);
+      }
+      if (startBtn) startBtn.disabled = connected;
+      if (stopBtn) stopBtn.disabled = !connected;
+      if (voiceSelect) voiceSelect.disabled = connected;
+      if (hint) {
+        hint.textContent = connected
+          ? 'Listening... speak naturally or type below'
+          : 'Tap Start Voice to begin speaking';
+      }
+    }
+
+    function speakWithBrowserSpeechSynthesis(text) {
+      const cleanText = String(text || '').trim();
+      if (!cleanText || typeof window.speechSynthesis === 'undefined') return false;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 800));
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function startBrowserSpeechRecognition(onFinalTranscript) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return false;
+
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'en-IN';
+        rec.continuous = true;
+        rec.interimResults = true;
+
+        rec.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0]?.transcript || '';
+            if (event.results[i].isFinal) {
+              finalText += transcript;
+            } else {
+              interim += transcript;
+            }
+          }
+          if (interim.trim()) {
+            updateDraftMessage('director', interim.trim());
+          }
+          if (finalText.trim()) {
+            appendVoiceMessage('director', finalText.trim(), false);
+            currentDirectorDraftEl = null;
+            if (typeof onFinalTranscript === 'function') {
+              onFinalTranscript(finalText.trim());
+            }
+          }
+        };
+
+        rec.onerror = () => {};
+        rec.onend = () => {
+          if (isSessionActive && useBrowserSpeechFallback && browserRecognition === rec) {
+            try { rec.start(); } catch (_e) {}
+          }
+        };
+
+        browserRecognition = rec;
+        rec.start();
+        return true;
+      } catch (_e) {
+        browserRecognition = null;
+        return false;
+      }
+    }
+
+    function stopBrowserSpeechRecognition() {
+      const rec = browserRecognition;
+      browserRecognition = null;
+      if (rec) {
+        try {
+          rec.onend = null;
+          rec.stop();
+        } catch (_e) {}
+      }
+      if (typeof window.speechSynthesis !== 'undefined') {
+        try { window.speechSynthesis.cancel(); } catch (_e) {}
+      }
+    }
+
+    function buildLocalPortalReply(question) {
+      const q = String(question || '').toLowerCase();
+      const session = window.currentSession || null;
+      const userName = session?.fullName || session?.loginId || 'Director';
+      const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
+      const allowedModules = session?.permissions
+        ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k)
+        : [];
+
+      if (q.includes('ims') || q.includes('stock') || q.includes('inventory')) {
+        const hasIms = allowedModules.includes('ims');
+        return `Hello ${userName}, you are currently viewing ${activeTitle}. ${
+          hasIms
+            ? 'Your account has IMS access enabled—open the IMS module from the sidebar or quick card to view reverse-calculated closing stock, IN/OUT movements, and item bifurcation.'
+            : 'IMS access is not enabled on your active session.'
+        } (Running in local fallback mode without a Gemini API key.)`;
+      }
+
+      if (q.includes('receivable') || q.includes('due') || q.includes('payment') || q.includes('aging')) {
+        return `Hello ${userName}, Receivables analytics is available via the Receivable navigation tab when permitted on your account. (Running in local fallback mode without a Gemini API key.)`;
+      }
+
+      if (q.includes('gatepass') || q.includes('vehicle') || q.includes('logistics')) {
+        return `Hello ${userName}, Gatepass & vehicle movement logs are accessible from the Gatepass section when enabled for your role. (Running in local fallback mode without a Gemini API key.)`;
+      }
+
+      if (q.includes('enquiry') || q.includes('lead') || q.includes('sales')) {
+        return `Hello ${userName}, Enquiry pipeline and conversion metrics are available from the Enquiry tab when enabled for your role. (Running in local fallback mode without a Gemini API key.)`;
+      }
+
+      return `Hello ${userName}, you are on ${activeTitle} with access to: ${allowedModules.length ? allowedModules.join(', ') : 'Home'}. Add a Gemini API key above for full AI responses, or ask about IMS stock, receivables, gatepass, or enquiries.`;
+    }
+
+    function pcm16ToWavBlob(pcm16Array, sampleRate = 24000, numChannels = 1) {
+      const byteRate = sampleRate * numChannels * 2;
+      const blockAlign = numChannels * 2;
+      const dataByteLength = pcm16Array.length * 2;
+      const buffer = new ArrayBuffer(44 + dataByteLength);
+      const view = new DataView(buffer);
+
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataByteLength, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataByteLength, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16Array.length; i++) {
+        view.setInt16(offset, pcm16Array[i], true);
+        offset += 2;
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
 
     function encodeBase64(bytes) {
       let binary = '';
@@ -1223,32 +1483,6 @@
         }
       }
       return buffer;
-    }
-
-    function setVoiceUiState(connected) {
-      isSessionActive = connected;
-      const pill = document.getElementById('voiceStatusPill');
-      const fab = document.getElementById('voiceAgentBtn');
-      const startBtn = document.getElementById('voiceStartBtn');
-      const stopBtn = document.getElementById('voiceStopBtn');
-      const voiceSelect = document.getElementById('voiceNameSelect');
-      const hint = document.getElementById('voiceHintText');
-
-      if (pill) {
-        pill.textContent = connected ? 'Live' : 'Offline';
-        pill.classList.toggle('connected', connected);
-      }
-      if (fab) {
-        fab.classList.toggle('live', connected);
-      }
-      if (startBtn) startBtn.disabled = connected;
-      if (stopBtn) stopBtn.disabled = !connected;
-      if (voiceSelect) voiceSelect.disabled = connected;
-      if (hint) {
-        hint.textContent = connected
-          ? 'Listening... speak naturally or type below'
-          : 'Tap Start Voice to begin speaking with Gemini';
-      }
     }
 
     function appendVoiceMessage(role, text, isDraft = false) {
@@ -1321,48 +1555,23 @@
         } catch (_e) {}
         activeAudioElement = null;
       }
-    }
 
-    function pcm16ToWavBlob(pcm16Array, sampleRate = 24000, numChannels = 1) {
-      const byteRate = sampleRate * numChannels * 2;
-      const blockAlign = numChannels * 2;
-      const dataByteLength = pcm16Array.length * 2;
-      const buffer = new ArrayBuffer(44 + dataByteLength);
-      const view = new DataView(buffer);
-
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
-      };
-
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + dataByteLength, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, byteRate, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, dataByteLength, true);
-
-      for (let i = 0; i < pcm16Array.length; i++) {
-        view.setInt16(44 + i * 2, pcm16Array[i], true);
+      if (typeof window.speechSynthesis !== 'undefined') {
+        try { window.speechSynthesis.cancel(); } catch (_e) {}
       }
-
-      return new Blob([buffer], { type: 'audio/wav' });
     }
-
     async function speakTextWithGeminiTts(spokenText, voiceName = 'Aoede') {
       const cleanText = String(spokenText || '').trim();
       if (!cleanText) return;
 
+      const apiKey = getConfiguredApiKey();
+      if (!apiKey) {
+        speakWithBrowserSpeechSynthesis(cleanText);
+        return;
+      }
+
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1379,10 +1588,16 @@
           })
         });
 
-        if (!resp.ok) return;
+        if (!resp.ok) {
+          speakWithBrowserSpeechSynthesis(cleanText);
+          return;
+        }
         const result = await resp.json();
         const part = result?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-        if (!part?.inlineData?.data) return;
+        if (!part?.inlineData?.data) {
+          speakWithBrowserSpeechSynthesis(cleanText);
+          return;
+        }
 
         const mimeType = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
         const rateMatch = mimeType.match(/rate=(\d+)/);
@@ -1401,13 +1616,22 @@
         };
         await audio.play();
       } catch (_err) {
-        // Ignore audio playback errors in restricted environments
+        speakWithBrowserSpeechSynthesis(cleanText);
       }
     }
 
     async function askGeminiHttpFallback(question) {
       const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+      const apiKey = getConfiguredApiKey();
+
+      if (!apiKey) {
+        const localReply = buildLocalPortalReply(question);
+        appendVoiceMessage('agent', localReply, false);
+        speakWithBrowserSpeechSynthesis(localReply);
+        return;
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const resp = await fetch(url, {
         method: 'POST',
@@ -1421,7 +1645,10 @@
       });
 
       if (!resp.ok) {
-        throw new Error('Live WebSocket is blocked in this preview frame, and HTTP Gemini request needs a valid API key.');
+        const localReply = buildLocalPortalReply(question);
+        appendVoiceMessage('agent', `${localReply} (Note: Gemini API request returned HTTP ${resp.status}; verify your API key if needed.)`, false);
+        speakWithBrowserSpeechSynthesis(localReply);
+        return;
       }
 
       const data = await resp.json();
@@ -1524,6 +1751,8 @@
 
     async function cleanupMediaAndSession(closeSession = true) {
       isSessionActive = false;
+      useBrowserSpeechFallback = false;
+      stopBrowserSpeechRecognition();
       stopOutputAudioQueue();
 
       if (recorderNode) {
@@ -1563,10 +1792,15 @@
     async function openSessionConnection(initialTextPrompt = '') {
       if (liveSessionPromise) return liveSessionPromise;
 
-      const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
-      const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+      const apiKey = getConfiguredApiKey();
+      if (!apiKey) {
+        throw new Error('No Gemini API key configured');
+      }
 
-      setVoiceUiState(true);
+      const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
+      const ai = new GoogleGenAI({ apiKey });
+
+      setVoiceUiState(true, 'Live');
       document.getElementById('voiceHintText').textContent = 'Connecting to Gemini Live...';
 
       const promise = ai.live.connect({
@@ -1649,6 +1883,7 @@
     }
 
     window.openVoiceAgent = function() {
+      hydrateSavedApiKeyInput();
       const backdrop = document.getElementById('voiceDrawerBackdrop');
       if (backdrop) {
         backdrop.classList.add('open');
@@ -1671,15 +1906,42 @@
 
     window.startVoiceSession = async function() {
       if (isSessionActive) return;
-      try {
-        const sessionPromise = await openSessionConnection();
-        await startMicrophoneStream(sessionPromise);
-      } catch (_err) {
-        useHttpFallback = true;
-        await cleanupMediaAndSession(true);
+      hydrateSavedApiKeyInput();
+      const apiKey = getConfiguredApiKey();
+
+      if (apiKey && !useHttpFallback) {
+        try {
+          const sessionPromise = await openSessionConnection();
+          await startMicrophoneStream(sessionPromise);
+          return;
+        } catch (_err) {
+          useHttpFallback = true;
+          await cleanupMediaAndSession(true);
+        }
+      }
+
+      // Activate local voice / speech fallback when Gemini Live WebSocket or API key is unavailable
+      useHttpFallback = true;
+      useBrowserSpeechFallback = true;
+      setVoiceUiState(true, 'Voice Ready');
+
+      const startedSpeechRec = startBrowserSpeechRecognition(async (spokenQuestion) => {
+        await askGeminiHttpFallback(spokenQuestion);
+      });
+
+      if (startedSpeechRec) {
+        document.getElementById('voiceHintText').textContent = 'Listening via browser speech — ask your question or type below';
         appendVoiceMessage(
           'agent',
-          'Live microphone WebSocket is not allowed inside this preview sandbox. Type a question below to get an answer (with Gemini voice audio when supported), or test microphone voice in a standalone browser tab.'
+          apiKey
+            ? 'Live WebSocket is blocked in this frame; listening via browser microphone and answering via Gemini + voice.'
+            : 'No Gemini API key set—listening via browser voice and answering from your active Ironmart session. Paste a Gemini API key above anytime for full Gemini AI replies.'
+        );
+      } else {
+        document.getElementById('voiceHintText').textContent = 'Voice active — type a question below for text & spoken reply';
+        appendVoiceMessage(
+          'agent',
+          'Microphone speech recognition is unavailable in this frame, so Voice Ready mode is active for typed questions with spoken playback. Paste a Gemini API key above for full Gemini AI replies.'
         );
       }
     };
@@ -1702,7 +1964,8 @@
       if (sendBtn) sendBtn.disabled = true;
 
       try {
-        if (useHttpFallback) {
+        const apiKey = getConfiguredApiKey();
+        if (useHttpFallback || !apiKey) {
           await askGeminiHttpFallback(question);
         } else {
           const sessionPromise = await openSessionConnection();
@@ -1710,7 +1973,9 @@
           session.sendRealtimeInput({ text: question });
         }
       } catch (err) {
-        appendVoiceMessage('agent', err?.message || 'Unable to process your question right now.');
+        const fallbackReply = buildLocalPortalReply(question);
+        appendVoiceMessage('agent', `${fallbackReply} (${err?.message || 'Fallback active'})`);
+        speakWithBrowserSpeechSynthesis(fallbackReply);
       } finally {
         if (sendBtn) sendBtn.disabled = false;
       }
