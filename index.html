@@ -1794,7 +1794,7 @@ async function syncFromGoogleSheet() {
     applyLoadedDatasets(
       imsRows,
       ioRows,
-      `Synced Data from Google Sheet at ${nowTime}${ioWarning}${dailyNote}`,
+      `Synced Data at ${nowTime}${ioWarning}${dailyNote}`,
       ioWarning ? 'warning' : 'success',
       nowTime,
       dailyByTab,
@@ -1807,7 +1807,7 @@ async function syncFromGoogleSheet() {
     applyLoadedDatasets(
       sample.imsRawRows,
       sample.ioRawRows,
-      `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
+      `Live fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
       'warning',
       `${fallbackTime} (Sample)`,
       sample.dailySummaryByTab,
