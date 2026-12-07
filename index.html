@@ -605,6 +605,7 @@ tailwind.config = {
       <table class="min-w-full text-left text-xs border-collapse">
         <thead id="recoThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
           <tr>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="date">Date <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="sku">SKU <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="itemName">Item Name <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
             <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="direction">In/Out <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
@@ -2707,10 +2708,12 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     Boolean(document.getElementById('tableSearchInput').value.trim());
 
   const buckets = new Map();
-  const ensureBucket = (skuNorm, skuDisplay, direction, fallbackName) => {
-    const key = `${skuNorm}__${direction}`;
+  const ensureBucket = (dateISO, skuNorm, skuDisplay, direction, fallbackName) => {
+    const dKey = dateISO || 'NO_DATE';
+    const key = `${dKey}__${skuNorm}__${direction}`;
     if (!buckets.has(key)) {
       buckets.set(key, {
+        date: dateISO || '',
         sku: skuDisplay || skuNorm,
         skuNorm,
         itemName: imsNameByNormSku.get(skuNorm) || fallbackName || skuDisplay || skuNorm,
@@ -2735,7 +2738,7 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     if (hasStockNarrowing && !visibleSkuNormSet.has(d.skuNorm)) return;
 
     const dir = d.direction === 'IN' ? 'IN' : 'OUT';
-    const b = ensureBucket(d.skuNorm, d.sku, dir, d.itemName);
+    const b = ensureBucket(d.date, d.skuNorm, d.sku, dir, d.itemName);
     b.summaryQty += d.qty;
     b.summaryCount += 1;
     b.summarySheetsSet.add(d.sheetName);
@@ -2750,7 +2753,7 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
 
     const dir = m.direction === 'IN' ? 'IN' : 'OUT';
-    const b = ensureBucket(skuNorm, m.sku, dir, m.itemName);
+    const b = ensureBucket(m.date, skuNorm, m.sku, dir, m.itemName);
     b.manualQty += m.qty;
     b.manualCount += 1;
   });
@@ -2762,25 +2765,27 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     const diffQty = b.manualQty - b.summaryQty;
     const absDiff = Math.abs(diffQty);
     const summarySheets = [...b.summarySheetsSet].join(', ') || '-';
+    const dateLabel = b.date ? fmtDateDMY(b.date) : 'No Date';
 
     let status = 'RECONCILED';
-    let observation = 'Matches Daily Summary';
+    let observation = `Matches Daily Summary (${b.summaryCount} Summary / ${b.manualCount} Manual)`;
 
     if (b.summaryQty > EPS && b.manualQty <= EPS) {
       status = 'MISSING_IN_MANUAL';
-      observation = `Missing in In/Out Manual (${fmt(b.summaryQty, 2)} ${b.direction} in ${summarySheets})`;
+      observation = `Missing in In/Out Manual on ${dateLabel} (${fmt(b.summaryQty, 2)} ${b.direction} in ${summarySheets})`;
     } else if (b.manualQty > EPS && b.summaryQty <= EPS) {
       status = 'EXTRA_IN_MANUAL';
-      observation = `Extra in In/Out Manual (+${fmt(b.manualQty, 2)} ${b.direction}; not in Summary)`;
+      observation = `Extra in In/Out Manual on ${dateLabel} (+${fmt(b.manualQty, 2)} ${b.direction}; not in Summary)`;
     } else if (absDiff > EPS && diffQty < 0) {
       status = 'PARTIAL_MISSING';
-      observation = `Short by ${fmt(absDiff, 2)} in In/Out Manual (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `Short by ${fmt(absDiff, 2)} on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
     } else if (absDiff > EPS && diffQty > 0) {
       status = 'PARTIAL_EXTRA';
-      observation = `Extra +${fmt(diffQty, 2)} in In/Out Manual (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `Extra +${fmt(diffQty, 2)} on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
     }
 
     rows.push({
+      date: b.date || '',
       sku: b.sku,
       skuNorm: b.skuNorm,
       itemName: b.itemName,
@@ -2920,7 +2925,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
   const tbody = document.getElementById('recoTbody');
 
   if (!currentRecoRows.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No reconciliation items match the active filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">No reconciliation items match the active filter.</td></tr>`;
     return;
   }
 
@@ -2946,6 +2951,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
 
     return `
       <tr data-recosku="${esc(r.sku)}" class="reco-row hover:bg-blue-50/50 transition cursor-pointer">
+        <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(r.date))}</td>
         <td class="py-2 px-3 font-mono text-[11px] font-bold text-blue-900 whitespace-nowrap">${esc(r.sku)}</td>
         <td class="py-2 px-3 text-slate-800">${esc(r.itemName)}</td>
         <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${dirCls}">${esc(r.direction)}</span></td>
@@ -3206,10 +3212,11 @@ document.getElementById('exportDailySummaryCsvBtn').addEventListener('click', ()
 
 document.getElementById('exportRecoCsvBtn').addEventListener('click', () => {
   if (!currentRecoRows.length) return;
-  const headers = ['SKU', 'Item Name', 'In/Out', 'Summary Sheets', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
+  const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Summary Sheets', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
   const lines = [headers.map(csvCell).join(',')];
   currentRecoRows.forEach(r => {
     lines.push([
+      csvCell(fmtDateDMY(r.date)),
       csvCell(r.sku),
       csvCell(r.itemName),
       csvCell(r.direction),
