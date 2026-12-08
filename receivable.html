@@ -1762,11 +1762,18 @@
           ? Math.max(Number(inv.dueDays) || 0, diffCalendarDays(new Date(), expectedDue))
           : (Number(inv.dueDays) || 0);
         const isInNinetyPlusBucket = inv.agingBucket === '90+ Days' || invOverdueDays > 90;
+        const statusText = String(inv.status || '').trim().toLowerCase();
+        const isDueStatus = statusText === 'due' || statusText.includes('overdue');
+        const hasUnpaidBalance = Number(inv.remainingAmount) > 0;
+        const isPastOrOnDue = expectedDue ? diffCalendarDays(new Date(), expectedDue) >= 0 : false;
+        const isUnsettledDue = hasUnpaidBalance && (isDueStatus || invOverdueDays > 0 || isPastOrOnDue);
 
         if (receiptsWithDates.length > 0) {
           receiptsWithDates.forEach(rec => {
             const diffDays = expectedDue ? diffCalendarDays(rec.receivedDate, expectedDue) : 0;
             const isDelayed = expectedDue ? diffDays > 0 : false;
+            const isStillDueUnpaid = !isDelayed && isUnsettledDue;
+            const statusCategory = isDelayed ? 'DELAYED' : (isStillDueUnpaid ? 'OVERDUE_UNPAID' : 'ON_TIME');
             const receivedPct = inv.invoiceAmount > 0 ? Math.min(100, (rec.displayAmount / inv.invoiceAmount) * 100) : 0;
 
             paymentDisciplineRows.push({
@@ -1782,26 +1789,29 @@
               receivedDate: rec.receivedDate,
               receivedDateStr: formatDateDisplay(rec.receivedDate),
               invoiceStatus: inv.status || 'N/A',
-              paymentStatus: isDelayed ? 'DELAYED' : 'ON_TIME',
-              delayOrEarlyDays: diffDays,
+              paymentStatus: statusCategory,
+              delayOrEarlyDays: isStillDueUnpaid ? Math.max(diffDays, invOverdueDays, 0) : diffDays,
               invoiceAmount: inv.invoiceAmount,
               receivedAmount: rec.displayAmount,
               receivedPct,
               remainingAmount: inv.remainingAmount
             });
 
-            if (isDelayed) {
+            if (isDelayed || isStillDueUnpaid) {
               entry.lateInvoices += 1;
-              if (diffDays > entry.maxDelayDays) entry.maxDelayDays = diffDays;
-            } else if (!isDelayed && !isInNinetyPlusBucket && (Number(inv.dueDays) || 0) <= 0) {
+              if (isStillDueUnpaid) entry.remainingDue = Math.max(entry.remainingDue, inv.remainingAmount);
+              const effectiveDelay = isStillDueUnpaid ? Math.max(diffDays, invOverdueDays, 0) : diffDays;
+              if (effectiveDelay > entry.maxDelayDays) entry.maxDelayDays = effectiveDelay;
+            } else if (!isInNinetyPlusBucket && !isDueStatus && (Number(inv.dueDays) || 0) <= 0) {
               entry.onTimeInvoices += 1;
               entry.earlyDaysList.push(Math.abs(diffDays));
             }
           });
         } else {
-          const isOverdueUnpaid = inv.remainingAmount > 0 && ((Number(inv.dueDays) || 0) > 0 || (expectedDue && diffCalendarDays(new Date(), expectedDue) > 0));
-          const overdueDays = expectedDue ? Math.max(0, diffCalendarDays(new Date(), expectedDue)) : Math.max(0, Number(inv.dueDays) || 0);
+          const isOverdueUnpaid = isUnsettledDue;
+          const overdueDays = expectedDue ? Math.max(0, diffCalendarDays(new Date(), expectedDue), Number(inv.dueDays) || 0) : Math.max(0, Number(inv.dueDays) || 0);
           const receivedPct = inv.invoiceAmount > 0 ? Math.min(100, (inv.totalReceived / inv.invoiceAmount) * 100) : 0;
+          const statusCategory = isOverdueUnpaid ? 'OVERDUE_UNPAID' : (isDueStatus ? 'OVERDUE_UNPAID' : 'ON_TIME');
 
           paymentDisciplineRows.push({
             customerName: cName,
@@ -1816,19 +1826,19 @@
             receivedDate: null,
             receivedDateStr: '-',
             invoiceStatus: inv.status || 'N/A',
-            paymentStatus: isOverdueUnpaid ? 'OVERDUE_UNPAID' : 'ON_TIME',
-            delayOrEarlyDays: isOverdueUnpaid ? overdueDays : 0,
+            paymentStatus: statusCategory,
+            delayOrEarlyDays: statusCategory === 'OVERDUE_UNPAID' ? overdueDays : 0,
             invoiceAmount: inv.invoiceAmount,
             receivedAmount: inv.totalReceived,
             receivedPct,
             remainingAmount: inv.remainingAmount
           });
 
-          if (isOverdueUnpaid) {
-            entry.remainingDue += inv.remainingAmount;
+          if (statusCategory === 'OVERDUE_UNPAID') {
+            if (hasUnpaidBalance) entry.remainingDue += inv.remainingAmount;
             entry.lateInvoices += 1;
             if (overdueDays > entry.maxDelayDays) entry.maxDelayDays = overdueDays;
-          } else if (inv.totalReceived > 0 && !isInNinetyPlusBucket && (Number(inv.dueDays) || 0) <= 0) {
+          } else if (inv.totalReceived > 0 && !isInNinetyPlusBucket && !isDueStatus && (Number(inv.dueDays) || 0) <= 0) {
             entry.onTimeInvoices += 1;
           }
         }
