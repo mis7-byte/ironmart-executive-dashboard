@@ -241,7 +241,7 @@ tailwind.config = {
           <option value="Sale">Sale</option>
           <option value="Purchase">Purchase</option>
           <option value="Coil Out">Coil Out (Coil Given To CTL for Production)</option>
-          <option value="Coil In">Coil In (Purchase of New Coil)</option>
+          <option value="Coil In">Coil In (Remark in In/Out Manual)</option>
           <option value="Plate Out">Plate Out (Plate Given For Gas Cutting)</option>
           <option value="Plate In">Plate In (Plates That Comes after The Cutting)</option>
           <option value="Production In">Production In (Sheets or Plates There were The out Put of The Coil)</option>
@@ -529,7 +529,7 @@ tailwind.config = {
       <div>
         <h2 class="text-base sm:text-lg font-bold text-slate-900">Daily Summary Workbook (<span class="font-mono text-xs sm:text-sm text-blue-900">PURCHASE • SALES • COIL_OUT • PRODUCTION_IN • GAS_CUTTING_OUT • GAS_CUTTING_IN</span>)</h2>
         <p class="text-xs text-slate-500">
-          Connected to Daily Summary workbook (<span class="font-medium text-slate-700">gid=0</span>) with SKU matched directly against <span class="font-semibold text-slate-700">IMS</span>. Click sheet cards/tabs to filter or click rows to cross-filter by SKU.
+          Connected to Daily Summary workbook (<span class="font-medium text-slate-700">PURCHASE, SALES, COIL_OUT, PRODUCTION_IN, GAS_CUTTING_OUT, GAS_CUTTING_IN, MASTER</span>) with SKU matched directly against <span class="font-semibold text-slate-700">IMS</span>. Click sheet cards/tabs to filter or click rows to cross-filter by SKU.
         </p>
       </div>
 
@@ -580,7 +580,7 @@ tailwind.config = {
       <div>
         <h2 class="text-base sm:text-lg font-bold text-slate-900">Stock Reconciliation (Stock Reco) — <span class="font-mono text-xs sm:text-sm text-indigo-900">In/Out (Manual) vs Daily Summary</span></h2>
         <p class="text-xs text-slate-500">
-          Matches <span class="font-semibold text-slate-700">In/Out (Manual)</span> remarks against Daily Summary sheets: <span class="font-semibold text-slate-700">Purchase → PURCHASE &amp; Coil In</span>, <span class="font-semibold text-slate-700">Sale → SALES</span>, <span class="font-semibold text-slate-700">Coil Out → COIL_OUT</span>, <span class="font-semibold text-slate-700">Production In → PRODUCTION_IN</span>, <span class="font-semibold text-slate-700">Plate Out → GAS_CUTTING_OUT</span>, <span class="font-semibold text-slate-700">Plate In → GAS_CUTTING_IN</span>, and <span class="font-semibold text-slate-700">Adjustment / Opening → No Summary Sheet</span>.
+          Matches <span class="font-semibold text-slate-700">In/Out (Manual)</span> remarks by SKU against Daily Summary sheets: <span class="font-semibold text-slate-700">Purchase &amp; Coil In → PURCHASE</span>, <span class="font-semibold text-slate-700">Sale → SALES</span>, <span class="font-semibold text-slate-700">Coil Out → COIL_OUT</span>, <span class="font-semibold text-slate-700">Production In → PRODUCTION_IN</span>, <span class="font-semibold text-slate-700">Plate Out → GAS_CUTTING_OUT</span>, <span class="font-semibold text-slate-700">Plate In → GAS_CUTTING_IN</span>, and <span class="font-semibold text-slate-700">Adjustment / Opening → No Summary Sheet</span>.
         </p>
       </div>
 
@@ -644,6 +644,7 @@ const IMS_GID = '1105757494';
 const SHEET_IMS = 'IMS';
 const SHEET_IN_OUT = 'In/Out (Manual)';
 
+// Daily Summary Workbook (there is NO COIL_IN sheet; Coil In is a Remark in In/Out Manual)
 const DAILY_SUMMARY_SHEET_ID = '13OvzpWd36Gj8jKYyF9RPHwpGRqQ-iBtXGYvyDvltumY';
 const DAILY_SUMMARY_TABS = [
   {
@@ -651,7 +652,7 @@ const DAILY_SUMMARY_TABS = [
     label: 'PURCHASE',
     defaultDir: 'IN',
     mappedRemark: 'Purchase',
-    desc: 'Purchase inward (ACTUAL_QTY / INVOICE_QTY) → Purchase',
+    desc: 'Purchase inward (ACTUAL_QTY / INVOICE_QTY) → Purchase / Coil In',
     variants: ['PURCHASE', 'Purchase', 'purchase', 'PURCHASES', 'Purchases']
   },
   {
@@ -699,14 +700,6 @@ const DAILY_SUMMARY_TABS = [
       'GAS_CUTTING_IN', 'GAS CUTTING IN', 'Gas Cutting In', 'Gas_Cutting_In',
       'GasCutting_In', 'GasCuttingIn', 'GASCUTTINGIN', 'GAS CUTTING (IN)', 'GAS_CUTTING (IN)'
     ]
-  },
-  {
-    key: 'COIL_IN',
-    label: 'COIL_IN',
-    defaultDir: 'IN',
-    mappedRemark: 'Coil In',
-    desc: 'Purchase of new coil (WEIGHT / ACTUAL_QTY) → Coil In',
-    variants: ['COIL_IN', 'COIL IN', 'Coil In', 'Coil_In', 'CoilIn', 'COILIN']
   }
 ];
 
@@ -735,15 +728,15 @@ let dailySortState = { key: 'date', dir: 'desc' };
 let recoSortState = { key: 'absDiff', dir: 'desc' };
 
 const REMARKS_DEFINITIONS = [
-  { key: 'Opening', label: 'Opening', desc: 'Opening stock balance' },
-  { key: 'Sale', label: 'Sale', desc: 'Sales outward movement' },
-  { key: 'Purchase', label: 'Purchase', desc: 'Purchase inward movement' },
-  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil given to CTL for production' },
-  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of new coil' },
-  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate given for gas cutting' },
-  { key: 'Plate In', label: 'Plate In', desc: 'Plates that come after gas cutting' },
-  { key: 'Production In', label: 'Production In', desc: 'Sheets or plates output of the coil' },
-  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment stock qty transfer' }
+  { key: 'Opening', label: 'Opening', desc: 'Opening stock balance (No Summary Sheet)' },
+  { key: 'Sale', label: 'Sale', desc: 'Sales outward movement (SALES)' },
+  { key: 'Purchase', label: 'Purchase', desc: 'Purchase inward movement (PURCHASE)' },
+  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil given to CTL for production (COIL_OUT)' },
+  { key: 'Coil In', label: 'Coil In', desc: 'Coil inward remark in In/Out Manual (matches PURCHASE)' },
+  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate given for gas cutting (GAS_CUTTING_OUT)' },
+  { key: 'Plate In', label: 'Plate In', desc: 'Plates that come after gas cutting (GAS_CUTTING_IN)' },
+  { key: 'Production In', label: 'Production In', desc: 'Sheets or plates output of the coil (PRODUCTION_IN)' },
+  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment stock qty transfer (No Summary Sheet)' }
 ];
 
 const multiSelects = {};
@@ -1007,7 +1000,7 @@ function bifurcateItemName(rawItemName, rawCategory) {
   const itemName = String(rawItemName ?? '').trim().replace(/\s+/g, ' ');
   const rawCatUpper = normalizeUpper(rawCategory, 'UNSPECIFIED');
 
-  const isSheetOrPlate = /\b(SHEET|SHEETS|PLATE|PLATES|CHQ|CQ)\b/i.test(rawCatUpper);
+  const isSheetOrPlate = /\b(SHEET|SHEETS|PLATE|PLATES|CHQ|CQ|HR|HT)\b/i.test(rawCatUpper);
   const isCoil = /\b(COIL|COILS|COILCHQ)\b/i.test(rawCatUpper);
 
   if (!isSheetOrPlate && !isCoil) {
@@ -1100,7 +1093,7 @@ function bifurcateItemName(rawItemName, rawCategory) {
   const firstNumMatch = itemName.match(/\d+(?:\.\d+)?/);
   const wordsBeforeNumber = firstNumMatch
     ? itemName.slice(0, firstNumMatch.index)
-        .replace(/\b(?:SHEET|SHEETS|PLATE|PLATES|CHQ|CQ)\b/gi, ' ')
+        .replace(/\b(?:SHEET|SHEETS|PLATE|PLATES|CHQ|CQ|HR|HT)\b/gi, ' ')
         .replace(/[^\w\s./+-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
@@ -1479,7 +1472,8 @@ function getSampleDataset() {
   const dailySummaryByTab = {
     PURCHASE: [
       { S_NO: 1, DATE: '2026-11-12', SUPPLIER_NAME: 'Jindal Steel', VEHICLE_NO: 'CG04AB1122', IPL_NO: 'IPL-901', CATEGORY: 'STRUCTURE', THICKNESS: '100X50X12000', GRADE: 'E250', WIDTH: '100', LENGTH: '12000', PCS: 12, W: 100, L: 12000, INVOICE_QTY: 80.5, ACTUAL_QTY: 80, SKU: 'ST-002', REMARKS: '' },
-      { S_NO: 2, DATE: '2026-11-28', SUPPLIER_NAME: 'JSPL Raigarh', VEHICLE_NO: 'CG13CD3344', IPL_NO: 'IPL-905', CATEGORY: 'PLATE', THICKNESS: '10MM', GRADE: 'JSPLHARD', WIDTH: '2000', LENGTH: '6000', PCS: 8, W: 2000, L: 6000, INVOICE_QTY: 110, ACTUAL_QTY: 110, SKU: 'PL-202', REMARKS: '' }
+      { S_NO: 2, DATE: '2026-11-20', SUPPLIER_NAME: 'SAIL Bhilai', VEHICLE_NO: 'CG07XY9900', IPL_NO: 'IPL-902', CATEGORY: 'COIL', THICKNESS: '4MM', GRADE: 'E250BR', WIDTH: '1500', LENGTH: '-', PCS: 4, W: 1500, L: 0, INVOICE_QTY: 300, ACTUAL_QTY: 300, SKU: 'CL-301', REMARKS: '' },
+      { S_NO: 3, DATE: '2026-11-28', SUPPLIER_NAME: 'JSPL Raigarh', VEHICLE_NO: 'CG13CD3344', IPL_NO: 'IPL-905', CATEGORY: 'PLATE', THICKNESS: '10MM', GRADE: 'JSPLHARD', WIDTH: '2000', LENGTH: '6000', PCS: 8, W: 2000, L: 6000, INVOICE_QTY: 110, ACTUAL_QTY: 110, SKU: 'PL-202', REMARKS: '' }
     ],
     SALES: [
       { S_NO: 1, DATE: '2026-11-18', CUSTOMER_NAME: 'Apex Fabrication', VEHICLE_NO: 'CG07EF5566', IPL_NO: 'IPL-902', CATEGORY: 'STRUCTURE', THICKNESS: '100X50X12000', GRADE: 'E250', WIDTH: '100', LENGTH: '12000', PCS: 7, W: 100, L: 12000, ACTUAL_QTY: 45, SKU: 'ST-002', REMARKS: '' },
@@ -1496,8 +1490,7 @@ function getSampleDataset() {
     ],
     GAS_CUTTING_IN: [
       { S_NO: 1, DATE: '2026-11-19', IPL_NO: 'IPL-907', CATEGORY: 'PLATE', THICKNESS: '12MM', GRADE: 'E350BR', WIDTH: '1500', LENGTH: '3000', PCS: 14, W: 1500, L: 3000, WEIGHT: 115, SKU: 'PL-201', REMARKS: '' }
-    ],
-    COIL_IN: []
+    ]
   };
 
   return { imsRawRows, ioRawRows, dailySummaryByTab };
@@ -2587,7 +2580,7 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
 
   const diagEl = document.getElementById('dailySummaryDiagnosticsText');
   if (diagEl) {
-    const parts = DAILY_SUMMARY_TABS.filter(t => t.key !== 'COIL_IN').map(t => {
+    const parts = DAILY_SUMMARY_TABS.map(t => {
       const cnt = dateAndStockAligned.filter(r => r.sheetName === t.key).length;
       return `${t.key}: ${cnt}`;
     });
@@ -2617,7 +2610,7 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
   });
 
   const cardsGrid = document.getElementById('dailySummaryCardsGrid');
-  cardsGrid.innerHTML = DAILY_SUMMARY_TABS.filter(t => t.key !== 'COIL_IN').map(tab => {
+  cardsGrid.innerHTML = DAILY_SUMMARY_TABS.map(tab => {
     const rowsForTab = dateAndStockAligned.filter(r => r.sheetName === tab.key);
     const totalQty = rowsForTab.reduce((s, r) => s + r.qty, 0);
     const totalPcs = rowsForTab.reduce((s, r) => s + r.pcs, 0);
@@ -2705,6 +2698,9 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
 }
 
 // =================== STOCK RECONCILIATION (MANUAL IN/OUT vs DAILY SUMMARY) ===================
+// Daily Summary sheets: PURCHASE, SALES, COIL_OUT, PRODUCTION_IN, GAS_CUTTING_OUT, GAS_CUTTING_IN
+// Manual Remarks: Opening, Sale, Purchase, Coil Out, Coil In, Plate Out, Plate In, Production In, Adjustment
+// Note: There is NO COIL_IN sheet; "Coil In" is a Remark in In/Out (Manual) corresponding to PURCHASE inward for that SKU.
 function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
   const imsNameByNormSku = new Map();
   baseStockItems.forEach(it => {
@@ -2727,13 +2723,13 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     Boolean(document.getElementById('tableSearchInput').value.trim());
 
   const buckets = new Map();
-  const ensureBucket = (dateISO, skuNorm, skuDisplay, direction, remarkKey, fallbackName) => {
-    const dKey = dateISO || 'NO_DATE';
+  const ensureBucket = (skuNorm, skuDisplay, direction, remarkKey, fallbackName) => {
     const rKey = remarkKey || 'Unmapped';
-    const key = `${dKey}__${skuNorm}__${direction}__${rKey}`;
+    const key = `${skuNorm}__${direction}__${rKey}`;
     if (!buckets.has(key)) {
       buckets.set(key, {
-        date: dateISO || '',
+        latestDate: '',
+        datesSet: new Set(),
         sku: skuDisplay || skuNorm,
         skuNorm,
         itemName: imsNameByNormSku.get(skuNorm) || fallbackName || skuDisplay || skuNorm,
@@ -2751,6 +2747,30 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     return buckets.get(key);
   };
 
+  const trackDate = (b, dateISO) => {
+    if (!dateISO) return;
+    b.datesSet.add(dateISO);
+    if (!b.latestDate || dateISO > b.latestDate) {
+      b.latestDate = dateISO;
+    }
+  };
+
+  // Pre-collect manual IN quantities by SKU that use remark "Coil In"
+  const manualCoilInQtyBySku = new Map();
+  movementRows.forEach(m => {
+    const skuNorm = normalizeSkuKey(m.sku);
+    if (!skuNorm) return;
+    if (fromDate && m.date && m.date < fromDate) return;
+    if (toDate && m.date && m.date > toDate) return;
+    if (activeCrossSkuNorm && skuNorm !== activeCrossSkuNorm) return;
+    if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
+
+    if (m.direction === 'IN' && m.remarkCanonical === 'Coil In') {
+      manualCoilInQtyBySku.set(skuNorm, (manualCoilInQtyBySku.get(skuNorm) || 0) + m.qty);
+    }
+  });
+
+  // Map Daily Summary sheets to Manual Remarks per SKU without double-counting
   dailySummaryRows.forEach(d => {
     if (!d.skuNorm) return;
     if (fromDate && d.date && d.date < fromDate) return;
@@ -2759,17 +2779,21 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     if (hasStockNarrowing && !visibleSkuNormSet.has(d.skuNorm)) return;
 
     const dir = d.direction === 'IN' ? 'IN' : 'OUT';
-    let mappedRemark = d.mappedRemark || SUMMARY_SHEET_TO_REMARK[d.sheetName] || 'Unmapped';
-    if (d.sheetName === 'PURCHASE' && /\bCOIL\b/i.test(String(d.category || ''))) {
-      mappedRemark = 'Coil In';
+    let targetRemark = d.mappedRemark || SUMMARY_SHEET_TO_REMARK[d.sheetName] || 'Unmapped';
+
+    // If this SKU has "Coil In" entries in In/Out (Manual), route PURCHASE summary qty to "Coil In"
+    if (d.sheetName === 'PURCHASE' && (manualCoilInQtyBySku.get(d.skuNorm) || 0) > 0) {
+      targetRemark = 'Coil In';
     }
 
-    const b = ensureBucket(d.date, d.skuNorm, d.sku, dir, mappedRemark, d.itemName);
+    const b = ensureBucket(d.skuNorm, d.sku, dir, targetRemark, d.itemName);
+    trackDate(b, d.date);
     b.summaryQty += d.qty;
     b.summaryCount += 1;
     b.summarySheetsSet.add(d.sheetName);
   });
 
+  // Add In/Out (Manual) entries into SKU + Direction + Remark buckets
   movementRows.forEach(m => {
     const skuNorm = normalizeSkuKey(m.sku);
     if (!skuNorm) return;
@@ -2780,7 +2804,8 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
 
     const dir = m.direction === 'IN' ? 'IN' : 'OUT';
     const remarkKey = m.remarkCanonical || 'Other';
-    const b = ensureBucket(m.date, skuNorm, m.sku, dir, remarkKey, m.itemName);
+    const b = ensureBucket(skuNorm, m.sku, dir, remarkKey, m.itemName);
+    trackDate(b, m.date);
     b.manualQty += m.qty;
     b.manualCount += 1;
   });
@@ -2795,33 +2820,38 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     const summarySheets = noSummarySheetRemark
       ? 'No Summary Sheet'
       : ([...b.summarySheetsSet].join(', ') || '-');
-    const dateLabel = b.date ? fmtDateDMY(b.date) : 'No Date';
+    const sortedDates = [...b.datesSet].sort();
+    const dateRangeLabel = sortedDates.length === 0
+      ? 'No Date'
+      : sortedDates.length === 1
+        ? fmtDateDMY(sortedDates[0])
+        : `${fmtDateDMY(sortedDates[0])} – ${fmtDateDMY(sortedDates[sortedDates.length - 1])} (${sortedDates.length}d)`;
 
     let status = 'RECONCILED';
-    let observation = `Matches on ${dateLabel} [${b.remarkKey}] (${b.summaryCount} Summary / ${b.manualCount} Manual)`;
+    let observation = `SKU matches [${b.remarkKey}] across ${b.summaryCount} Summary / ${b.manualCount} Manual entries (${dateRangeLabel})`;
 
     if (noSummarySheetRemark) {
       status = 'NO_SUMMARY_SHEET';
-      observation = `${b.remarkKey} has no Daily Summary sheet (${fmt(b.manualQty, 2)} ${b.direction} in In/Out Manual)`;
+      observation = `${b.remarkKey} has no Daily Summary sheet (${fmt(b.manualQty, 2)} ${b.direction} in ${b.manualCount} Manual entries; ${dateRangeLabel})`;
     } else if (b.summaryQty > EPS && b.manualQty <= EPS) {
       status = 'MISSING_IN_MANUAL';
-      observation = `Missing in In/Out Manual on ${dateLabel} (${fmt(b.summaryQty, 2)} ${b.direction} • ${b.remarkKey} in ${summarySheets})`;
+      observation = `Missing in In/Out Manual for SKU ${b.sku}: ${fmt(b.summaryQty, 2)} ${b.direction} (${b.summaryCount} ${b.remarkKey} entries in ${summarySheets}; ${dateRangeLabel})`;
     } else if (b.manualQty > EPS && b.summaryQty <= EPS) {
       status = 'EXTRA_IN_MANUAL';
-      observation = `Extra in In/Out Manual on ${dateLabel} (+${fmt(b.manualQty, 2)} ${b.direction} • ${b.remarkKey}; not in Summary)`;
+      observation = `Extra in In/Out Manual for SKU ${b.sku}: +${fmt(b.manualQty, 2)} ${b.direction} (${b.manualCount} ${b.remarkKey} entries; not in Summary; ${dateRangeLabel})`;
     } else if (absDiff > EPS && diffQty < 0) {
       status = 'PARTIAL_MISSING';
-      observation = `Short by ${fmt(absDiff, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `SKU short by ${fmt(absDiff, 2)} [${b.remarkKey}] (Summary: ${fmt(b.summaryQty, 2)} in ${b.summaryCount} rows vs Manual: ${fmt(b.manualQty, 2)} in ${b.manualCount} rows; ${dateRangeLabel})`;
     } else if (absDiff > EPS && diffQty > 0) {
       status = 'PARTIAL_EXTRA';
-      observation = `Extra +${fmt(diffQty, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+      observation = `SKU extra +${fmt(diffQty, 2)} [${b.remarkKey}] (Manual: ${fmt(b.manualQty, 2)} in ${b.manualCount} rows vs Summary: ${fmt(b.summaryQty, 2)} in ${b.summaryCount} rows; ${dateRangeLabel})`;
     } else if (b.summaryQty <= EPS && b.manualQty <= EPS) {
       status = 'MISSING_IN_MANUAL';
-      observation = `Zero/blank quantity in Summary & Manual on ${dateLabel} (${b.remarkKey} in ${summarySheets}) — verify entry`;
+      observation = `Zero/blank quantity for SKU ${b.sku} [${b.remarkKey}] (${b.summaryCount} Summary / ${b.manualCount} Manual entries; ${dateRangeLabel})`;
     }
 
     rows.push({
-      date: b.date || '',
+      date: b.latestDate || '',
       sku: b.sku,
       skuNorm: b.skuNorm,
       itemName: b.itemName,
