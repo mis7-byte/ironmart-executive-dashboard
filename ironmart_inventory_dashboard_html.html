@@ -244,7 +244,7 @@ tailwind.config = {
           <option value="Coil In">Coil In (Purchase of New Coil)</option>
           <option value="Plate Out">Plate Out (Plate Given For Gas Cutting)</option>
           <option value="Plate In">Plate In (Plates That Comes after The Cutting)</option>
-          <option value="Production In">Production In (Sheets or Plates The out Put of The Coil)</option>
+          <option value="Production In">Production In (Sheets or Plates There were The out Put of The Coil)</option>
           <option value="Adjustment">Adjustment (Adjustment Stock Qty Transfer)</option>
         </select>
       </div>
@@ -274,9 +274,8 @@ tailwind.config = {
 <!-- MAIN DASHBOARD -->
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- KPI SECTION: ROW 1 CLOSING STOCK, ROW 2 FIVE INDIVIDUAL DIMENSION CARDS -->
+  <!-- KPI SECTION -->
   <section class="space-y-4">
-    <!-- Row 1: Primary Closing Stock Card + Period Movement Summary -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
       <div id="kpiCardClosingStock" data-cross-type="ALL" title="Click to clear cross-filters" class="card-section lg:col-span-6 bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 text-white rounded-2xl border border-blue-800/60 p-4 sm:p-5 shadow-xs flex flex-col justify-between cursor-pointer transition hover:shadow-md">
         <div class="flex items-start justify-between gap-3">
@@ -312,7 +311,6 @@ tailwind.config = {
           <div id="kpiPostOutNote" class="text-[11px] text-rose-700/80 mt-1 tabular-nums">Reversed post-date: -</div>
         </div>
 
-        <!-- New KPI Card in Row Below Period OUT Qty -->
         <div id="kpiCardPeriodNet" title="Click to clear cross-filters" class="card-section col-span-3 bg-indigo-50/80 hover:bg-indigo-100/70 rounded-2xl border border-indigo-200 p-3.5 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 cursor-pointer transition">
           <div>
             <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Period Net Movement (IN − OUT)</div>
@@ -326,9 +324,8 @@ tailwind.config = {
       </div>
     </div>
 
-    <!-- Row 2: 5 Individual Dimension Stock KPI Cards -->
+    <!-- 5 Individual Dimension Stock KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
-      <!-- Category Wise Stock -->
       <div id="kpiCardCategory" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between transition hover:border-blue-300">
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -341,7 +338,6 @@ tailwind.config = {
         <div id="kpiCatBreakdown" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-[11px]"></div>
       </div>
 
-      <!-- Grade Wise Stock -->
       <div id="kpiCardGrade" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between transition hover:border-indigo-300">
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -354,7 +350,6 @@ tailwind.config = {
         <div id="kpiGradeBreakdown" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-[11px]"></div>
       </div>
 
-      <!-- Thickness Wise Stock -->
       <div id="kpiCardThickness" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between transition hover:border-teal-300">
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -367,7 +362,6 @@ tailwind.config = {
         <div id="kpiThkBreakdown" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-[11px]"></div>
       </div>
 
-      <!-- Width Wise Stock -->
       <div id="kpiCardWidth" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between transition hover:border-amber-300">
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -380,7 +374,6 @@ tailwind.config = {
         <div id="kpiWidthBreakdown" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-[11px]"></div>
       </div>
 
-      <!-- Length Wise Stock -->
       <div id="kpiCardLength" class="card-section bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between transition hover:border-purple-300">
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -395,7 +388,7 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- VISUAL CHARTS SECTION (WITH CLICK CROSS-FILTERING) -->
+  <!-- VISUAL CHARTS SECTION -->
   <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
     <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-2">
@@ -488,7 +481,7 @@ tailwind.config = {
     <div id="tablePagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
   </section>
 
-  <!-- REMARKS SECTION (BELOW BIFURCATED TABLE + MULTI-SELECT REMARKS) -->
+  <!-- REMARKS SECTION -->
   <section id="remarksSection" class="card-section bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3.5">
       <div>
@@ -510,13 +503,9 @@ tailwind.config = {
       </div>
     </div>
 
-    <!-- Multi-Select Toggle Chips for Quick Multiple Selection -->
     <div id="remarksMultiChipsBar" class="flex flex-wrap items-center gap-1.5 no-print"></div>
-
-    <!-- Remarks Summary Cards (Supports Multiple Selection) -->
     <div id="remarksSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
 
-    <!-- Remarks Movement Table -->
     <div class="table-scroll overflow-x-auto max-h-[380px]">
       <table class="min-w-full text-left text-xs border-collapse">
         <thead id="remarksThead" class="bg-slate-800 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
@@ -530,6 +519,106 @@ tailwind.config = {
           </tr>
         </thead>
         <tbody id="remarksTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- DAILY SUMMARY WORKBOOK SECTION -->
+  <section id="dailySummarySection" class="card-section bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Daily Summary Workbook (<span class="font-mono text-xs sm:text-sm text-blue-900">PURCHASE • SALES • COIL_OUT • PRODUCTION_IN • GAS_CUTTING_OUT • GAS_CUTTING_IN</span>)</h2>
+        <p class="text-xs text-slate-500">
+          Connected to Daily Summary workbook (<span class="font-medium text-slate-700">gid=0</span>) with SKU matched directly against <span class="font-semibold text-slate-700">IMS</span>. Click sheet cards/tabs to filter or click rows to cross-filter by SKU.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <input id="dailySummarySearchInput" type="text" placeholder="Search SKU / Item / Party / IPL / Remarks…" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 w-52 sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-800" />
+        <button id="exportDailySummaryCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-900 hover:bg-blue-800 text-white transition cursor-pointer">
+          Export Daily Summary CSV
+        </button>
+      </div>
+    </div>
+
+    <div id="dailySummaryTabsBar" class="flex flex-wrap items-center justify-between gap-2 no-print">
+      <div id="dailySummaryTabButtons" class="flex flex-wrap items-center gap-1.5"></div>
+      <div class="flex items-center gap-2 text-xs">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-full">
+          <input id="dailyOnlyMatchedImsCheckbox" type="checkbox" class="rounded border-slate-300 text-blue-900 focus:ring-blue-800" />
+          <span>Only IMS Matched SKUs</span>
+        </label>
+        <span id="dailySummaryDiagnosticsText" class="text-[11px] text-slate-500 tabular-nums"></span>
+      </div>
+    </div>
+
+    <div id="dailySummaryCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 text-xs"></div>
+
+    <div class="table-scroll overflow-x-auto max-h-[420px]">
+      <table class="min-w-full text-left text-xs border-collapse">
+        <thead id="dailySummaryThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="date">Date <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="sheetName">Sheet <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="sku">SKU <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="itemName">Item Name <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="partyRef">Party / IPL Ref <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="direction">In/Out <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-dsort="pcs">PCS <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-dsort="qty">Qty <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-dsort="remarks">Remarks <span class="dsort-ind ml-1 text-[10px]">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="dailySummaryTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STOCK RECONCILIATION (STOCK RECO) SECTION -->
+  <section id="stockRecoSection" class="card-section bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Stock Reconciliation (Stock Reco) — <span class="font-mono text-xs sm:text-sm text-indigo-900">In/Out (Manual) vs Daily Summary</span></h2>
+        <p class="text-xs text-slate-500">
+          Matches <span class="font-semibold text-slate-700">In/Out (Manual)</span> remarks against Daily Summary sheets: <span class="font-semibold text-slate-700">Purchase → PURCHASE &amp; Coil In</span>, <span class="font-semibold text-slate-700">Sale → SALES</span>, <span class="font-semibold text-slate-700">Coil Out → COIL_OUT</span>, <span class="font-semibold text-slate-700">Production In → PRODUCTION_IN</span>, <span class="font-semibold text-slate-700">Plate Out → GAS_CUTTING_OUT</span>, <span class="font-semibold text-slate-700">Plate In → GAS_CUTTING_IN</span>, and <span class="font-semibold text-slate-700">Adjustment / Opening → No Summary Sheet</span>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <input id="recoSearchInput" type="text" placeholder="Search SKU / Item / Status / Sheet…" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 w-52 sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-800" />
+        <button id="exportRecoCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900 hover:bg-indigo-800 text-white transition cursor-pointer">
+          Export Stock Reco CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Cards for Stock Reco -->
+    <div id="recoSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 text-xs"></div>
+
+    <!-- Status Filter Tabs -->
+    <div id="recoTabsBar" class="flex flex-wrap items-center justify-between gap-2 no-print">
+      <div id="recoStatusButtons" class="flex flex-wrap items-center gap-1.5"></div>
+      <span id="recoFormulaNote" class="text-[11px] text-slate-500 tabular-nums">Diff = In/Out (Manual) Qty − Summary Qty (+ Extra in Manual, − Missing in Manual)</span>
+    </div>
+
+    <div class="table-scroll overflow-x-auto max-h-[440px]">
+      <table class="min-w-full text-left text-xs border-collapse">
+        <thead id="recoThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="date">Date <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="sku">SKU <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="itemName">Item Name <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="direction">In/Out <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="remarkKey">Remark <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="summarySheets">Summary Sheet <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="summaryQty">Summary Qty <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="manualQty">In/Out Manual Qty <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-recosort="diffQty">Diff (Manual − Summary) <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="status">Reco Status <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+            <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800" data-recosort="observation">What Is Missing / Extra <span class="recosort-ind ml-1 text-[10px]">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="recoTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
       </table>
     </div>
   </section>
@@ -555,38 +644,108 @@ const IMS_GID = '1105757494';
 const SHEET_IMS = 'IMS';
 const SHEET_IN_OUT = 'In/Out (Manual)';
 
-// Canonical Remarks Options with Descriptive Definitions
-const REMARKS_DEFINITIONS = [
-  { key: 'Opening', label: 'Opening', desc: 'Opening Stock Entry' },
-  { key: 'Sale', label: 'Sale', desc: 'Sales Dispatch / Outward' },
-  { key: 'Purchase', label: 'Purchase', desc: 'Purchase Inward' },
-  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil Given To CTL for Production' },
-  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of New Coil' },
-  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate Given For Gas Cutting' },
-  { key: 'Plate In', label: 'Plate In', desc: 'Plates That Comes after The Cutting' },
-  { key: 'Production In', label: 'Production In', desc: 'Sheets or Plates There were The out Put of The Coil' },
-  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment Stock Qty Transfer' }
+const DAILY_SUMMARY_SHEET_ID = '13OvzpWd36Gj8jKYyF9RPHwpGRqQ-iBtXGYvyDvltumY';
+const DAILY_SUMMARY_GID = '0';
+const DAILY_SUMMARY_TABS = [
+  {
+    key: 'PURCHASE',
+    label: 'PURCHASE',
+    defaultDir: 'IN',
+    mappedRemark: 'Purchase',
+    desc: 'Purchase inward (ACTUAL_QTY / INVOICE_QTY) → Purchase',
+    variants: ['PURCHASE', 'Purchase', 'purchase', 'PURCHASES', 'Purchases']
+  },
+  {
+    key: 'SALES',
+    label: 'SALES',
+    defaultDir: 'OUT',
+    mappedRemark: 'Sale',
+    desc: 'Sales outward (ACTUAL_QTY) → Sale',
+    variants: ['SALES', 'Sales', 'sales', 'SALE', 'Sale', 'SALES SHEET', 'Sales Sheet']
+  },
+  {
+    key: 'COIL_OUT',
+    label: 'COIL_OUT',
+    defaultDir: 'OUT',
+    mappedRemark: 'Coil Out',
+    desc: 'Coil given to CTL for production (WEIGHT) → Coil Out',
+    variants: ['COIL_OUT', 'COIL OUT', 'Coil Out', 'Coil_Out', 'CoilOut', 'COILOUT']
+  },
+  {
+    key: 'PRODUCTION_IN',
+    label: 'PRODUCTION_IN',
+    defaultDir: 'IN',
+    mappedRemark: 'Production In',
+    desc: 'Sheets/plates produced from coils (WEIGHT) → Production In',
+    variants: ['PRODUCTION_IN', 'PRODUCTION IN', 'Production In', 'Production_In', 'ProductionIn', 'PRODUCTIONIN']
+  },
+  {
+    key: 'GAS_CUTTING_OUT',
+    label: 'GAS_CUTTING_OUT',
+    defaultDir: 'OUT',
+    mappedRemark: 'Plate Out',
+    desc: 'Plates given for gas cutting (WEIGHT) → Plate Out',
+    variants: [
+      'GAS_CUTTING_OUT', 'GAS CUTTING OUT', 'Gas Cutting Out', 'Gas_Cutting_Out',
+      'GasCutting_Out', 'GasCuttingOut', 'GASCUTTINGOUT', 'GAS CUTTING (OUT)', 'GAS_CUTTING (OUT)'
+    ]
+  },
+  {
+    key: 'GAS_CUTTING_IN',
+    label: 'GAS_CUTTING_IN',
+    defaultDir: 'IN',
+    mappedRemark: 'Plate In',
+    desc: 'Plates coming after gas cutting (WEIGHT) → Plate In',
+    variants: [
+      'GAS_CUTTING_IN', 'GAS CUTTING IN', 'Gas Cutting In', 'Gas_Cutting_In',
+      'GasCutting_In', 'GasCuttingIn', 'GASCUTTINGIN', 'GAS CUTTING (IN)', 'GAS_CUTTING (IN)'
+    ]
+  },
+  {
+    key: 'COIL_IN',
+    label: 'COIL_IN',
+    defaultDir: 'IN',
+    mappedRemark: 'Coil In',
+    desc: 'Purchase of new coil (WEIGHT / ACTUAL_QTY) → Coil In',
+    variants: ['COIL_IN', 'COIL IN', 'Coil In', 'Coil_In', 'CoilIn', 'COILIN']
+  }
 ];
 
-function getSheetCsvUrlByName(tabName) {
-  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(GOOGLE_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
-}
+const SUMMARY_SHEET_TO_REMARK = Object.fromEntries(
+  DAILY_SUMMARY_TABS.map(t => [t.key, t.mappedRemark])
+);
 
-function getSheetCsvUrlByGid(gid) {
-  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(GOOGLE_SHEET_ID)}/export?format=csv&gid=${encodeURIComponent(gid)}`;
-}
-
-// =================== GLOBAL STATE ===================
-let baseStockItems = [];      // Parsed IMS items with category-restricted bifurcation + latest closing stock
-let movementRows = [];        // Parsed In/Out (Manual) rows
-let computedStockRows = [];   // Date-adjusted stock rows prior to multi-select/cross filters
-let currentTableRows = [];    // Final filtered & sorted rows for table & KPIs
-let currentRemarksRows = [];  // Filtered & sorted ledger rows for Remarks section
+let baseStockItems = [];
+let movementRows = [];
+let computedStockRows = [];
+let currentTableRows = [];
+let currentRemarksRows = [];
+let rawDailyByTab = {};
+let dailyFetchStats = {};
+let dailySummaryRows = [];
+let currentDailySummaryRows = [];
+let currentRecoRows = [];
+let activeDailySheetFilter = 'ALL';
+let activeRecoStatusFilter = 'ALL';
+let lastSyncDisplay = 'Never';
 let currentPage = 1;
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 let sortState = { key: 'qty', dir: 'desc' };
 let remarksSortState = { key: 'date', dir: 'desc' };
-let lastSyncDisplay = 'Never';
+let dailySortState = { key: 'date', dir: 'desc' };
+let recoSortState = { key: 'absDiff', dir: 'desc' };
+
+const REMARKS_DEFINITIONS = [
+  { key: 'Opening', label: 'Opening', desc: 'Opening stock balance' },
+  { key: 'Sale', label: 'Sale', desc: 'Sales outward movement' },
+  { key: 'Purchase', label: 'Purchase', desc: 'Purchase inward movement' },
+  { key: 'Coil Out', label: 'Coil Out', desc: 'Coil given to CTL for production' },
+  { key: 'Coil In', label: 'Coil In', desc: 'Purchase of new coil' },
+  { key: 'Plate Out', label: 'Plate Out', desc: 'Plate given for gas cutting' },
+  { key: 'Plate In', label: 'Plate In', desc: 'Plates that come after gas cutting' },
+  { key: 'Production In', label: 'Production In', desc: 'Sheets or plates output of the coil' },
+  { key: 'Adjustment', label: 'Adjustment', desc: 'Adjustment stock qty transfer' }
+];
 
 const multiSelects = {};
 const crossFilters = {
@@ -600,8 +759,8 @@ const crossFilters = {
 };
 const charts = {};
 
-if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
-  Chart.register(ChartDataLabels);
+if (window.Chart && window.ChartDataLabels) {
+  Chart.register(window.ChartDataLabels);
   Chart.defaults.font.family = "'Inter', sans-serif";
 }
 
@@ -628,14 +787,37 @@ function fmt(n, d = 2) {
 
 function parseNum(v, fallback = 0) {
   if (v === null || v === undefined || v === '') return fallback;
-  const cleaned = String(v).replace(/[,₹\s]/g, '');
-  const parsed = parseFloat(cleaned);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
+  const cleaned = String(v).trim().replace(/[,₹\s]/g, '');
+  if (!cleaned) return fallback;
+  const parsed = Number(cleaned);
+  if (Number.isFinite(parsed)) return parsed;
+  const floated = parseFloat(cleaned);
+  return Number.isFinite(floated) ? floated : fallback;
+}
+
+function normalizeSkuKey(rawSku) {
+  return String(rawSku ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function normalizeSheetKey(rawName) {
+  return String(rawName ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function normalizeUpper(v, fallback = '-') {
   const s = String(v ?? '').trim().replace(/\s+/g, ' ');
-  return s ? s.toUpperCase() : fallback;
+  if (!s || /^#?N\/A$/i.test(s) || /^NA$/i.test(s) || /^NULL$/i.test(s) || /^UNDEFINED$/i.test(s)) {
+    return fallback;
+  }
+  return s.toUpperCase();
+}
+
+function cleanDisplayText(v, fallback = '-') {
+  const s = String(v ?? '').trim().replace(/\s+/g, ' ');
+  if (!s || /^#?N\/A$/i.test(s) || /^NA$/i.test(s) || /^NULL$/i.test(s) || /^UNDEFINED$/i.test(s)) {
+    return fallback;
+  }
+  return s;
 }
 
 function normalizeRemarkCanonical(rawRemark) {
@@ -711,14 +893,16 @@ function parseDateISO(raw) {
 
   const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
   if (dmyMatch) {
-    let first = parseInt(dmyMatch[1], 10);
-    let second = parseInt(dmyMatch[2], 10);
-    let day = first, month = second;
-    if (second > 12 && first <= 12) {
-      month = first;
-      day = second;
+    const first = parseInt(dmyMatch[1], 10);
+    const second = parseInt(dmyMatch[2], 10);
+    const year = dmyMatch[3];
+    if (first > 12) {
+      return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
     }
-    return `${dmyMatch[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (second > 12) {
+      return `${year}-${String(first).padStart(2, '0')}-${String(second).padStart(2, '0')}`;
+    }
+    return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
   }
 
   const dt = new Date(s);
@@ -767,9 +951,7 @@ function bindDualDateInput(isoInputId, onChangeCallback) {
           isoEl.showPicker();
           return;
         }
-      } catch (_err) {
-        // Fallback for restricted iframe contexts
-      }
+      } catch (_err) {}
       try {
         isoEl.focus({ preventScroll: true });
         isoEl.click();
@@ -1085,6 +1267,7 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
       id: idx + 1,
       date: dateISO,
       sku: skuRaw,
+      skuNorm: normalizeSkuKey(skuRaw),
       direction,
       qty,
       itemName: itemName || (mappedItem ? mappedItem.itemName : skuRaw),
@@ -1104,6 +1287,98 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
     items: [...itemMap.values()],
     movements
   };
+}
+
+function parseDailySummaryRows(sheetRowsByTab, imsItems) {
+  const imsByNormSku = new Map();
+  imsItems.forEach(it => {
+    const normKey = normalizeSkuKey(it.sku);
+    if (normKey && !imsByNormSku.has(normKey)) {
+      imsByNormSku.set(normKey, it);
+    }
+  });
+
+  const parsedRows = [];
+
+  for (const tabMeta of DAILY_SUMMARY_TABS) {
+    const rawList = sheetRowsByTab[tabMeta.key] || [];
+    rawList.forEach((row, idx) => {
+      const dateISO = parseDateISO(getRowField(row, ['DATE', 'Date', 'date', '__col_1'], 1));
+      const rawSkuCell = cleanDisplayText(getRowField(row, ['SKU', 'Sku', 'sku', 'Item Code', 'Code', 'ITEM_CODE', 'ITEM CODE'], null), '');
+      const skuDisplay = rawSkuCell ? rawSkuCell.toUpperCase() : '';
+      const skuNorm = normalizeSkuKey(skuDisplay);
+      const matchedIms = skuNorm ? imsByNormSku.get(skuNorm) : null;
+
+      const rawCat = cleanDisplayText(getRowField(row, ['CATEGORY', 'Category', 'category'], null), '');
+      const rawThk = cleanDisplayText(getRowField(row, ['THICKNESS', 'Thickness', 'thickness'], null), '');
+      const rawGrade = cleanDisplayText(getRowField(row, ['GRADE', 'Grade', 'grade'], null), '');
+      const rawW = cleanDisplayText(getRowField(row, ['WIDTH', 'Width', 'W', 'w'], null), '');
+      const rawL = cleanDisplayText(getRowField(row, ['LENGTH', 'Length', 'L', 'l'], null), '');
+      const pcs = Math.abs(parseNum(getRowField(row, ['PCS', 'Pcs', 'pcs', 'Pieces'], null), 0));
+      const iplNo = cleanDisplayText(getRowField(row, ['IPL_NO', 'IPL NO', 'Ipl No', 'ipl_no'], null), '');
+      const supplierName = cleanDisplayText(getRowField(row, ['SUPPLIER_NAME', 'Supplier Name', 'Supplier', 'supplier_name'], null), '');
+      const customerName = cleanDisplayText(getRowField(row, ['CUSTOMER_NAME', 'Customer Name', 'Customer', 'customer_name'], null), '');
+      const remarks = cleanDisplayText(getRowField(row, ['REMARKS', 'Remarks', 'remarks', 'Note'], null), '-');
+
+      let qty = 0;
+      if (tabMeta.key === 'PURCHASE') {
+        const actRaw = getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty'], null);
+        const invRaw = getRowField(row, ['INVOICE_QTY', 'Invoice Qty', 'INVOICE QTY', 'invoice_qty'], null);
+        const cleanedAct = cleanDisplayText(actRaw, '');
+        const cleanedInv = cleanDisplayText(invRaw, '');
+        const actQty = cleanedAct ? parseNum(cleanedAct, NaN) : NaN;
+        const invQty = cleanedInv ? parseNum(cleanedInv, 0) : 0;
+        qty = Math.abs(Number.isFinite(actQty) ? actQty : invQty);
+      } else if (tabMeta.key === 'SALES') {
+        const rawSalesQty = cleanDisplayText(
+          getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty', 'QTY', 'Qty', 'WEIGHT', 'Weight', 'INVOICE_QTY'], null),
+          ''
+        );
+        qty = Math.abs(rawSalesQty ? parseNum(rawSalesQty, 0) : 0);
+      } else {
+        const rawWt = cleanDisplayText(
+          getRowField(row, ['WEIGHT', 'Weight', 'weight', 'ACTUAL_QTY', 'Actual Qty', 'QTY', 'Qty'], null),
+          ''
+        );
+        qty = Math.abs(rawWt ? parseNum(rawWt, 0) : 0);
+      }
+
+      const specLine = [rawCat, rawGrade, rawThk, (rawW && rawL) ? `${rawW}X${rawL}` : (rawW || rawL)]
+        .filter(Boolean)
+        .join(' ');
+      const itemName = matchedIms
+        ? matchedIms.itemName
+        : (specLine || (skuDisplay ? `SKU ${skuDisplay}` : ''));
+
+      const partyRef = [
+        supplierName ? `Supplier: ${supplierName}` : '',
+        customerName ? `Customer: ${customerName}` : '',
+        iplNo ? `IPL: ${iplNo}` : ''
+      ].filter(Boolean).join(' • ') || '-';
+
+      if (!skuNorm && !specLine && !partyRef.replace(/-/g, '').trim() && qty === 0 && pcs === 0) return;
+
+      parsedRows.push({
+        id: `${tabMeta.key}-${idx + 1}`,
+        sheetName: tabMeta.key,
+        mappedRemark: tabMeta.mappedRemark,
+        direction: tabMeta.defaultDir,
+        date: dateISO,
+        sku: skuDisplay || '-',
+        skuNorm,
+        matchedInIms: Boolean(matchedIms),
+        itemName: itemName || '-',
+        category: matchedIms ? matchedIms.category : normalizeUpper(rawCat, 'UNSPECIFIED'),
+        partyRef,
+        pcs,
+        qty,
+        remarks
+      });
+    });
+  }
+
+  parsedRows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return parsedRows;
 }
 
 // =================== REVERSE STOCK CALCULATION ===================
@@ -1189,12 +1464,11 @@ function getSampleDataset() {
 
   const ioRawRows = [
     { Date: '2026-11-10', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 120, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Opening' },
-    { Date: '2026-11-12', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 80, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Purchase' },
+    { Date: '2026-11-12', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 65, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Purchase' },
     { Date: '2026-11-18', SKU: 'ST-002', 'In/Out': 'OUT', Quantity: 45, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Sale' },
     { Date: '2026-11-22', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 25, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Adjustment' },
     { Date: '2026-12-03', SKU: 'ST-002', 'In/Out': 'IN', Quantity: 60, 'Item Name': 'CHANNEL 100X50X12000', REMARKS: 'Purchase' },
     { Date: '2026-11-15', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 140, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Plate Out' },
-    { Date: '2026-11-19', SKU: 'PL-201', 'In/Out': 'IN', Quantity: 115, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Plate In' },
     { Date: '2026-12-02', SKU: 'PL-201', 'In/Out': 'OUT', Quantity: 90, 'Item Name': 'E350BR 12MM 2000X6000', REMARKS: 'Sale' },
     { Date: '2026-11-20', SKU: 'CL-301', 'In/Out': 'IN', Quantity: 300, 'Item Name': 'E250BR 04MM COIL 1500', REMARKS: 'Coil In' },
     { Date: '2026-11-25', SKU: 'CL-301', 'In/Out': 'OUT', Quantity: 180, 'Item Name': 'E250BR 04MM COIL 1500', REMARKS: 'Coil Out' },
@@ -1203,7 +1477,31 @@ function getSampleDataset() {
     { Date: '2026-11-28', SKU: 'PL-202', 'In/Out': 'IN', Quantity: 110, 'Item Name': 'JSPLHARD 10MM 2000X6000', REMARKS: 'Purchase' }
   ];
 
-  return { imsRawRows, ioRawRows };
+  const dailySummaryByTab = {
+    PURCHASE: [
+      { S_NO: 1, DATE: '2026-11-12', SUPPLIER_NAME: 'Jindal Steel', VEHICLE_NO: 'CG04AB1122', IPL_NO: 'IPL-901', CATEGORY: 'STRUCTURE', THICKNESS: '100X50X12000', GRADE: 'E250', WIDTH: '100', LENGTH: '12000', PCS: 12, W: 100, L: 12000, INVOICE_QTY: 80.5, ACTUAL_QTY: 80, SKU: 'ST-002', REMARKS: '' },
+      { S_NO: 2, DATE: '2026-11-28', SUPPLIER_NAME: 'JSPL Raigarh', VEHICLE_NO: 'CG13CD3344', IPL_NO: 'IPL-905', CATEGORY: 'PLATE', THICKNESS: '10MM', GRADE: 'JSPLHARD', WIDTH: '2000', LENGTH: '6000', PCS: 8, W: 2000, L: 6000, INVOICE_QTY: 110, ACTUAL_QTY: 110, SKU: 'PL-202', REMARKS: '' }
+    ],
+    SALES: [
+      { S_NO: 1, DATE: '2026-11-18', CUSTOMER_NAME: 'Apex Fabrication', VEHICLE_NO: 'CG07EF5566', IPL_NO: 'IPL-902', CATEGORY: 'STRUCTURE', THICKNESS: '100X50X12000', GRADE: 'E250', WIDTH: '100', LENGTH: '12000', PCS: 7, W: 100, L: 12000, ACTUAL_QTY: 45, SKU: 'ST-002', REMARKS: '' },
+      { S_NO: 2, DATE: '2026-12-02', CUSTOMER_NAME: 'Bharat Heavy Engg', VEHICLE_NO: 'CG04GH7788', IPL_NO: 'IPL-908', CATEGORY: 'PLATE', THICKNESS: '12MM', GRADE: 'E350BR', WIDTH: '2000', LENGTH: '6000', PCS: 5, W: 2000, L: 6000, ACTUAL_QTY: 90, SKU: 'PL-201', REMARKS: '' }
+    ],
+    COIL_OUT: [
+      { S_NO: 1, DATE: '2026-11-25', IPL_NO: 'IPL-904', CATEGORY: 'COIL', THICKNESS: '4MM', GRADE: 'E250BR', WIDTH: '1500', LENGTH: '-', PCS: 2, W: 1500, L: 0, WEIGHT: 180, SKU: 'CL-301', REMARKS: '' }
+    ],
+    PRODUCTION_IN: [
+      { S_NO: 1, DATE: '2026-11-26', IPL_NO: 'IPL-906', CATEGORY: 'SHEET', THICKNESS: '6MM', GRADE: 'E250BR', WIDTH: '1500', LENGTH: '6000', PCS: 40, W: 1500, L: 6000, WEIGHT: 175, SKU: 'SH-101', REMARKS: '' }
+    ],
+    GAS_CUTTING_OUT: [
+      { S_NO: 1, DATE: '2026-11-15', IPL_NO: 'IPL-903', CATEGORY: 'PLATE', THICKNESS: '12MM', GRADE: 'E350BR', WIDTH: '2000', LENGTH: '6000', PCS: 6, W: 2000, L: 6000, WEIGHT: 140, SKU: 'PL-201', REMARKS: '' }
+    ],
+    GAS_CUTTING_IN: [
+      { S_NO: 1, DATE: '2026-11-19', IPL_NO: 'IPL-907', CATEGORY: 'PLATE', THICKNESS: '12MM', GRADE: 'E350BR', WIDTH: '1500', LENGTH: '3000', PCS: 14, W: 1500, L: 3000, WEIGHT: 115, SKU: 'PL-201', REMARKS: '' }
+    ],
+    COIL_IN: []
+  };
+
+  return { imsRawRows, ioRawRows, dailySummaryByTab };
 }
 
 // =================== CUSTOM MULTI-SELECT COMPONENT ===================
@@ -1337,6 +1635,7 @@ class CustomMultiSelect {
 
   updateLabel() {
     const label = this.dom.label;
+    if (!label) return;
     if (this.selected.size === 0) {
       label.textContent = this.placeholder;
       label.classList.remove('text-blue-700', 'font-semibold');
@@ -1361,12 +1660,16 @@ class CustomMultiSelect {
 }
 
 // =================== DATA FETCHING & UPLOAD ===================
-async function fetchSheetTabCsv(tabName, fallbackGid = '') {
-  const endpoints = [
-    `${getSheetCsvUrlByName(tabName)}&_t=${Date.now()}`
-  ];
+async function fetchSheetTabCsv(tabName, fallbackGid = '', spreadsheetId = GOOGLE_SHEET_ID) {
+  const candidates = Array.isArray(tabName) ? tabName : [tabName];
+  const endpoints = [];
+
+  candidates.forEach(name => {
+    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&_t=${Date.now()}`);
+    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&sheet=${encodeURIComponent(name)}&_t=${Date.now()}`);
+  });
   if (fallbackGid) {
-    endpoints.push(`${getSheetCsvUrlByGid(fallbackGid)}&_t=${Date.now()}`);
+    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&gid=${encodeURIComponent(fallbackGid)}&_t=${Date.now()}`);
   }
 
   let lastErr = null;
@@ -1374,25 +1677,83 @@ async function fetchSheetTabCsv(tabName, fallbackGid = '') {
     try {
       const resp = await fetch(url, { cache: 'no-store' });
       if (!resp.ok) {
-        lastErr = new Error(`HTTP ${resp.status} while reading "${tabName}"`);
+        lastErr = new Error(`HTTP ${resp.status} while reading "${candidates[0]}"`);
         continue;
       }
       const csvText = await resp.text();
       if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
-        lastErr = new Error(`Sheet "${tabName}" requires public/link view permission or sign-in.`);
+        lastErr = new Error(`Sheet "${candidates[0]}" requires public/link view permission or sign-in.`);
         continue;
       }
       const wb = XLSX.read(csvText, { type: 'string', raw: true });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      return sheetToObjectsWithRawIndex(ws);
+      const rows = sheetToObjectsWithRawIndex(ws);
+      if (rows.length > 0) return rows;
     } catch (err) {
       lastErr = err;
     }
   }
-  throw lastErr || new Error(`Unable to fetch "${tabName}"`);
+  if (lastErr) throw lastErr;
+  return [];
 }
 
-function applyLoadedDatasets(imsRawRows, ioRawRows, sourceLabel, statusType = 'success', syncStamp = '') {
+async function fetchDailySummaryWorkbook() {
+  const resultByTab = {};
+  const statsByTab = {};
+  let anyFetched = false;
+
+  for (const tab of DAILY_SUMMARY_TABS) {
+    let loadedRows = [];
+    let resolvedVariant = '';
+    let errorMsg = '';
+
+    for (const variant of tab.variants) {
+      const candidateUrls = [
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(variant)}&_t=${Date.now()}`,
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/export?format=csv&sheet=${encodeURIComponent(variant)}&_t=${Date.now()}`
+      ];
+
+      for (const url of candidateUrls) {
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) {
+            errorMsg = `HTTP ${resp.status}`;
+            continue;
+          }
+          const csvText = await resp.text();
+          if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
+            errorMsg = 'Access/Auth required';
+            continue;
+          }
+          const wb = XLSX.read(csvText, { type: 'string', raw: true });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = sheetToObjectsWithRawIndex(ws);
+          if (rows.length > 0) {
+            loadedRows = rows;
+            resolvedVariant = variant;
+            anyFetched = true;
+            errorMsg = '';
+            break;
+          }
+        } catch (err) {
+          errorMsg = err.message || 'Fetch error';
+        }
+      }
+      if (loadedRows.length > 0) break;
+    }
+
+    resultByTab[tab.key] = loadedRows;
+    statsByTab[tab.key] = {
+      count: loadedRows.length,
+      variant: resolvedVariant || tab.key,
+      error: loadedRows.length === 0 ? (errorMsg || 'Empty or restricted tab') : ''
+    };
+  }
+
+  return { resultByTab, statsByTab, anyFetched };
+}
+
+function applyLoadedDatasets(imsRawRows, ioRawRows, sourceLabel, statusType = 'success', syncStamp = '', dailyByTab = null, dailyStats = null) {
   const parsed = parseImsAndMovements(imsRawRows, ioRawRows);
   if (!parsed.items.length) {
     throw new Error('No IMS stock items found in dataset.');
@@ -1400,19 +1761,26 @@ function applyLoadedDatasets(imsRawRows, ioRawRows, sourceLabel, statusType = 's
 
   baseStockItems = parsed.items;
   movementRows = parsed.movements;
+  if (dailyByTab) {
+    rawDailyByTab = dailyByTab;
+  }
+  if (dailyStats) {
+    dailyFetchStats = dailyStats;
+  }
+  dailySummaryRows = parseDailySummaryRows(rawDailyByTab, baseStockItems);
 
   const stamp = syncStamp || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   updateLastSyncDisplay(stamp, statusType !== 'error');
 
   populateFilterOptions();
   resetFilters(false);
-  showBanner(`${sourceLabel} • Last Time Sync: ${stamp} • ${fmt(baseStockItems.length, 0)} SKUs • ${fmt(movementRows.length, 0)} In/Out movements.`, statusType);
+  showBanner(`${sourceLabel} • Last Time Sync: ${stamp} • ${fmt(baseStockItems.length, 0)} SKUs • ${fmt(movementRows.length, 0)} In/Out • ${fmt(dailySummaryRows.length, 0)} Daily Summary rows.`, statusType);
 }
 
 async function syncFromGoogleSheet() {
   const icon = document.getElementById('syncIcon');
   if (icon) icon.classList.add('animate-spin');
-  document.getElementById('footerStatsText').textContent = 'Syncing IMS & In/Out (Manual)...';
+  document.getElementById('footerStatsText').textContent = 'Syncing IMS, In/Out (Manual) & Daily Summary...';
 
   try {
     let imsRows = [];
@@ -1426,13 +1794,20 @@ async function syncFromGoogleSheet() {
       ioWarning = ` (Note: "${SHEET_IN_OUT}" not accessible directly — showing IMS closing stock without ledger adjustments)`;
     }
 
+    const dailyRes = await fetchDailySummaryWorkbook();
+    const dailyByTab = dailyRes.anyFetched ? dailyRes.resultByTab : getSampleDataset().dailySummaryByTab;
+    const dailyStats = dailyRes.anyFetched ? dailyRes.statsByTab : {};
+    const dailyNote = dailyRes.anyFetched ? '' : ' • Daily Summary using sample rows';
+
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     applyLoadedDatasets(
       imsRows,
       ioRows,
-      `Synced Data from Google Sheet at ${nowTime}${ioWarning}`,
+      `Synced Data from Google Sheet at ${nowTime}${ioWarning}${dailyNote}`,
       ioWarning ? 'warning' : 'success',
-      nowTime
+      nowTime,
+      dailyByTab,
+      dailyStats
     );
     document.getElementById('footerStatsText').textContent = `${fmt(baseStockItems.length, 0)} SKUs • Last Time Sync: ${nowTime}`;
   } catch (err) {
@@ -1443,7 +1818,9 @@ async function syncFromGoogleSheet() {
       sample.ioRawRows,
       `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
       'warning',
-      `${fallbackTime} (Sample)`
+      `${fallbackTime} (Sample)`,
+      sample.dailySummaryByTab,
+      {}
     );
     updateLastSyncDisplay(`${fallbackTime} (Sample)`, false);
     document.getElementById('footerStatsText').textContent = `Sample Mode • Last Time Sync: ${fallbackTime}`;
@@ -1460,25 +1837,38 @@ function handleLocalFile(file) {
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: 'array', cellDates: false });
 
-      const findSheet = (targetName) => {
-        const targetNorm = targetName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return wb.SheetNames.find(n => n.toLowerCase().replace(/[^a-z0-9]/g, '') === targetNorm);
+      const findSheetByCandidates = (candidates) => {
+        const candNorms = candidates.map(c => normalizeSheetKey(c));
+        return wb.SheetNames.find(n => candNorms.includes(normalizeSheetKey(n)));
       };
 
-      const imsTabName = findSheet(SHEET_IMS) || wb.SheetNames[0];
-      const ioTabName = findSheet(SHEET_IN_OUT) || wb.SheetNames.find(n => /in.?out|manual|movement|ledger/i.test(n));
+      const imsTabName = findSheetByCandidates([SHEET_IMS, 'IMS STOCK', 'STOCK']) || wb.SheetNames[0];
+      const ioTabName = findSheetByCandidates([SHEET_IN_OUT, 'IN OUT MANUAL', 'INOUT']) || wb.SheetNames.find(n => /in.?out|manual|movement|ledger/i.test(n));
 
       const imsRows = imsTabName ? sheetToObjectsWithRawIndex(wb.Sheets[imsTabName]) : [];
       const ioRows = ioTabName ? sheetToObjectsWithRawIndex(wb.Sheets[ioTabName]) : [];
+
+      const dailyByTab = {};
+      const dailyStats = {};
+      DAILY_SUMMARY_TABS.forEach(tab => {
+        const found = findSheetByCandidates(tab.variants);
+        if (found) {
+          const parsedTabRows = sheetToObjectsWithRawIndex(wb.Sheets[found]);
+          dailyByTab[tab.key] = parsedTabRows;
+          dailyStats[tab.key] = { count: parsedTabRows.length, variant: found, error: '' };
+        }
+      });
 
       const loadedTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       document.getElementById('uploadFileName').textContent = file.name;
       applyLoadedDatasets(
         imsRows,
         ioRows,
-        `Loaded "${file.name}" (IMS: ${imsTabName}${ioTabName ? `, Ledger: ${ioTabName}` : ', No Ledger Tab'})`,
+        `Loaded "${file.name}" (IMS: ${imsTabName}${ioTabName ? `, Ledger: ${ioTabName}` : ''})`,
         'success',
-        `${loadedTime} (${file.name})`
+        `${loadedTime} (${file.name})`,
+        dailyByTab,
+        dailyStats
       );
     } catch (err) {
       showBanner(`Error parsing file: ${err.message}`, 'error');
@@ -1565,22 +1955,24 @@ function toggleRemarkSelection(remarkKey) {
 }
 
 function resetFilters(rerender = true) {
-  const moveDates = movementRows.map(m => m.date).filter(Boolean).sort();
-  const minDate = moveDates[0] || '';
-  const maxDate = moveDates[moveDates.length - 1] || '';
-
-  setDateFilterPair('filterDateFrom', minDate);
-  setDateFilterPair('filterDateTo', maxDate);
+  setDateFilterPair('filterDateFrom', '');
+  setDateFilterPair('filterDateTo', '');
 
   Object.keys(multiSelects).forEach(k => {
     if (k !== 'remarks') multiSelects[k].clear();
   });
   setSelectedRemarksArray([]);
   clearAllCrossFilters(false);
+  activeDailySheetFilter = 'ALL';
+  activeRecoStatusFilter = 'ALL';
   document.getElementById('tableSearchInput').value = '';
+  document.getElementById('dailySummarySearchInput').value = '';
+  document.getElementById('recoSearchInput').value = '';
   currentPage = 1;
   sortState = { key: 'qty', dir: 'desc' };
   remarksSortState = { key: 'date', dir: 'desc' };
+  dailySortState = { key: 'date', dir: 'desc' };
+  recoSortState = { key: 'absDiff', dir: 'desc' };
 
   if (rerender) recomputeAndRender();
 }
@@ -2151,6 +2543,488 @@ function renderRemarksSection(filteredStockRows, fromDate, toDate) {
   });
 }
 
+// =================== DAILY SUMMARY WORKBOOK RENDERING ===================
+function updateDailySummarySortIndicators() {
+  document.querySelectorAll('#dailySummaryThead th[data-dsort]').forEach(th => {
+    const key = th.getAttribute('data-dsort');
+    const ind = th.querySelector('.dsort-ind');
+    if (!ind) return;
+    if (dailySortState.key === key) {
+      ind.textContent = dailySortState.dir === 'asc' ? '▲' : '▼';
+      ind.className = 'dsort-ind ml-1 text-[10px] font-bold text-amber-300';
+    } else {
+      ind.textContent = '⇅';
+      ind.className = 'dsort-ind ml-1 text-[10px] font-normal text-slate-400';
+    }
+  });
+}
+
+function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
+  const visibleSkuNormSet = new Set(filteredStockRows.map(r => normalizeSkuKey(r.sku)).filter(Boolean));
+  const dsSearch = document.getElementById('dailySummarySearchInput').value.trim().toLowerCase();
+  const onlyMatchedIms = Boolean(document.getElementById('dailyOnlyMatchedImsCheckbox')?.checked);
+  const activeCrossSkuNorm = normalizeSkuKey(crossFilters.sku);
+
+  const hasStockNarrowing =
+    Boolean(activeCrossSkuNorm) ||
+    Boolean(multiSelects.category && multiSelects.category.getSelected().length) ||
+    Boolean(multiSelects.grade && multiSelects.grade.getSelected().length) ||
+    Boolean(multiSelects.thickness && multiSelects.thickness.getSelected().length) ||
+    Boolean(multiSelects.itemName && multiSelects.itemName.getSelected().length) ||
+    Boolean(multiSelects.width && multiSelects.width.getSelected().length) ||
+    Boolean(multiSelects.length && multiSelects.length.getSelected().length) ||
+    Boolean(multiSelects.sku && multiSelects.sku.getSelected().length) ||
+    Boolean(getSelectedRemarksArray().length) ||
+    Boolean(document.getElementById('tableSearchInput').value.trim());
+
+  const dateAndStockAligned = dailySummaryRows.filter(d => {
+    if (fromDate && d.date && d.date < fromDate) return false;
+    if (toDate && d.date && d.date > toDate) return false;
+    if (activeCrossSkuNorm && d.skuNorm !== activeCrossSkuNorm) return false;
+    if (onlyMatchedIms && !d.matchedInIms) return false;
+    if (hasStockNarrowing && d.skuNorm && !visibleSkuNormSet.has(d.skuNorm)) return false;
+    return true;
+  });
+
+  const diagEl = document.getElementById('dailySummaryDiagnosticsText');
+  if (diagEl) {
+    const parts = DAILY_SUMMARY_TABS.map(t => {
+      const cnt = dateAndStockAligned.filter(r => r.sheetName === t.key).length;
+      return `${t.key}: ${cnt}`;
+    });
+    diagEl.textContent = parts.join(' • ');
+  }
+
+  const tabsContainer = document.getElementById('dailySummaryTabButtons');
+  const tabButtons = [{ key: 'ALL', label: 'All Sheets' }, ...DAILY_SUMMARY_TABS.map(t => ({ key: t.key, label: t.label }))];
+  tabsContainer.innerHTML = tabButtons.map(tb => {
+    const isActive = activeDailySheetFilter === tb.key;
+    const cnt = tb.key === 'ALL'
+      ? dateAndStockAligned.length
+      : dateAndStockAligned.filter(r => r.sheetName === tb.key).length;
+    return `
+      <button type="button" data-ds-tab="${esc(tb.key)}" class="ds-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+        <span>${esc(tb.label)}</span>
+        <span class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'}">${cnt}</span>
+      </button>
+    `;
+  }).join('');
+
+  tabsContainer.querySelectorAll('.ds-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeDailySheetFilter = btn.getAttribute('data-ds-tab');
+      renderDailySummarySection(filteredStockRows, fromDate, toDate);
+    });
+  });
+
+  const cardsGrid = document.getElementById('dailySummaryCardsGrid');
+  cardsGrid.innerHTML = DAILY_SUMMARY_TABS.map(tab => {
+    const rowsForTab = dateAndStockAligned.filter(r => r.sheetName === tab.key);
+    const totalQty = rowsForTab.reduce((s, r) => s + r.qty, 0);
+    const totalPcs = rowsForTab.reduce((s, r) => s + r.pcs, 0);
+    const matchedCnt = rowsForTab.filter(r => r.matchedInIms).length;
+    const isSelected = activeDailySheetFilter === tab.key;
+    const dirBadge = tab.defaultDir === 'IN'
+      ? 'bg-emerald-100 text-emerald-800'
+      : 'bg-rose-100 text-rose-800';
+    const st = dailyFetchStats[tab.key];
+    const statusLine = st && st.error
+      ? `Status: ${st.error}`
+      : `${rowsForTab.length} entries • ${matchedCnt} IMS matched • ${fmt(totalPcs, 0)} PCS`;
+
+    return `
+      <button type="button" data-ds-card="${esc(tab.key)}" class="ds-card-btn p-3 rounded-xl border text-left transition cursor-pointer ${isSelected ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400' : 'bg-slate-50/80 hover:bg-slate-100 border-slate-200'}">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-bold text-slate-900 truncate">${esc(tab.label)}</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${dirBadge}">${tab.defaultDir}</span>
+        </div>
+        <div class="mt-1.5 text-base font-extrabold text-blue-950 tabular-nums">${fmt(totalQty, 2)}</div>
+        <div class="text-[10px] text-slate-500 truncate mt-0.5">${esc(tab.desc)}</div>
+        <div class="text-[10px] ${st && st.error ? 'text-amber-700 font-medium' : 'text-slate-400'} mt-1 tabular-nums">${esc(statusLine)}</div>
+      </button>
+    `;
+  }).join('');
+
+  cardsGrid.querySelectorAll('.ds-card-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const clickedKey = btn.getAttribute('data-ds-card');
+      activeDailySheetFilter = activeDailySheetFilter === clickedKey ? 'ALL' : clickedKey;
+      renderDailySummarySection(filteredStockRows, fromDate, toDate);
+    });
+  });
+
+  const filteredDs = dateAndStockAligned.filter(r => {
+    if (activeDailySheetFilter !== 'ALL' && r.sheetName !== activeDailySheetFilter) return false;
+    if (dsSearch) {
+      const hay = `${r.sheetName} ${r.sku} ${r.itemName} ${r.partyRef} ${r.direction} ${r.remarks}`.toLowerCase();
+      if (!hay.includes(dsSearch)) return false;
+    }
+    return true;
+  });
+
+  currentDailySummaryRows = [...filteredDs].sort((a, b) =>
+    compareValues(a[dailySortState.key], b[dailySortState.key], dailySortState.dir)
+  );
+
+  updateDailySummarySortIndicators();
+  const tbody = document.getElementById('dailySummaryTbody');
+
+  if (!currentDailySummaryRows.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No Daily Summary rows match the current filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = currentDailySummaryRows.slice(0, 250).map(r => {
+    const dirCls = r.direction === 'IN'
+      ? 'bg-emerald-100 text-emerald-800'
+      : 'bg-rose-100 text-rose-800';
+    const skuBadge = r.matchedInIms
+      ? `<span class="font-mono text-[11px] font-bold text-blue-900" title="Matched in IMS">${esc(r.sku)}</span>`
+      : `<span class="font-mono text-[11px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded" title="SKU not found in IMS">${esc(r.sku)}</span>`;
+
+    return `
+      <tr data-dssku="${esc(r.sku)}" class="ds-row hover:bg-blue-50/50 transition cursor-pointer">
+        <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(r.date))}</td>
+        <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${esc(r.sheetName)}</td>
+        <td class="py-2 px-3 whitespace-nowrap">${skuBadge}</td>
+        <td class="py-2 px-3 text-slate-800">${esc(r.itemName)}</td>
+        <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${esc(r.partyRef)}</td>
+        <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${dirCls}">${esc(r.direction)}</span></td>
+        <td class="py-2 px-3 text-right text-slate-700 whitespace-nowrap">${fmt(r.pcs, 0)}</td>
+        <td class="py-2 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmt(r.qty, 2)}</td>
+        <td class="py-2 px-3 text-slate-700">${esc(r.remarks)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.ds-row').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const skuVal = tr.getAttribute('data-dssku');
+      if (skuVal && skuVal !== '-') setCrossFilter('sku', skuVal);
+    });
+  });
+}
+
+// =================== STOCK RECONCILIATION (MANUAL IN/OUT vs DAILY SUMMARY) ===================
+function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
+  const imsNameByNormSku = new Map();
+  baseStockItems.forEach(it => {
+    const k = normalizeSkuKey(it.sku);
+    if (k && !imsNameByNormSku.has(k)) imsNameByNormSku.set(k, it.itemName);
+  });
+
+  const visibleSkuNormSet = new Set(filteredStockRows.map(r => normalizeSkuKey(r.sku)).filter(Boolean));
+  const activeCrossSkuNorm = normalizeSkuKey(crossFilters.sku);
+  const hasStockNarrowing =
+    Boolean(activeCrossSkuNorm) ||
+    Boolean(multiSelects.category && multiSelects.category.getSelected().length) ||
+    Boolean(multiSelects.grade && multiSelects.grade.getSelected().length) ||
+    Boolean(multiSelects.thickness && multiSelects.thickness.getSelected().length) ||
+    Boolean(multiSelects.itemName && multiSelects.itemName.getSelected().length) ||
+    Boolean(multiSelects.width && multiSelects.width.getSelected().length) ||
+    Boolean(multiSelects.length && multiSelects.length.getSelected().length) ||
+    Boolean(multiSelects.sku && multiSelects.sku.getSelected().length) ||
+    Boolean(getSelectedRemarksArray().length) ||
+    Boolean(document.getElementById('tableSearchInput').value.trim());
+
+  const buckets = new Map();
+  const ensureBucket = (dateISO, skuNorm, skuDisplay, direction, remarkKey, fallbackName) => {
+    const dKey = dateISO || 'NO_DATE';
+    const rKey = remarkKey || 'Unmapped';
+    const key = `${dKey}__${skuNorm}__${direction}__${rKey}`;
+    if (!buckets.has(key)) {
+      buckets.set(key, {
+        date: dateISO || '',
+        sku: skuDisplay || skuNorm,
+        skuNorm,
+        itemName: imsNameByNormSku.get(skuNorm) || fallbackName || skuDisplay || skuNorm,
+        direction,
+        remarkKey: rKey,
+        summaryQty: 0,
+        manualQty: 0,
+        summaryCount: 0,
+        manualCount: 0,
+        summarySheetsSet: new Set()
+      });
+    } else if (fallbackName && buckets.get(key).itemName === buckets.get(key).sku) {
+      buckets.get(key).itemName = fallbackName;
+    }
+    return buckets.get(key);
+  };
+
+  dailySummaryRows.forEach(d => {
+    if (!d.skuNorm) return;
+    if (fromDate && d.date && d.date < fromDate) return;
+    if (toDate && d.date && d.date > toDate) return;
+    if (activeCrossSkuNorm && d.skuNorm !== activeCrossSkuNorm) return;
+    if (hasStockNarrowing && !visibleSkuNormSet.has(d.skuNorm)) return;
+
+    const dir = d.direction === 'IN' ? 'IN' : 'OUT';
+    let mappedRemark = d.mappedRemark || SUMMARY_SHEET_TO_REMARK[d.sheetName] || 'Unmapped';
+    if (d.sheetName === 'PURCHASE' && /\bCOIL\b/i.test(String(d.category || ''))) {
+      mappedRemark = 'Coil In';
+    }
+
+    const b = ensureBucket(d.date, d.skuNorm, d.sku, dir, mappedRemark, d.itemName);
+    b.summaryQty += d.qty;
+    b.summaryCount += 1;
+    b.summarySheetsSet.add(d.sheetName);
+  });
+
+  movementRows.forEach(m => {
+    const skuNorm = normalizeSkuKey(m.sku);
+    if (!skuNorm) return;
+    if (fromDate && m.date && m.date < fromDate) return;
+    if (toDate && m.date && m.date > toDate) return;
+    if (activeCrossSkuNorm && skuNorm !== activeCrossSkuNorm) return;
+    if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
+
+    const dir = m.direction === 'IN' ? 'IN' : 'OUT';
+    const remarkKey = m.remarkCanonical || 'Other';
+    const b = ensureBucket(m.date, skuNorm, m.sku, dir, remarkKey, m.itemName);
+    b.manualQty += m.qty;
+    b.manualCount += 1;
+  });
+
+  const EPS = 0.005;
+  const rows = [];
+
+  buckets.forEach(b => {
+    const diffQty = b.manualQty - b.summaryQty;
+    const absDiff = Math.abs(diffQty);
+    const noSummarySheetRemark = b.remarkKey === 'Adjustment' || b.remarkKey === 'Opening';
+    const summarySheets = noSummarySheetRemark
+      ? 'No Summary Sheet'
+      : ([...b.summarySheetsSet].join(', ') || '-');
+    const dateLabel = b.date ? fmtDateDMY(b.date) : 'No Date';
+
+    let status = 'RECONCILED';
+    let observation = `Matches on ${dateLabel} [${b.remarkKey}] (${b.summaryCount} Summary / ${b.manualCount} Manual)`;
+
+    if (noSummarySheetRemark) {
+      status = 'NO_SUMMARY_SHEET';
+      observation = `${b.remarkKey} has no Daily Summary sheet (${fmt(b.manualQty, 2)} ${b.direction} in In/Out Manual)`;
+    } else if (b.summaryQty > EPS && b.manualQty <= EPS) {
+      status = 'MISSING_IN_MANUAL';
+      observation = `Missing in In/Out Manual on ${dateLabel} (${fmt(b.summaryQty, 2)} ${b.direction} • ${b.remarkKey} in ${summarySheets})`;
+    } else if (b.manualQty > EPS && b.summaryQty <= EPS) {
+      status = 'EXTRA_IN_MANUAL';
+      observation = `Extra in In/Out Manual on ${dateLabel} (+${fmt(b.manualQty, 2)} ${b.direction} • ${b.remarkKey}; not in Summary)`;
+    } else if (absDiff > EPS && diffQty < 0) {
+      status = 'PARTIAL_MISSING';
+      observation = `Short by ${fmt(absDiff, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+    } else if (absDiff > EPS && diffQty > 0) {
+      status = 'PARTIAL_EXTRA';
+      observation = `Extra +${fmt(diffQty, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+    }
+
+    rows.push({
+      date: b.date || '',
+      sku: b.sku,
+      skuNorm: b.skuNorm,
+      itemName: b.itemName,
+      direction: b.direction,
+      remarkKey: b.remarkKey,
+      summarySheets,
+      summaryQty: b.summaryQty,
+      manualQty: b.manualQty,
+      diffQty,
+      absDiff,
+      status,
+      observation
+    });
+  });
+
+  return rows;
+}
+
+function updateRecoSortIndicators() {
+  document.querySelectorAll('#recoThead th[data-recosort]').forEach(th => {
+    const key = th.getAttribute('data-recosort');
+    const ind = th.querySelector('.recosort-ind');
+    if (!ind) return;
+    if (recoSortState.key === key) {
+      ind.textContent = recoSortState.dir === 'asc' ? '▲' : '▼';
+      ind.className = 'recosort-ind ml-1 text-[10px] font-bold text-amber-300';
+    } else {
+      ind.textContent = '⇅';
+      ind.className = 'recosort-ind ml-1 text-[10px] font-normal text-slate-400';
+    }
+  });
+}
+
+function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
+  const allReco = buildStockReconciliationRows(filteredStockRows, fromDate, toDate);
+  const recoSearch = document.getElementById('recoSearchInput').value.trim().toLowerCase();
+
+  const missingRows = allReco.filter(r => r.status === 'MISSING_IN_MANUAL' || r.status === 'PARTIAL_MISSING');
+  const extraRows = allReco.filter(r => r.status === 'EXTRA_IN_MANUAL' || r.status === 'PARTIAL_EXTRA');
+  const matchedRows = allReco.filter(r => r.status === 'RECONCILED');
+  const noSheetRows = allReco.filter(r => r.status === 'NO_SUMMARY_SHEET');
+
+  const missingQtySum = missingRows.reduce((s, r) => s + Math.abs(r.diffQty), 0);
+  const extraQtySum = extraRows.reduce((s, r) => s + Math.abs(r.diffQty), 0);
+  const noSheetQtySum = noSheetRows.reduce((s, r) => s + Math.abs(r.manualQty), 0);
+
+  const cardsEl = document.getElementById('recoSummaryCards');
+  cardsEl.className = 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 text-xs';
+  const cardDefs = [
+    {
+      key: 'ALL',
+      title: 'Total Reco Entries',
+      val: fmt(allReco.length, 0),
+      sub: `${matchedRows.length} Reconciled • ${missingRows.length + extraRows.length} Variances`,
+      tone: 'border-slate-200 bg-slate-50/70 text-slate-900'
+    },
+    {
+      key: 'MISSING',
+      title: 'Missing in In/Out (Manual)',
+      val: fmt(missingRows.length, 0),
+      sub: `Shortfall Qty: ${fmt(missingQtySum, 2)} (Present in Summary)`,
+      tone: 'border-rose-200 bg-rose-50/80 text-rose-900'
+    },
+    {
+      key: 'EXTRA',
+      title: 'Extra in In/Out (Manual)',
+      val: fmt(extraRows.length, 0),
+      sub: `Excess Qty: +${fmt(extraQtySum, 2)} (Not in Summary)`,
+      tone: 'border-amber-200 bg-amber-50/80 text-amber-950'
+    },
+    {
+      key: 'RECONCILED',
+      title: 'Matched / Reconciled',
+      val: fmt(matchedRows.length, 0),
+      sub: 'Manual Qty equals Summary Qty',
+      tone: 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
+    },
+    {
+      key: 'NO_SHEET',
+      title: 'Adjustment / Opening (No Sheet)',
+      val: fmt(noSheetRows.length, 0),
+      sub: `Manual Qty: ${fmt(noSheetQtySum, 2)} (No Summary Sheet)`,
+      tone: 'border-indigo-200 bg-indigo-50/80 text-indigo-900'
+    }
+  ];
+
+  cardsEl.innerHTML = cardDefs.map(c => {
+    const active = activeRecoStatusFilter === c.key;
+    return `
+      <button type="button" data-reco-card="${esc(c.key)}" class="reco-card-btn p-3 rounded-xl border text-left transition cursor-pointer ${c.tone} ${active ? 'ring-2 ring-indigo-600' : 'hover:opacity-95'}">
+        <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">${esc(c.title)}</div>
+        <div class="mt-1 text-xl font-extrabold tabular-nums">${esc(c.val)}</div>
+        <div class="text-[11px] opacity-80 mt-0.5 tabular-nums">${esc(c.sub)}</div>
+      </button>
+    `;
+  }).join('');
+
+  cardsEl.querySelectorAll('.reco-card-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.getAttribute('data-reco-card');
+      activeRecoStatusFilter = activeRecoStatusFilter === k ? 'ALL' : k;
+      renderStockRecoSection(filteredStockRows, fromDate, toDate);
+    });
+  });
+
+  const tabsEl = document.getElementById('recoStatusButtons');
+  const filterTabs = [
+    { key: 'ALL', label: 'All Entries', count: allReco.length },
+    { key: 'MISSING', label: 'Missing in Manual', count: missingRows.length },
+    { key: 'EXTRA', label: 'Extra in Manual', count: extraRows.length },
+    { key: 'RECONCILED', label: 'Reconciled', count: matchedRows.length },
+    { key: 'NO_SHEET', label: 'Adjustment / No Sheet', count: noSheetRows.length }
+  ];
+
+  tabsEl.innerHTML = filterTabs.map(ft => {
+    const isAct = activeRecoStatusFilter === ft.key;
+    return `
+      <button type="button" data-reco-tab="${esc(ft.key)}" class="reco-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${isAct ? 'bg-indigo-900 text-white border-indigo-900 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+        <span>${esc(ft.label)}</span>
+        <span class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${isAct ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'}">${ft.count}</span>
+      </button>
+    `;
+  }).join('');
+
+  tabsEl.querySelectorAll('.reco-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeRecoStatusFilter = btn.getAttribute('data-reco-tab');
+      renderStockRecoSection(filteredStockRows, fromDate, toDate);
+    });
+  });
+
+  const filtered = allReco.filter(r => {
+    if (activeRecoStatusFilter === 'MISSING' && !(r.status === 'MISSING_IN_MANUAL' || r.status === 'PARTIAL_MISSING')) return false;
+    if (activeRecoStatusFilter === 'EXTRA' && !(r.status === 'EXTRA_IN_MANUAL' || r.status === 'PARTIAL_EXTRA')) return false;
+    if (activeRecoStatusFilter === 'RECONCILED' && r.status !== 'RECONCILED') return false;
+    if (activeRecoStatusFilter === 'NO_SHEET' && r.status !== 'NO_SUMMARY_SHEET') return false;
+
+    if (recoSearch) {
+      const hay = `${r.sku} ${r.itemName} ${r.direction} ${r.remarkKey} ${r.summarySheets} ${r.status} ${r.observation}`.toLowerCase();
+      if (!hay.includes(recoSearch)) return false;
+    }
+    return true;
+  });
+
+  currentRecoRows = [...filtered].sort((a, b) =>
+    compareValues(a[recoSortState.key], b[recoSortState.key], recoSortState.dir)
+  );
+
+  updateRecoSortIndicators();
+  const tbody = document.getElementById('recoTbody');
+
+  if (!currentRecoRows.length) {
+    tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400">No reconciliation items match the active filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = currentRecoRows.slice(0, 250).map(r => {
+    const dirCls = r.direction === 'IN'
+      ? 'bg-emerald-100 text-emerald-800'
+      : 'bg-rose-100 text-rose-800';
+
+    let statusBadge = '';
+    if (r.status === 'MISSING_IN_MANUAL' || r.status === 'PARTIAL_MISSING') {
+      statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap">${r.status === 'MISSING_IN_MANUAL' ? 'Missing in Manual' : 'Partial Missing'}</span>`;
+    } else if (r.status === 'EXTRA_IN_MANUAL' || r.status === 'PARTIAL_EXTRA') {
+      statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 whitespace-nowrap">${r.status === 'EXTRA_IN_MANUAL' ? 'Extra in Manual' : 'Partial Extra'}</span>`;
+    } else if (r.status === 'NO_SUMMARY_SHEET') {
+      statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap">No Summary Sheet</span>`;
+    } else {
+      statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">Reconciled</span>`;
+    }
+
+    const diffCls = r.status === 'NO_SUMMARY_SHEET'
+      ? 'text-indigo-800 font-semibold'
+      : Math.abs(r.diffQty) <= 0.005
+        ? 'text-emerald-700 font-semibold'
+        : r.diffQty < 0
+          ? 'text-rose-700 font-bold'
+          : 'text-amber-800 font-bold';
+
+    return `
+      <tr data-recosku="${esc(r.sku)}" class="reco-row hover:bg-blue-50/50 transition cursor-pointer">
+        <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(r.date))}</td>
+        <td class="py-2 px-3 font-mono text-[11px] font-bold text-blue-900 whitespace-nowrap">${esc(r.sku)}</td>
+        <td class="py-2 px-3 text-slate-800">${esc(r.itemName)}</td>
+        <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${dirCls}">${esc(r.direction)}</span></td>
+        <td class="py-2 px-3 font-semibold text-indigo-900 whitespace-nowrap">${esc(r.remarkKey)}</td>
+        <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${esc(r.summarySheets)}</td>
+        <td class="py-2 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${fmt(r.summaryQty, 2)}</td>
+        <td class="py-2 px-3 text-right font-semibold text-slate-800 whitespace-nowrap">${fmt(r.manualQty, 2)}</td>
+        <td class="py-2 px-3 text-right whitespace-nowrap ${diffCls}">${r.diffQty > 0 ? '+' : ''}${fmt(r.diffQty, 2)}</td>
+        <td class="py-2 px-3 whitespace-nowrap">${statusBadge}</td>
+        <td class="py-2 px-3 text-slate-700">${esc(r.observation)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.reco-row').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const skuVal = tr.getAttribute('data-recosku');
+      if (skuVal) setCrossFilter('sku', skuVal);
+    });
+  });
+}
+
 // =================== MASTER RECOMPUTE & RENDER ===================
 function recomputeAndRender() {
   if (!baseStockItems.length) return;
@@ -2165,6 +3039,8 @@ function recomputeAndRender() {
   renderCharts(currentTableRows, fromDate, toDate);
   renderTable();
   renderRemarksSection(currentTableRows, fromDate, toDate);
+  renderDailySummarySection(currentTableRows, fromDate, toDate);
+  renderStockRecoSection(currentTableRows, fromDate, toDate);
 }
 
 // =================== EVENT BINDINGS ===================
@@ -2223,6 +3099,27 @@ document.getElementById('tableSearchInput').addEventListener('input', () => {
   recomputeAndRender();
 });
 
+document.getElementById('dailySummarySearchInput').addEventListener('input', () => {
+  const fromDate = document.getElementById('filterDateFrom').value;
+  const toDate = document.getElementById('filterDateTo').value;
+  renderDailySummarySection(currentTableRows, fromDate, toDate);
+});
+
+document.getElementById('recoSearchInput').addEventListener('input', () => {
+  const fromDate = document.getElementById('filterDateFrom').value;
+  const toDate = document.getElementById('filterDateTo').value;
+  renderStockRecoSection(currentTableRows, fromDate, toDate);
+});
+
+const dailyOnlyMatchedEl = document.getElementById('dailyOnlyMatchedImsCheckbox');
+if (dailyOnlyMatchedEl) {
+  dailyOnlyMatchedEl.addEventListener('change', () => {
+    const fromDate = document.getElementById('filterDateFrom').value;
+    const toDate = document.getElementById('filterDateTo').value;
+    renderDailySummarySection(currentTableRows, fromDate, toDate);
+  });
+}
+
 document.querySelectorAll('#bifurcatedThead th[data-sort]').forEach(th => {
   th.addEventListener('click', () => {
     const key = th.getAttribute('data-sort');
@@ -2249,6 +3146,36 @@ document.querySelectorAll('#remarksThead th[data-rsort]').forEach(th => {
     const fromDate = document.getElementById('filterDateFrom').value;
     const toDate = document.getElementById('filterDateTo').value;
     renderRemarksSection(currentTableRows, fromDate, toDate);
+  });
+});
+
+document.querySelectorAll('#dailySummaryThead th[data-dsort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.getAttribute('data-dsort');
+    if (dailySortState.key === key) {
+      dailySortState.dir = dailySortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      dailySortState.key = key;
+      dailySortState.dir = key === 'qty' || key === 'pcs' ? 'desc' : 'asc';
+    }
+    const fromDate = document.getElementById('filterDateFrom').value;
+    const toDate = document.getElementById('filterDateTo').value;
+    renderDailySummarySection(currentTableRows, fromDate, toDate);
+  });
+});
+
+document.querySelectorAll('#recoThead th[data-recosort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.getAttribute('data-recosort');
+    if (recoSortState.key === key) {
+      recoSortState.dir = recoSortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      recoSortState.key = key;
+      recoSortState.dir = ['summaryQty', 'manualQty', 'diffQty', 'absDiff'].includes(key) ? 'desc' : 'asc';
+    }
+    const fromDate = document.getElementById('filterDateFrom').value;
+    const toDate = document.getElementById('filterDateTo').value;
+    renderStockRecoSection(currentTableRows, fromDate, toDate);
   });
 });
 
@@ -2304,6 +3231,61 @@ document.getElementById('exportRemarksCsvBtn').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = url;
   a.download = `Ironmart_Remarks_Movements.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('exportDailySummaryCsvBtn').addEventListener('click', () => {
+  if (!currentDailySummaryRows.length) return;
+  const headers = ['Date', 'Sheet', 'SKU', 'IMS Matched', 'Item Name', 'Party / IPL Ref', 'In/Out', 'PCS', 'Qty', 'Remarks'];
+  const lines = [headers.map(csvCell).join(',')];
+  currentDailySummaryRows.forEach(r => {
+    lines.push([
+      csvCell(fmtDateDMY(r.date)),
+      csvCell(r.sheetName),
+      csvCell(r.sku),
+      csvCell(r.matchedInIms ? 'Yes' : 'No'),
+      csvCell(r.itemName),
+      csvCell(r.partyRef),
+      csvCell(r.direction),
+      r.pcs,
+      r.qty.toFixed(2),
+      csvCell(r.remarks)
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Ironmart_Daily_Summary_${activeDailySheetFilter}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('exportRecoCsvBtn').addEventListener('click', () => {
+  if (!currentRecoRows.length) return;
+  const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Remark', 'Summary Sheet', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
+  const lines = [headers.map(csvCell).join(',')];
+  currentRecoRows.forEach(r => {
+    lines.push([
+      csvCell(fmtDateDMY(r.date)),
+      csvCell(r.sku),
+      csvCell(r.itemName),
+      csvCell(r.direction),
+      csvCell(r.remarkKey),
+      csvCell(r.summarySheets),
+      r.summaryQty.toFixed(2),
+      r.manualQty.toFixed(2),
+      r.diffQty.toFixed(2),
+      csvCell(r.status),
+      csvCell(r.observation)
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Ironmart_Stock_Reco_${activeRecoStatusFilter}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 });
