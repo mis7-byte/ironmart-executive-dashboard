@@ -645,7 +645,6 @@ const SHEET_IMS = 'IMS';
 const SHEET_IN_OUT = 'In/Out (Manual)';
 
 const DAILY_SUMMARY_SHEET_ID = '13OvzpWd36Gj8jKYyF9RPHwpGRqQ-iBtXGYvyDvltumY';
-const DAILY_SUMMARY_GID = '0';
 const DAILY_SUMMARY_TABS = [
   {
     key: 'PURCHASE',
@@ -1322,8 +1321,8 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
 
       let qty = 0;
       if (tabMeta.key === 'PURCHASE') {
-        const actRaw = getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty'], null);
-        const invRaw = getRowField(row, ['INVOICE_QTY', 'Invoice Qty', 'INVOICE QTY', 'invoice_qty'], null);
+        const actRaw = getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty'], 14);
+        const invRaw = getRowField(row, ['INVOICE_QTY', 'Invoice Qty', 'INVOICE QTY', 'invoice_qty'], 13);
         const cleanedAct = cleanDisplayText(actRaw, '');
         const cleanedInv = cleanDisplayText(invRaw, '');
         const actQty = cleanedAct ? parseNum(cleanedAct, NaN) : NaN;
@@ -1331,13 +1330,13 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
         qty = Math.abs(Number.isFinite(actQty) ? actQty : invQty);
       } else if (tabMeta.key === 'SALES') {
         const rawSalesQty = cleanDisplayText(
-          getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty', 'QTY', 'Qty', 'WEIGHT', 'Weight', 'INVOICE_QTY'], null),
+          getRowField(row, ['ACTUAL_QTY', 'Actual Qty', 'ACTUAL QTY', 'actual_qty', 'QTY', 'Qty', 'WEIGHT', 'Weight', 'INVOICE_QTY'], 13),
           ''
         );
         qty = Math.abs(rawSalesQty ? parseNum(rawSalesQty, 0) : 0);
       } else {
         const rawWt = cleanDisplayText(
-          getRowField(row, ['WEIGHT', 'Weight', 'weight', 'ACTUAL_QTY', 'Actual Qty', 'QTY', 'Qty'], null),
+          getRowField(row, ['WEIGHT', 'Weight', 'weight', 'ACTUAL_QTY', 'Actual Qty', 'QTY', 'Qty'], 11),
           ''
         );
         qty = Math.abs(rawWt ? parseNum(rawWt, 0) : 0);
@@ -2588,7 +2587,7 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
 
   const diagEl = document.getElementById('dailySummaryDiagnosticsText');
   if (diagEl) {
-    const parts = DAILY_SUMMARY_TABS.map(t => {
+    const parts = DAILY_SUMMARY_TABS.filter(t => t.key !== 'COIL_IN').map(t => {
       const cnt = dateAndStockAligned.filter(r => r.sheetName === t.key).length;
       return `${t.key}: ${cnt}`;
     });
@@ -2618,7 +2617,7 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
   });
 
   const cardsGrid = document.getElementById('dailySummaryCardsGrid');
-  cardsGrid.innerHTML = DAILY_SUMMARY_TABS.map(tab => {
+  cardsGrid.innerHTML = DAILY_SUMMARY_TABS.filter(t => t.key !== 'COIL_IN').map(tab => {
     const rowsForTab = dateAndStockAligned.filter(r => r.sheetName === tab.key);
     const totalQty = rowsForTab.reduce((s, r) => s + r.qty, 0);
     const totalPcs = rowsForTab.reduce((s, r) => s + r.pcs, 0);
@@ -2816,6 +2815,9 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     } else if (absDiff > EPS && diffQty > 0) {
       status = 'PARTIAL_EXTRA';
       observation = `Extra +${fmt(diffQty, 2)} (${b.remarkKey}) on ${dateLabel} (Summary: ${fmt(b.summaryQty, 2)}, Manual: ${fmt(b.manualQty, 2)})`;
+    } else if (b.summaryQty <= EPS && b.manualQty <= EPS) {
+      status = 'MISSING_IN_MANUAL';
+      observation = `Zero/blank quantity in Summary & Manual on ${dateLabel} (${b.remarkKey} in ${summarySheets}) — verify entry`;
     }
 
     rows.push({
