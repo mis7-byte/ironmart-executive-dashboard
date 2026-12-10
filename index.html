@@ -502,7 +502,7 @@
       font-weight: 600;
     }
 
-    /* ================= GEMINI DIRECTOR VOICE AGENT ================= */
+    /* ================= IRA VOICE & DASHBOARD COMMAND AGENT ================= */
     .voice-fab-btn {
       font-size: 12px;
       background: #18181b;
@@ -554,7 +554,7 @@
 
     .voice-drawer {
       width: 100%;
-      max-width: 440px;
+      max-width: 455px;
       height: 100%;
       background: #ffffff;
       border-left: 3px solid var(--brand-orange);
@@ -624,7 +624,7 @@
       border-bottom: 1px solid #fed7aa;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .voice-btn-row {
@@ -636,11 +636,11 @@
 
     .voice-action-btn {
       flex: 1;
-      min-width: 130px;
-      padding: 9px 12px;
+      min-width: 115px;
+      padding: 8px 11px;
       border-radius: 9px;
       border: none;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -666,6 +666,16 @@
 
     .voice-stop-btn:hover:not(:disabled) {
       background: #b91c1c;
+    }
+
+    .voice-sync-btn {
+      background: #18181b;
+      color: #ffffff;
+      flex: 0 0 auto;
+    }
+
+    .voice-sync-btn:hover:not(:disabled) {
+      background: #0f766e;
     }
 
     .voice-action-btn:disabled {
@@ -728,6 +738,30 @@
       background: var(--brand-orange);
     }
 
+    .voice-quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .voice-chip-btn {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #18181b;
+      border: 1px solid #fdba74;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .voice-chip-btn:hover {
+      background: var(--brand-orange);
+      color: #ffffff;
+      border-color: var(--brand-orange);
+    }
+
     .voice-transcript-box {
       flex: 1;
       overflow-y: auto;
@@ -739,12 +773,13 @@
     }
 
     .voice-msg {
-      max-width: 90%;
+      max-width: 92%;
       padding: 10px 13px;
       border-radius: 12px;
       font-size: 13px;
       line-height: 1.45;
       word-break: break-word;
+      white-space: pre-line;
     }
 
     .voice-msg.director {
@@ -1080,7 +1115,7 @@
         <div class="topbar-right">
           <button type="button" id="voiceAgentBtn" class="voice-fab-btn" onclick="openVoiceAgent()">
             <span>🎙️</span>
-            <span>Director Voice</span>
+            <span>IRA</span>
           </button>
           <div class="user-badge">
             <span id="userDisplayName">User</span>
@@ -1129,15 +1164,15 @@
     </div>
   </div>
 
-  <!-- ================= GEMINI DIRECTOR VOICE DRAWER ================= -->
+  <!-- ================= IRA VOICE & DASHBOARD COMMAND DRAWER ================= -->
   <div id="voiceDrawerBackdrop" class="voice-drawer-backdrop" onclick="handleVoiceBackdropClick(event)">
-    <aside class="voice-drawer" role="dialog" aria-label="Director Voice Assistant">
+    <aside class="voice-drawer" role="dialog" aria-label="IRA Voice and Dashboard Assistant">
       <div class="voice-drawer-header">
         <div class="voice-drawer-title">
-          <span>🎙️ Director Voice Agent</span>
+          <span>🎙️ IRA</span>
           <span id="voiceStatusPill" class="voice-live-pill">Offline</span>
         </div>
-        <button type="button" class="voice-close-btn" onclick="closeVoiceAgent()" title="Close Voice Assistant">&times;</button>
+        <button type="button" class="voice-close-btn" onclick="closeVoiceAgent()" title="Close IRA">&times;</button>
       </div>
 
       <div class="voice-controls-bar">
@@ -1150,10 +1185,14 @@
             <span>■</span>
             <span>Stop</span>
           </button>
+          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable & IMS databases">
+            <span>⚡</span>
+            <span>Sync DB</span>
+          </button>
         </div>
         <div class="voice-meta-row">
-          <span id="voiceHintText">Speak or type a question for spoken answers</span>
-          <select id="voiceNameSelect" class="voice-select" title="Select Gemini Voice">
+          <span id="voiceHintText">IRA answers only what you ask &amp; controls dashboard views</span>
+          <select id="voiceNameSelect" class="voice-select" title="Select IRA Voice">
             <option value="Aoede" selected>Aoede</option>
             <option value="Puck">Puck</option>
             <option value="Charon">Charon</option>
@@ -1166,17 +1205,23 @@
             type="password"
             id="voiceApiKeyInput"
             class="voice-key-input"
-            placeholder="Optional Gemini API key (saved in browser only)"
+            placeholder="Gemini API key (persists once saved in this browser)"
             autocomplete="off"
           />
           <button type="button" id="voiceSaveKeyBtn" class="voice-key-save-btn" onclick="saveVoiceApiKey()">Save Key</button>
+        </div>
+        <div class="voice-quick-chips">
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('What is the total remaining receivable?')">Total Receivable</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('What is the total IMS closing stock?')">Total IMS Stock</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Receivable dashboard')">Open Receivable</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Reset filters on the current dashboard')">Reset Filters</button>
         </div>
       </div>
 
       <div id="voiceTranscriptBox" class="voice-transcript-box">
         <div class="voice-msg agent">
-          <div class="voice-msg-role">Director Agent</div>
-          Tap <strong>Start Voice</strong> and ask about Ironmart operations, IMS stock, enquiries, receivables, or gatepass logs, or type a question below.
+          <div class="voice-msg-role">IRA</div>
+          Ask any specific question across <strong>Enquiry</strong>, <strong>Receivable</strong>, or <strong>IMS</strong>, or give a dashboard command. I will answer only what you ask without dumping full report summaries.
         </div>
       </div>
 
@@ -1185,7 +1230,7 @@
           type="text"
           id="voiceTextInput"
           class="voice-text-input"
-          placeholder="Type a question for the voice agent..."
+          placeholder="Ask a specific question or dashboard command..."
           autocomplete="off"
         />
         <button type="submit" id="voiceSendBtn" class="voice-send-btn">Ask</button>
@@ -1193,40 +1238,479 @@
     </aside>
   </div>
 
-  <script type="module">
-    import { GoogleGenAI, Modality } from 'https://esm.sh/@google/genai';
-
-    // Never commit live API keys into source code or Google Sheets; paste at runtime in the drawer instead.
+  <script>
+    // Define IRA drawer & command functions immediately so inline onclick/onsubmit handlers always resolve cleanly.
     const DEFAULT_GEMINI_API_KEY = '';
     const VOICE_KEY_STORAGE = 'ironmart_gemini_api_key_v1';
-    const LIVE_MODEL = 'gemini-3.1-flash-live-preview';
+    const DB_CACHE_STORAGE = 'ironmart_ira_db_cache_v1';
+    const DB_CACHE_TTL_MS = 10 * 60 * 1000;
     const TEXT_MODEL = 'gemini-3-flash-preview';
     const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
-    const INPUT_SAMPLE_RATE = 16000;
-    const OUTPUT_SAMPLE_RATE = 24000;
+    const DB_SOURCES = {
+      receivableSheetId: '1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI',
+      imsSheetId: '1A4nzc4YWtwjTWzgQWvFtaNr9gP85PYjOHLzB6MWX8Vk',
+      enquirySheetId: '1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI'
+    };
 
-    let liveSessionPromise = null;
-    let isSessionActive = false;
-    let useHttpFallback = false;
-    let useBrowserSpeechFallback = false;
-    let browserRecognition = null;
-    let activeAudioElement = null;
-    let inputAudioCtx = null;
-    let outputAudioCtx = null;
-    let micStream = null;
-    let recorderNode = null;
-    let workletUrl = null;
-    let nextAudioStartTime = 0;
-    const activeAudioSources = new Set();
+    const dbCache = {
+      fetchedAt: 0,
+      loadingPromise: null,
+      receivable: { invoices: [], receipts: [], followups: [] },
+      ims: { items: [], movements: [] },
+      enquiry: { rows: [] }
+    };
 
-    let currentDirectorDraftEl = null;
-    let currentAgentDraftEl = null;
-    let currentDirectorText = '';
-    let currentAgentText = '';
+    let iraVoiceActive = false;
+    let iraSpeechRec = null;
+    let iraActiveAudio = null;
+
+    function parseNumFast(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      if (v === null || v === undefined || v === '') return 0;
+      const n = parseFloat(String(v).replace(/[₹,\s]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseDateISOFromAny(raw) {
+      if (!raw) return '';
+      if (typeof raw === 'number' && raw > 20000) {
+        const d = new Date(Math.floor(raw - 25569) * 86400 * 1000);
+        return d.toISOString().slice(0, 10);
+      }
+      const s = String(raw).trim();
+      if (!s) return '';
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        let a = parseInt(dmyMatch[1], 10);
+        let b = parseInt(dmyMatch[2], 10);
+        let day = a;
+        let month = b;
+        if (b > 12 && a <= 12) {
+          month = a;
+          day = b;
+        }
+        return `${dmyMatch[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function fmtDateDMYFast(isoStr) {
+      if (!isoStr) return '';
+      const m = String(isoStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : isoStr;
+    }
+
+    function parseCsvRowsFast(csvText) {
+      const clean = String(csvText || '').replace(/^\uFEFF/, '');
+      if (!clean.trim() || clean.trim().startsWith('<!DOCTYPE html') || clean.includes('accounts.google.com')) {
+        return [];
+      }
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cur.trim());
+          cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur.trim());
+          if (row.some((c) => c !== '')) rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur.trim());
+        if (row.some((c) => c !== '')) rows.push(row);
+      }
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h, idx) => h || `Col_${idx}`);
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = r[idx] !== undefined ? r[idx] : '';
+        });
+        return obj;
+      });
+    }
+
+    async function fetchCsvTabFast(sheetId, tabName, gid = '') {
+      const urls = [
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`
+      ];
+      if (gid) {
+        urls.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/export?format=csv&gid=${encodeURIComponent(gid)}`);
+      }
+      for (const u of urls) {
+        try {
+          const resp = await fetch(u, { cache: 'no-store' });
+          if (!resp.ok) continue;
+          const txt = await resp.text();
+          const parsed = parseCsvRowsFast(txt);
+          if (parsed.length > 0) return parsed;
+        } catch (_e) {}
+      }
+      return [];
+    }
+
+    function restoreSessionCacheIfFresh() {
+      try {
+        const raw = sessionStorage.getItem(DB_CACHE_STORAGE) || localStorage.getItem(DB_CACHE_STORAGE);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.fetchedAt && (Date.now() - parsed.fetchedAt) < DB_CACHE_TTL_MS) {
+          dbCache.fetchedAt = parsed.fetchedAt;
+          dbCache.receivable = parsed.receivable || { invoices: [], receipts: [], followups: [] };
+          dbCache.ims = parsed.ims || { items: [], movements: [] };
+          dbCache.enquiry = parsed.enquiry || { rows: [] };
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+
+    function persistSessionCache() {
+      try {
+        const payload = JSON.stringify({
+          fetchedAt: dbCache.fetchedAt,
+          receivable: dbCache.receivable,
+          ims: dbCache.ims,
+          enquiry: dbCache.enquiry
+        });
+        sessionStorage.setItem(DB_CACHE_STORAGE, payload);
+        localStorage.setItem(DB_CACHE_STORAGE, payload);
+      } catch (_e) {}
+    }
+
+    function getFieldFast(row, keys) {
+      if (!row || typeof row !== 'object') return '';
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
+          return row[k];
+        }
+      }
+      const normMap = {};
+      for (const rawKey of Object.keys(row)) {
+        const cleanKey = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!(cleanKey in normMap)) {
+          normMap[cleanKey] = row[rawKey];
+        }
+      }
+      for (const k of keys) {
+        const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normMap[nk] !== undefined && normMap[nk] !== null && String(normMap[nk]).trim() !== '') {
+          return normMap[nk];
+        }
+      }
+      return '';
+    }
+
+    function extractQueryDateISO(question) {
+      const q = String(question || '').trim();
+      const dmy = q.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/);
+      if (dmy) {
+        return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      }
+      const iso = q.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+      if (iso) {
+        return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    async function refreshAllDatabaseCaches(force = false) {
+      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS) {
+        return dbCache;
+      }
+      if (!force && restoreSessionCacheIfFresh()) {
+        return dbCache;
+      }
+      if (dbCache.loadingPromise && !force) {
+        return dbCache.loadingPromise;
+      }
+
+      dbCache.loadingPromise = (async () => {
+        try {
+          const [invRows, recRows, fupRows, imsRows, ioRows, enqRows] = await Promise.all([
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord'),
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'IMS', '1105757494'),
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)'),
+            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster')
+          ]);
+
+          const hasValidStock = imsRows.some((r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty'])) !== 0);
+          if (invRows.length || recRows.length || fupRows.length) {
+            dbCache.receivable = { invoices: invRows, receipts: recRows, followups: fupRows };
+          }
+          if ((imsRows.length && hasValidStock) || ioRows.length) {
+            dbCache.ims = {
+              items: imsRows.length ? imsRows : dbCache.ims.items,
+              movements: ioRows.length ? ioRows : dbCache.ims.movements
+            };
+          }
+          if (enqRows.length) {
+            dbCache.enquiry = { rows: enqRows };
+          }
+          dbCache.fetchedAt = Date.now();
+          persistSessionCache();
+          return dbCache;
+        } catch (_err) {
+          return dbCache;
+        } finally {
+          dbCache.loadingPromise = null;
+        }
+      })();
+
+      return dbCache.loadingPromise;
+    }
+
+    function computeReverseImsStockAsOf(cutoffDateISO = '') {
+      const imsItems = dbCache.ims.items || [];
+      const imsMoves = dbCache.ims.movements || [];
+
+      const latestBySku = new Map();
+      const metaBySku = new Map();
+      imsItems.forEach((r, idx) => {
+        const sku = String(getFieldFast(r, ['SKU', 'Sku', 'sku', 'Item Code']) || `SKU_${idx}`).trim().toUpperCase();
+        const name = String(getFieldFast(r, ['Item Name', 'ItemName', 'item_name', 'Description']) || sku).trim();
+        const latestQty = parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Closing', 'Stock', 'Qty']));
+        latestBySku.set(sku, (latestBySku.get(sku) || 0) + latestQty);
+        if (!metaBySku.has(sku)) metaBySku.set(sku, name);
+      });
+
+      const postDeltaBySku = new Map();
+      if (cutoffDateISO) {
+        imsMoves.forEach((m) => {
+          const d = parseDateISOFromAny(getFieldFast(m, ['Date', 'date', 'Entry Date']));
+          if (!d || d <= cutoffDateISO) return;
+          const sku = String(getFieldFast(m, ['SKU', 'Sku', 'sku', 'Item Code']) || '').trim().toUpperCase();
+          if (!sku) return;
+          const io = String(getFieldFast(m, ['In/Out', 'In / Out', 'IN/OUT', 'Type', 'Movement']) || '').trim().toUpperCase();
+          const qty = Math.abs(parseNumFast(getFieldFast(m, ['Quantity', 'Qty', 'QTY', 'quantity'])));
+          const isIn = /\bIN\b/.test(io) && !/\bOUT\b/.test(io);
+          const isOut = /\bOUT\b/.test(io);
+          if (!isIn && !isOut) return;
+          const sign = isIn ? 1 : -1;
+          postDeltaBySku.set(sku, (postDeltaBySku.get(sku) || 0) + sign * qty);
+        });
+      }
+
+      const skus = new Set([...latestBySku.keys(), ...postDeltaBySku.keys()]);
+      let latestTotal = 0;
+      let cutoffTotal = 0;
+      const perSku = [];
+
+      skus.forEach((sku) => {
+        const latestQty = latestBySku.get(sku) || 0;
+        const postDelta = postDeltaBySku.get(sku) || 0;
+        const stockAtDate = latestQty - postDelta;
+        latestTotal += latestQty;
+        cutoffTotal += stockAtDate;
+        perSku.push({
+          sku,
+          name: metaBySku.get(sku) || sku,
+          latestQty,
+          stockAtDate
+        });
+      });
+
+      return {
+        skuCount: skus.size,
+        latestTotal,
+        cutoffTotal,
+        cutoffDateISO,
+        perSku
+      };
+    }
+
+    function buildDatabaseDigest(queryText = '') {
+      const qTokens = String(queryText || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 2);
+      const queryDateISO = extractQueryDateISO(queryText);
+
+      const scoreMatch = (obj) => {
+        if (!qTokens.length) return 0;
+        const blob = Object.values(obj).join(' ').toLowerCase();
+        return qTokens.reduce((acc, tok) => acc + (blob.includes(tok) ? 1 : 0), 0);
+      };
+
+      const lines = [];
+      const invs = dbCache.receivable.invoices || [];
+      const recs = dbCache.receivable.receipts || [];
+      const fups = dbCache.receivable.followups || [];
+      if (invs.length || recs.length || fups.length) {
+        let totalInv = 0;
+        let totalRem = 0;
+        const custRem = new Map();
+        invs.forEach((r) => {
+          const cust = String(getFieldFast(r, ['CustomerName', 'Customer Name', 'Customer']) || 'Unknown');
+          const invAmt = parseNumFast(getFieldFast(r, ['InvoiceAmount', 'Invoice Amount']));
+          const remAmt = parseNumFast(getFieldFast(r, ['RemainingAmount', 'Remaining Amount']));
+          totalInv += invAmt;
+          totalRem += remAmt;
+          custRem.set(cust, (custRem.get(cust) || 0) + remAmt);
+        });
+        const topDebtors = [...custRem.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([c, v]) => `${c}: ₹${Math.round(v).toLocaleString('en-IN')}`);
+
+        lines.push(
+          `RECEIVABLE DB: ${invs.length} invoices, ${recs.length} receipts, ${fups.length} follow-ups | Total Invoice: ₹${Math.round(totalInv).toLocaleString('en-IN')} | Total Remaining: ₹${Math.round(totalRem).toLocaleString('en-IN')} | Top Remaining: ${topDebtors.join('; ') || 'none'}`
+        );
+      }
+
+      const imsCalc = computeReverseImsStockAsOf(queryDateISO);
+      const imsItems = dbCache.ims.items || [];
+      const imsMoves = dbCache.ims.movements || [];
+      if (imsItems.length || imsMoves.length) {
+        const dateNote = queryDateISO
+          ? `Reverse Closing Stock as of ${fmtDateDMYFast(queryDateISO)}: ${imsCalc.cutoffTotal.toFixed(2)} (Latest IMS Closing: ${imsCalc.latestTotal.toFixed(2)})`
+          : `Latest IMS Closing Stock: ${imsCalc.latestTotal.toFixed(2)}`;
+        lines.push(`IMS DB: ${imsCalc.skuCount} SKUs, ${imsMoves.length} In/Out movements | ${dateNote}`);
+      }
+
+      const enqRows = dbCache.enquiry.rows || [];
+      if (enqRows.length) {
+        lines.push(`ENQUIRY DB: ${enqRows.length} records loaded.`);
+        const matchedEnq = enqRows
+          .map((r) => ({ r, s: scoreMatch(r) }))
+          .filter((x) => x.s > 0)
+          .sort((a, b) => b.s - a.s)
+          .slice(0, 6)
+          .map(({ r }) => Object.entries(r).slice(0, 5).map(([k, v]) => `${k}:${v}`).join(', '));
+        if (matchedEnq.length) {
+          lines.push(`Matched Enquiries: ${matchedEnq.join(' // ')}`);
+        }
+      }
+
+      return lines.join('\n');
+    }
+
+    function executeDashboardControl(actionName, params = {}) {
+      const action = String(actionName || '').trim().toLowerCase();
+      const targetModule = String(params.module || '').trim().toLowerCase();
+
+      const moduleSrcMap = {
+        home: null,
+        enquiry: 'enquiry.html',
+        receivable: 'receivable.html',
+        receivables: 'receivable.html',
+        gatepass: 'gatepass.html',
+        ims: 'ironmart_inventory_dashboard_html.html'
+      };
+
+      if (action === 'navigate' || action === 'open_module') {
+        if (targetModule === 'home') {
+          if (typeof window.selectHomeView === 'function') window.selectHomeView();
+          return 'Switched dashboard view to Home Overview.';
+        }
+        const src = moduleSrcMap[targetModule];
+        if (src && typeof window.navigateTo === 'function') {
+          window.navigateTo(src);
+          return `Opened ${targetModule} dashboard.`;
+        }
+      }
+
+      if (action === 'reset_filters') {
+        if (typeof window.selectHomeView === 'function' && params.module === 'home') {
+          window.selectHomeView();
+        }
+        const iframeEl = document.getElementById('moduleFrame');
+        const win = iframeEl?.contentWindow;
+        if (win) {
+          if (typeof win.resetFilters === 'function') {
+            win.resetFilters();
+            return 'Reset all filters on the active dashboard.';
+          }
+          const resetBtn = win.document?.getElementById('resetFiltersBtn');
+          if (resetBtn) {
+            resetBtn.click();
+            return 'Triggered filter reset on the active dashboard.';
+          }
+        }
+        return 'Reset command sent.';
+      }
+
+      if (action === 'filter_dashboard' || action === 'search_dashboard') {
+        if (targetModule && moduleSrcMap[targetModule] && typeof window.navigateTo === 'function') {
+          window.navigateTo(moduleSrcMap[targetModule]);
+        }
+
+        const applyIntoActiveFrame = () => {
+          const iframeEl = document.getElementById('moduleFrame');
+          const doc = iframeEl?.contentDocument;
+          const win = iframeEl?.contentWindow;
+          if (!doc) return false;
+
+          const searchVal = String(params.search || params.query || params.customer || params.item || '').trim();
+          const searchInputs = [
+            doc.getElementById('tableQuickSearch'),
+            doc.getElementById('tableSearchInput'),
+            doc.getElementById('filterInvoiceNo'),
+            doc.getElementById('disciplineSearch')
+          ].filter(Boolean);
+
+          if (searchVal && searchInputs.length > 0) {
+            searchInputs[0].value = searchVal;
+            searchInputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+            searchInputs[0].dispatchEvent(new Event('keyup', { bubbles: true }));
+          }
+
+          if (params.fromDate) {
+            const fromEl = doc.getElementById('filterFromDate') || doc.getElementById('filterDateFrom');
+            if (fromEl) {
+              fromEl.value = params.fromDate;
+              fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+          if (params.toDate) {
+            const toEl = doc.getElementById('filterToDate') || doc.getElementById('filterDateTo');
+            if (toEl) {
+              toEl.value = params.toDate;
+              toEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+
+          if (typeof win?.applyFilters === 'function') win.applyFilters();
+          else if (typeof win?.recomputeAndRender === 'function') win.recomputeAndRender();
+          return true;
+        };
+
+        if (!applyIntoActiveFrame() && targetModule && moduleSrcMap[targetModule]) {
+          setTimeout(applyIntoActiveFrame, 450);
+        }
+        return `Applied dashboard filter${params.search || params.customer ? ` for "${params.search || params.customer}"` : ''}.`;
+      }
+
+      return 'Dashboard action processed.';
+    }
 
     function getConfiguredApiKey() {
       try {
-        const stored = sessionStorage.getItem(VOICE_KEY_STORAGE) || localStorage.getItem(VOICE_KEY_STORAGE) || '';
+        const stored = localStorage.getItem(VOICE_KEY_STORAGE) || sessionStorage.getItem(VOICE_KEY_STORAGE) || '';
         if (stored.trim()) return stored.trim();
       } catch (_e) {}
       const inputVal = document.getElementById('voiceApiKeyInput')?.value?.trim() || '';
@@ -1237,348 +1721,18 @@
       const keyInput = document.getElementById('voiceApiKeyInput');
       if (!keyInput) return;
       try {
-        const stored = sessionStorage.getItem(VOICE_KEY_STORAGE) || localStorage.getItem(VOICE_KEY_STORAGE) || '';
+        const stored = localStorage.getItem(VOICE_KEY_STORAGE) || sessionStorage.getItem(VOICE_KEY_STORAGE) || '';
         const effectiveKey = (stored || '').trim() || DEFAULT_GEMINI_API_KEY;
-        if (effectiveKey && !keyInput.value) {
-          keyInput.value = effectiveKey;
-        }
-        if (effectiveKey && !stored) {
-          sessionStorage.setItem(VOICE_KEY_STORAGE, effectiveKey);
+        if (effectiveKey) {
+          if (!keyInput.value) keyInput.value = effectiveKey;
           localStorage.setItem(VOICE_KEY_STORAGE, effectiveKey);
+          sessionStorage.setItem(VOICE_KEY_STORAGE, effectiveKey);
         }
       } catch (_e) {
         if (DEFAULT_GEMINI_API_KEY && !keyInput.value) {
           keyInput.value = DEFAULT_GEMINI_API_KEY;
         }
       }
-    }
-
-    hydrateSavedApiKeyInput();
-
-    window.saveVoiceApiKey = function() {
-      const keyInput = document.getElementById('voiceApiKeyInput');
-      if (!keyInput) return;
-      const val = keyInput.value.trim();
-      try {
-        if (val) {
-          sessionStorage.setItem(VOICE_KEY_STORAGE, val);
-          localStorage.setItem(VOICE_KEY_STORAGE, val);
-        } else {
-          sessionStorage.removeItem(VOICE_KEY_STORAGE);
-          localStorage.removeItem(VOICE_KEY_STORAGE);
-        }
-      } catch (_e) {}
-      useHttpFallback = false;
-      useBrowserSpeechFallback = false;
-      appendVoiceMessage('agent', val ? 'Gemini API key saved in this browser for this session.' : 'Cleared saved API key; using local voice/assistant mode.');
-    };
-
-    const recorderWorkletCode = `
-      class DirectorRecorderProcessor extends AudioWorkletProcessor {
-        process(inputs) {
-          const input = inputs[0];
-          if (input && input[0] && input[0].length > 0) {
-            this.port.postMessage(new Float32Array(input[0]));
-          }
-          return true;
-        }
-      }
-      registerProcessor('director-recorder-processor', DirectorRecorderProcessor);
-    `;
-
-    function setVoiceUiState(connected, modeLabel = '') {
-      isSessionActive = connected;
-      const pill = document.getElementById('voiceStatusPill');
-      const fab = document.getElementById('voiceAgentBtn');
-      const startBtn = document.getElementById('voiceStartBtn');
-      const stopBtn = document.getElementById('voiceStopBtn');
-      const voiceSelect = document.getElementById('voiceNameSelect');
-      const hint = document.getElementById('voiceHintText');
-
-      if (pill) {
-        pill.textContent = connected ? (modeLabel || 'Live') : 'Offline';
-        pill.classList.toggle('connected', Boolean(connected));
-      }
-      if (fab) {
-        fab.classList.toggle('live', Boolean(connected));
-      }
-      if (startBtn) {
-        startBtn.disabled = Boolean(connected);
-      }
-      if (stopBtn) {
-        stopBtn.disabled = !connected;
-      }
-      if (voiceSelect) {
-        voiceSelect.disabled = Boolean(connected);
-      }
-      if (hint && !connected) {
-        hint.textContent = 'Speak or type a question for spoken answers';
-      }
-    }
-
-    function speakWithBrowserSpeechSynthesis(text) {
-      const cleanText = String(text || '').trim();
-      if (!cleanText || typeof window.speechSynthesis === 'undefined') return;
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.rate = 1.02;
-        utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
-      } catch (_err) {}
-    }
-
-    function stopBrowserSpeechRecognition() {
-      if (browserRecognition) {
-        try {
-          browserRecognition.onresult = null;
-          browserRecognition.onerror = null;
-          browserRecognition.onend = null;
-          browserRecognition.stop();
-        } catch (_err) {}
-        browserRecognition = null;
-      }
-    }
-
-    function startBrowserSpeechRecognition(onFinalTranscript) {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) return false;
-      stopBrowserSpeechRecognition();
-
-      try {
-        const recognition = new SpeechRec();
-        recognition.lang = 'en-IN';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.onresult = (event) => {
-          let interim = '';
-          let finalText = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const res = event.results[i];
-            const transcript = res?.[0]?.transcript || '';
-            if (res.isFinal) {
-              finalText += transcript;
-            } else {
-              interim += transcript;
-            }
-          }
-
-          if (interim.trim()) {
-            updateDraftMessage('director', interim.trim());
-          }
-          if (finalText.trim()) {
-            finalizeTurnDrafts();
-            const cleanQuestion = finalText.trim();
-            appendVoiceMessage('director', cleanQuestion, false);
-            if (typeof onFinalTranscript === 'function') {
-              onFinalTranscript(cleanQuestion);
-            }
-          }
-        };
-
-        recognition.onerror = () => {};
-        recognition.onend = () => {
-          if (isSessionActive && useBrowserSpeechFallback && browserRecognition === recognition) {
-            try { recognition.start(); } catch (_err) {}
-          }
-        };
-
-        recognition.start();
-        browserRecognition = recognition;
-        return true;
-      } catch (_err) {
-        return false;
-      }
-    }
-
-    function readLiveDashboardSnapshot() {
-      const sections = [];
-      const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
-      const session = window.currentSession || null;
-      const userName = session?.fullName || session?.loginId || 'Director';
-      const userRole = session?.role || 'Executive';
-      const allowedModules = session?.permissions
-        ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k).join(', ')
-        : 'none';
-
-      sections.push(`User: ${userName} (${userRole}) | Allowed Modules: ${allowedModules || 'none'} | Active View: ${activeTitle}`);
-
-      const homeViewEl = document.getElementById('homeView');
-      const isHomeVisible = homeViewEl && window.getComputedStyle(homeViewEl).display !== 'none';
-      if (isHomeVisible) {
-        const cards = Array.from(homeViewEl.querySelectorAll('.quick-card'))
-          .filter((c) => window.getComputedStyle(c).display !== 'none')
-          .map((c) => c.textContent.replace(/\s+/g, ' ').trim());
-        if (cards.length) {
-          sections.push(`Home Quick Cards: ${cards.join(' | ')}`);
-        }
-      }
-
-      const iframeEl = document.getElementById('moduleFrame');
-      const isFrameVisible = iframeEl && window.getComputedStyle(iframeEl).display !== 'none';
-      if (isFrameVisible) {
-        sections.push(`Active Module Frame: ${iframeEl.getAttribute('src') || 'unknown'}`);
-        try {
-          const doc = iframeEl.contentDocument || iframeEl.contentWindow?.document;
-          if (doc && doc.body) {
-            const kpiCards = Array.from(doc.querySelectorAll('[class*="kpi"], [class*="card"], [data-kpi], h1, h2, h3'))
-              .map((el) => el.textContent.replace(/\s+/g, ' ').trim())
-              .filter((txt) => txt.length > 1 && txt.length < 240);
-
-            const uniqueSnippets = [];
-            const seen = new Set();
-            for (const item of kpiCards) {
-              if (!seen.has(item)) {
-                seen.add(item);
-                uniqueSnippets.push(item);
-              }
-              if (uniqueSnippets.length >= 25) break;
-            }
-            if (uniqueSnippets.length) {
-              sections.push(`Visible Module Metrics & Headings: ${uniqueSnippets.join(' || ')}`);
-            }
-
-            const rows = Array.from(doc.querySelectorAll('table tr'))
-              .slice(0, 12)
-              .map((tr) => Array.from(tr.querySelectorAll('th, td'))
-                .map((cell) => cell.textContent.replace(/\s+/g, ' ').trim())
-                .filter(Boolean)
-                .join(' | '))
-              .filter(Boolean);
-            if (rows.length) {
-              sections.push(`Visible Module Table Rows (top ${rows.length}): ${rows.join(' // ')}`);
-            }
-
-            const bodyText = (doc.body.innerText || '').replace(/\s+/g, ' ').trim();
-            if (bodyText) {
-              sections.push(`Module Text Excerpt: ${bodyText.slice(0, 1800)}`);
-            }
-          }
-        } catch (_crossOriginOrAccessErr) {
-          sections.push('Module frame contents could not be read directly (cross-origin or restricted frame).');
-        }
-      }
-
-      return sections.join('\n');
-    }
-
-    function buildLocalPortalReply(question) {
-      const q = String(question || '').toLowerCase().trim();
-      const snapshot = readLiveDashboardSnapshot();
-      const session = window.currentSession || null;
-      const userName = session?.fullName || session?.loginId || 'Director';
-      const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
-
-      const iframeEl = document.getElementById('moduleFrame');
-      const isFrameVisible = iframeEl && window.getComputedStyle(iframeEl).display !== 'none';
-      if (isFrameVisible) {
-        try {
-          const doc = iframeEl.contentDocument || iframeEl.contentWindow?.document;
-          if (doc && doc.body) {
-            const rows = Array.from(doc.querySelectorAll('table tr'))
-              .map((tr) => Array.from(tr.querySelectorAll('th, td'))
-                .map((cell) => cell.textContent.replace(/\s+/g, ' ').trim())
-                .filter(Boolean)
-                .join(' | '))
-              .filter(Boolean);
-
-            const terms = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
-            const matchedRows = terms.length
-              ? rows.filter((r) => terms.some((t) => r.toLowerCase().includes(t))).slice(0, 5)
-              : rows.slice(1, 6);
-
-            if (matchedRows.length) {
-              return `From ${activeTitle} (${userName}), matching visible records: ${matchedRows.join(' ; ')}.`;
-            }
-
-            const visibleText = (doc.body.innerText || '').replace(/\s+/g, ' ').trim();
-            if (visibleText) {
-              return `Currently on ${activeTitle} (${userName}). Visible dashboard summary: ${visibleText.slice(0, 420)}.`;
-            }
-          }
-        } catch (_err) {}
-      }
-
-      return `Hello ${userName}, you are currently on ${activeTitle}. Live screen context: ${snapshot.replace(/\s+/g, ' ').slice(0, 320)}.`;
-    }
-
-    function pcm16ToWavBlob(pcm16Array, sampleRate = 24000, numChannels = 1) {
-      const byteRate = sampleRate * numChannels * 2;
-      const blockAlign = numChannels * 2;
-      const dataByteLength = pcm16Array.length * 2;
-      const buffer = new ArrayBuffer(44 + dataByteLength);
-      const view = new DataView(buffer);
-
-      function writeString(offset, str) {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
-      }
-
-      writeString(0, 'RIFF');
-      view.setUint32(4, 36 + dataByteLength, true);
-      writeString(8, 'WAVE');
-      writeString(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, byteRate, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, 16, true);
-      writeString(36, 'data');
-      view.setUint32(40, dataByteLength, true);
-
-      let offset = 44;
-      for (let i = 0; i < pcm16Array.length; i++) {
-        view.setInt16(offset, pcm16Array[i], true);
-        offset += 2;
-      }
-
-      return new Blob([buffer], { type: 'audio/wav' });
-    }
-
-    function encodeBase64(bytes) {
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return btoa(binary);
-    }
-
-    function decodeBase64(base64) {
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return bytes;
-    }
-
-    function float32ToPcm16Blob(float32Data) {
-      const int16 = new Int16Array(float32Data.length);
-      for (let i = 0; i < float32Data.length; i++) {
-        const clamped = Math.max(-1, Math.min(1, float32Data[i]));
-        int16[i] = clamped < 0 ? clamped * 32768 : clamped * 32767;
-      }
-      return {
-        data: encodeBase64(new Uint8Array(int16.buffer)),
-        mimeType: `audio/pcm;rate=${INPUT_SAMPLE_RATE}`
-      };
-    }
-
-    async function decodePcm16ToAudioBuffer(pcmBytes, ctx, sampleRate, numChannels = 1) {
-      const int16 = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, Math.floor(pcmBytes.byteLength / 2));
-      const frameCount = Math.max(1, Math.floor(int16.length / numChannels));
-      const buffer = ctx.createBuffer(numChannels, frameCount, sampleRate);
-      for (let ch = 0; ch < numChannels; ch++) {
-        const channelData = buffer.getChannelData(ch);
-        for (let i = 0; i < frameCount; i++) {
-          channelData[i] = int16[i * numChannels + ch] / 32768.0;
-        }
-      }
-      return buffer;
     }
 
     function appendVoiceMessage(role, text, isDraft = false) {
@@ -1590,7 +1744,7 @@
 
       const roleEl = document.createElement('div');
       roleEl.className = 'voice-msg-role';
-      roleEl.textContent = role === 'director' ? 'Director' : 'Director Agent';
+      roleEl.textContent = role === 'director' ? 'Director' : 'IRA';
 
       const bodyEl = document.createElement('div');
       bodyEl.className = 'voice-msg-body';
@@ -1603,158 +1757,133 @@
       return el;
     }
 
-    function updateDraftMessage(role, text) {
-      if (!text || !text.trim()) return;
-      if (role === 'director') {
-        if (!currentDirectorDraftEl) {
-          currentDirectorDraftEl = appendVoiceMessage('director', text.trim(), true);
-        } else {
-          const body = currentDirectorDraftEl.querySelector('.voice-msg-body');
-          if (body) body.textContent = text.trim();
-        }
-      } else {
-        if (!currentAgentDraftEl) {
-          currentAgentDraftEl = appendVoiceMessage('agent', text.trim(), true);
-        } else {
-          const body = currentAgentDraftEl.querySelector('.voice-msg-body');
-          if (body) body.textContent = text.trim();
-        }
-      }
-      const box = document.getElementById('voiceTranscriptBox');
-      if (box) box.scrollTop = box.scrollHeight;
-    }
-
-    function finalizeTurnDrafts() {
-      if (currentDirectorDraftEl) {
-        currentDirectorDraftEl.classList.remove('draft');
-      }
-      if (currentAgentDraftEl) {
-        currentAgentDraftEl.classList.remove('draft');
-      }
-      currentDirectorDraftEl = null;
-      currentAgentDraftEl = null;
-      currentDirectorText = '';
-      currentAgentText = '';
-    }
-
-    function stopOutputAudioQueue() {
-      for (const src of activeAudioSources.values()) {
-        try { src.stop(); } catch (_e) {}
-      }
-      activeAudioSources.clear();
-      nextAudioStartTime = 0;
-
-      if (activeAudioElement) {
-        try {
-          activeAudioElement.pause();
-          activeAudioElement.currentTime = 0;
-        } catch (_e) {}
-        activeAudioElement = null;
-      }
-
-      if (typeof window.speechSynthesis !== 'undefined') {
-        try { window.speechSynthesis.cancel(); } catch (_e) {}
-      }
-    }
-
-    async function speakTextWithGeminiTts(spokenText, voiceName = 'Aoede') {
-      const cleanText = String(spokenText || '').trim();
-      if (!cleanText) return;
-
-      const apiKey = getConfiguredApiKey();
-      if (!apiKey) {
-        speakWithBrowserSpeechSynthesis(cleanText);
-        return;
-      }
-
+    function speakIraText(text) {
+      const clean = String(text || '').trim();
+      if (!clean || typeof window.speechSynthesis === 'undefined') return;
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: cleanText.slice(0, 1200) }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName }
-                }
-              }
-            }
-          })
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_e) {}
+    }
+
+    function runDirectIntentFromPrompt(question) {
+      const q = String(question || '').trim();
+      const ql = q.toLowerCase();
+
+      if (/\breset\b.*\bfilter|\bclear\b.*\bfilter/i.test(ql)) {
+        return executeDashboardControl('reset_filters', {});
+      }
+      if (/\bopen\b.*\breceiv|\bgoto\b.*\breceiv|\bshow\b.*\breceiv/i.test(ql) && !/\btop\b|\bhow much\b|\btotal\b|\bwho\b|\blist\b/i.test(ql)) {
+        return executeDashboardControl('navigate', { module: 'receivable' });
+      }
+      if (/\bopen\b.*\bims\b|\bopen\b.*\binventory|\bgoto\b.*\bims\b/i.test(ql) && !/\bstock\b.*\bby\b|\btotal\b|\bhow much\b|\blist\b/i.test(ql)) {
+        return executeDashboardControl('navigate', { module: 'ims' });
+      }
+      if (/\bopen\b.*\benquir|\bgoto\b.*\benquir/i.test(ql) && !/\bsummarize\b|\btotal\b|\bhow many\b|\blist\b/i.test(ql)) {
+        return executeDashboardControl('navigate', { module: 'enquiry' });
+      }
+      if (/\bopen\b.*\bgatepass|\bgoto\b.*\bgatepass/i.test(ql)) {
+        return executeDashboardControl('navigate', { module: 'gatepass' });
+      }
+      if (/\bgo\b.*\bhome\b|\bhome\b.*\boverview/i.test(ql)) {
+        return executeDashboardControl('navigate', { module: 'home' });
+      }
+
+      const filterMatch = q.match(/(?:filter|search|find)\s+(?:receivable|invoices|ims|stock|enquiry)?\s*(?:by|for)?\s+(.+)/i);
+      if (filterMatch && filterMatch[1]) {
+        const term = filterMatch[1].trim();
+        let targetMod = '';
+        if (/\breceiv|\binvoice|\bdue|\boverdue/i.test(ql)) targetMod = 'receivable';
+        else if (/\bims|\bstock|\bcoil|\bplate|\bsheet|\bgrade/i.test(ql)) targetMod = 'ims';
+        else if (/\benquir|\blead|\bpipeline/i.test(ql)) targetMod = 'enquiry';
+        return executeDashboardControl('filter_dashboard', { module: targetMod, search: term });
+      }
+      return '';
+    }
+
+    function buildTargetedLocalReply(question) {
+      const q = String(question || '').toLowerCase();
+      const actionNote = runDirectIntentFromPrompt(question);
+      const queryDateISO = extractQueryDateISO(question);
+      const invs = dbCache.receivable.invoices || [];
+      const imsCalc = computeReverseImsStockAsOf(queryDateISO);
+      const enqRows = dbCache.enquiry.rows || [];
+
+      if (/\breceiv|\boverdue|\bdue|\binvoice/i.test(q)) {
+        let totalRem = 0;
+        const byCust = new Map();
+        invs.forEach((r) => {
+          const c = String(getFieldFast(r, ['CustomerName', 'Customer Name', 'Customer']) || 'Unknown');
+          const rem = parseNumFast(getFieldFast(r, ['RemainingAmount', 'Remaining Amount']));
+          totalRem += rem;
+          byCust.set(c, (byCust.get(c) || 0) + rem);
         });
-
-        if (!resp.ok) {
-          speakWithBrowserSpeechSynthesis(cleanText);
-          return;
-        }
-
-        const data = await resp.json();
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        const audioPart = parts.find((p) => p?.inlineData?.data && String(p.inlineData.mimeType || '').startsWith('audio/'));
-        if (!audioPart?.inlineData?.data) {
-          speakWithBrowserSpeechSynthesis(cleanText);
-          return;
-        }
-
-        const mimeType = String(audioPart.inlineData.mimeType || '');
-        const pcmBytes = decodeBase64(audioPart.inlineData.data);
-        const int16 = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, Math.floor(pcmBytes.byteLength / 2));
-        const wavBlob = mimeType.toLowerCase().includes('wav')
-          ? new Blob([pcmBytes], { type: 'audio/wav' })
-          : pcm16ToWavBlob(int16, OUTPUT_SAMPLE_RATE, 1);
-
-        const audioUrl = URL.createObjectURL(wavBlob);
-        stopOutputAudioQueue();
-        const audio = new Audio(audioUrl);
-        activeAudioElement = audio;
-        audio.onended = () => {
-          URL.revokeObjectURL(audioUrl);
-          if (activeAudioElement === audio) activeAudioElement = null;
-        };
-        audio.onerror = () => {
-          URL.revokeObjectURL(audioUrl);
-          if (activeAudioElement === audio) activeAudioElement = null;
-          speakWithBrowserSpeechSynthesis(cleanText);
-        };
-        await audio.play();
-      } catch (_err) {
-        speakWithBrowserSpeechSynthesis(cleanText);
+        const top = [...byCust.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${c} (₹${Math.round(v).toLocaleString('en-IN')})`).join(', ');
+        return [actionNote, `Total remaining receivable is ₹${Math.round(totalRem).toLocaleString('en-IN')} across ${invs.length} invoices.${top ? ` Top remaining: ${top}.` : ''}`].filter(Boolean).join(' ');
       }
+
+      if (/\bims|\bstock|\bclosing|\bcoil|\bplate|\bsheet|\bgrade/i.test(q)) {
+        if (!imsCalc.skuCount && !(dbCache.ims.movements || []).length) {
+          return [actionNote, 'IMS data is not loaded yet—click Sync DB or open IMS first.'].filter(Boolean).join(' ');
+        }
+        if (queryDateISO) {
+          return [
+            actionNote,
+            `Closing stock as of ${fmtDateDMYFast(queryDateISO)} is ${imsCalc.cutoffTotal.toFixed(2)} across ${imsCalc.skuCount} SKUs (latest IMS closing: ${imsCalc.latestTotal.toFixed(2)}).`
+          ].filter(Boolean).join(' ');
+        }
+        return [
+          actionNote,
+          `Latest IMS closing stock is ${imsCalc.latestTotal.toFixed(2)} across ${imsCalc.skuCount} SKUs.`
+        ].filter(Boolean).join(' ');
+      }
+
+      if (/\benquir|\blead|\bpipeline/i.test(q)) {
+        return [actionNote, `There are ${enqRows.length} records in EnquiryMaster.`].filter(Boolean).join(' ');
+      }
+
+      return actionNote || buildDatabaseDigest(question).split('\n')[0] || 'Ready for your question.';
     }
 
-    async function askGeminiHttpFallback(question) {
-      const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
+    async function askIraDirect(question) {
+      await fetchAndHydrateDatabases(false);
+      const localReply = buildTargetedLocalReply(question);
       const apiKey = getConfiguredApiKey();
-      const localReply = buildLocalPortalReply(question);
 
       if (!apiKey) {
-        appendVoiceMessage('agent', localReply, false);
-        speakWithBrowserSpeechSynthesis(localReply);
+        appendVoiceMessage('agent', localReply);
+        speakIraText(localReply);
         return;
       }
 
       try {
+        const digest = buildDatabaseDigest(question);
+        const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: question }] }],
             systemInstruction: {
-              parts: [{ text: getPortalContextInstruction() }]
+              parts: [{
+                text: [
+                  'You are IRA, the executive voice and dashboard assistant for Ironmart Pvt. Ltd.',
+                  `Active view: ${activeTitle}.`,
+                  'Answer ONLY the specific question asked. Do NOT dump full report summaries, raw tables, or unsolicited item lists unless explicitly asked.',
+                  'Use exact figures from the database digest below when answering data questions.',
+                  digest ? `DATABASE DIGEST:\n${digest}` : ''
+                ].filter(Boolean).join('\n')
+              }]
             }
           })
         });
 
         if (!resp.ok) {
-          const reason = resp.status === 401 || resp.status === 403
-            ? `HTTP ${resp.status} — API key rejected or unauthorized`
-            : `HTTP ${resp.status}`;
-          appendVoiceMessage('agent', `${localReply} (Gemini API returned ${reason}; verify your key in Google AI Studio.)`, false);
-          speakWithBrowserSpeechSynthesis(localReply);
+          appendVoiceMessage('agent', localReply);
+          speakIraText(localReply);
           return;
         }
 
@@ -1762,258 +1891,144 @@
         const answer = data?.candidates?.[0]?.content?.parts
           ?.map((p) => p.text || '')
           .join('')
-          .trim();
+          .trim() || localReply;
 
-        if (!answer) {
-          appendVoiceMessage('agent', localReply, false);
-          speakWithBrowserSpeechSynthesis(localReply);
-          return;
-        }
-
-        appendVoiceMessage('agent', answer, false);
-        await speakTextWithGeminiTts(answer, selectedVoice);
+        appendVoiceMessage('agent', answer);
+        speakIraText(answer);
       } catch (_err) {
-        appendVoiceMessage('agent', localReply, false);
-        speakWithBrowserSpeechSynthesis(localReply);
+        appendVoiceMessage('agent', localReply);
+        speakIraText(localReply);
       }
     }
 
-    function getPortalContextInstruction() {
-      const session = window.currentSession || null;
-      const activeTitle = document.getElementById('currentTitle')?.textContent?.trim() || 'Home Overview';
-      const userName = session?.fullName || session?.loginId || 'Director';
-      const userRole = session?.role || 'Executive';
-      const allowedModules = session?.permissions
-        ? Object.entries(session.permissions).filter(([, allowed]) => Boolean(allowed)).map(([k]) => k).join(', ')
-        : 'none';
-      const liveSnapshot = readLiveDashboardSnapshot();
+    function setIraVoiceButtons(active) {
+      iraVoiceActive = Boolean(active);
+      const pill = document.getElementById('voiceStatusPill');
+      const fab = document.getElementById('voiceAgentBtn');
+      const startBtn = document.getElementById('voiceStartBtn');
+      const stopBtn = document.getElementById('voiceStopBtn');
+      const hint = document.getElementById('voiceHintText');
 
-      return [
-        'You are the Executive Voice Assistant for Ironmart Pvt. Ltd.',
-        `Current user: ${userName} (Role: ${userRole}).`,
-        `Active portal view: ${activeTitle}.`,
-        `Enabled modules for this user: ${allowedModules || 'none'}.`,
-        'Ground your answers strictly in the live dashboard snapshot below. Do not invent numbers, stock figures, or module data that are not present in the snapshot; if data is not visible on the current screen, state clearly what is visible and suggest opening or filtering that view.',
-        'Give clear, concise, executive-ready spoken answers suited for voice playback.',
-        `LIVE DASHBOARD SNAPSHOT:\n${liveSnapshot}`
-      ].join('\n');
+      if (pill) {
+        pill.textContent = iraVoiceActive ? 'Listening' : 'Offline';
+        pill.classList.toggle('connected', iraVoiceActive);
+      }
+      if (fab) fab.classList.toggle('live', iraVoiceActive);
+      if (startBtn) startBtn.disabled = iraVoiceActive;
+      if (stopBtn) stopBtn.disabled = !iraVoiceActive;
+      if (hint) {
+        hint.textContent = iraVoiceActive
+          ? 'IRA is listening — speak or type your question'
+          : 'IRA answers only what you ask & controls dashboard views';
+      }
     }
 
-    async function playModelAudioChunk(base64Audio) {
-      if (!base64Audio) return;
-      if (!outputAudioCtx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        outputAudioCtx = new AudioCtx({ sampleRate: OUTPUT_SAMPLE_RATE });
-      }
-      if (outputAudioCtx.state === 'suspended') {
-        await outputAudioCtx.resume();
-      }
-
-      const pcmBytes = decodeBase64(base64Audio);
-      const audioBuffer = await decodePcm16ToAudioBuffer(pcmBytes, outputAudioCtx, OUTPUT_SAMPLE_RATE, 1);
-
-      nextAudioStartTime = Math.max(nextAudioStartTime, outputAudioCtx.currentTime);
-      const source = outputAudioCtx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(outputAudioCtx.destination);
-      source.addEventListener('ended', () => {
-        activeAudioSources.delete(source);
-      });
-      source.start(nextAudioStartTime);
-      nextAudioStartTime += audioBuffer.duration;
-      activeAudioSources.add(source);
-    }
-
-    async function startMicrophoneStream(sessionPromise) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Microphone access is not supported in this browser.');
-      }
-
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      inputAudioCtx = new AudioCtx({ sampleRate: INPUT_SAMPLE_RATE });
-      if (inputAudioCtx.state === 'suspended') {
-        await inputAudioCtx.resume();
-      }
-
-      const workletBlob = new Blob([recorderWorkletCode], { type: 'application/javascript' });
-      workletUrl = URL.createObjectURL(workletBlob);
-      await inputAudioCtx.audioWorklet.addModule(workletUrl);
-
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
+    window.saveVoiceApiKey = function() {
+      const keyInput = document.getElementById('voiceApiKeyInput');
+      if (!keyInput) return;
+      const val = keyInput.value.trim();
+      try {
+        if (val) {
+          localStorage.setItem(VOICE_KEY_STORAGE, val);
+          sessionStorage.setItem(VOICE_KEY_STORAGE, val);
+        } else {
+          localStorage.removeItem(VOICE_KEY_STORAGE);
+          sessionStorage.removeItem(VOICE_KEY_STORAGE);
         }
-      });
+      } catch (_e) {}
+      appendVoiceMessage('agent', val ? 'Gemini API key saved persistently in this browser for IRA.' : 'Cleared saved API key.');
+    };
 
-      const micSource = inputAudioCtx.createMediaStreamSource(micStream);
-      recorderNode = new AudioWorkletNode(inputAudioCtx, 'director-recorder-processor');
-
-      recorderNode.port.onmessage = (event) => {
-        if (!isSessionActive || !(event.data instanceof Float32Array)) return;
-        const pcmBlob = float32ToPcm16Blob(event.data);
-        sessionPromise.then((session) => {
-          try {
-            session.sendRealtimeInput({ audio: pcmBlob });
-          } catch (_e) {}
-        });
-      };
-
-      micSource.connect(recorderNode);
-      recorderNode.connect(inputAudioCtx.destination);
-    }
-
-    async function cleanupMediaAndSession(closeSession = true) {
-      isSessionActive = false;
-      useBrowserSpeechFallback = false;
-      stopBrowserSpeechRecognition();
-      stopOutputAudioQueue();
-
-      if (recorderNode) {
-        try { recorderNode.disconnect(); } catch (_e) {}
-        recorderNode.port.onmessage = null;
-        recorderNode = null;
+    async function fetchAndHydrateDatabases(force = false) {
+      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS) {
+        return dbCache;
       }
-      if (micStream) {
-        micStream.getTracks().forEach((track) => {
-          try { track.stop(); } catch (_e) {}
-        });
-        micStream = null;
+      if (!force && restoreSessionCacheIfFresh()) {
+        return dbCache;
       }
-      if (workletUrl) {
-        URL.revokeObjectURL(workletUrl);
-        workletUrl = null;
-      }
-      if (inputAudioCtx) {
-        try { await inputAudioCtx.close(); } catch (_e) {}
-        inputAudioCtx = null;
+      if (dbCache.loadingPromise && !force) {
+        return dbCache.loadingPromise;
       }
 
-      const currentPromise = liveSessionPromise;
-      liveSessionPromise = null;
-
-      if (closeSession && currentPromise) {
+      dbCache.loadingPromise = (async () => {
         try {
-          const session = await currentPromise;
-          session.close();
-        } catch (_e) {}
-      }
+          const [invRows, recRows, fupRows, imsRows, ioRows, enqRows] = await Promise.all([
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord'),
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'IMS', '1105757494'),
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)'),
+            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster')
+          ]);
 
-      finalizeTurnDrafts();
-      setVoiceUiState(false);
-    }
-
-    async function openSessionConnection(initialTextPrompt = '') {
-      if (liveSessionPromise) return liveSessionPromise;
-
-      const apiKey = getConfiguredApiKey();
-      if (!apiKey) {
-        throw new Error('No Gemini API key configured');
-      }
-
-      const selectedVoice = document.getElementById('voiceNameSelect')?.value || 'Aoede';
-      const ai = new GoogleGenAI({ apiKey });
-
-      setVoiceUiState(true, 'Live');
-      document.getElementById('voiceHintText').textContent = 'Connecting to Gemini Live...';
-
-      const promise = ai.live.connect({
-        model: LIVE_MODEL,
-        callbacks: {
-          onopen: () => {
-            document.getElementById('voiceHintText').textContent = 'Connected — speak or ask below';
-            if (initialTextPrompt) {
-              promise.then((session) => {
-                session.sendRealtimeInput({ text: initialTextPrompt });
-              });
-            }
-          },
-          onmessage: async (message) => {
-            if (message.serverContent?.interrupted) {
-              stopOutputAudioQueue();
-              if (currentAgentDraftEl) {
-                currentAgentDraftEl.classList.remove('draft');
-                currentAgentDraftEl = null;
-                currentAgentText = '';
-              }
-            }
-
-            const inputTx = message.serverContent?.inputTranscription?.text;
-            if (inputTx) {
-              currentDirectorText += inputTx;
-              updateDraftMessage('director', currentDirectorText);
-            }
-
-            const outputTx = message.serverContent?.outputTranscription?.text;
-            if (outputTx) {
-              currentAgentText += outputTx;
-              updateDraftMessage('agent', currentAgentText);
-            }
-
-            const parts = message.serverContent?.modelTurn?.parts || [];
-            for (const part of parts) {
-              if (part?.inlineData?.data && String(part.inlineData.mimeType || '').startsWith('audio/')) {
-                await playModelAudioChunk(part.inlineData.data);
-              }
-              if (part?.text && !outputTx) {
-                currentAgentText += part.text;
-                updateDraftMessage('agent', currentAgentText);
-              }
-            }
-
-            if (message.serverContent?.turnComplete) {
-              finalizeTurnDrafts();
-            }
-          },
-          onerror: () => {
-            if (!useHttpFallback) {
-              useHttpFallback = true;
-              cleanupMediaAndSession(false);
-              appendVoiceMessage('agent', 'Live WebSocket is blocked in this preview frame. You can still type questions below for text & voice answers.');
-              return;
-            }
-            cleanupMediaAndSession(false);
-          },
-          onclose: () => {
-            cleanupMediaAndSession(false);
+          const hasValidStock = imsRows.some(
+            (r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty'])) !== 0
+          );
+          if (invRows.length || recRows.length || fupRows.length) {
+            dbCache.receivable = {
+              invoices: invRows.length ? invRows : dbCache.receivable.invoices,
+              receipts: recRows.length ? recRows : dbCache.receivable.receipts,
+              followups: fupRows.length ? fupRows : dbCache.receivable.followups
+            };
           }
-        },
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: selectedVoice }
-            }
-          },
-          inputAudioTranscription: {},
-          outputAudioTranscription: {},
-          systemInstruction: getPortalContextInstruction()
+          if ((imsRows.length && hasValidStock) || ioRows.length) {
+            dbCache.ims = {
+              items: (imsRows.length && hasValidStock) ? imsRows : dbCache.ims.items,
+              movements: ioRows.length ? ioRows : dbCache.ims.movements
+            };
+          }
+          if (enqRows.length) {
+            dbCache.enquiry = { rows: enqRows };
+          }
+          dbCache.fetchedAt = Date.now();
+          persistSessionCache();
+          return dbCache;
+        } catch (_err) {
+          return dbCache;
+        } finally {
+          dbCache.loadingPromise = null;
         }
-      });
+      })();
 
-      liveSessionPromise = promise;
-      return promise;
+      return dbCache.loadingPromise;
     }
+
+    window.refreshAllDatabaseCaches = async function(announce = false) {
+      const btn = document.getElementById('iraRefreshDbBtn');
+      if (btn) btn.disabled = true;
+      try {
+        await fetchAndHydrateDatabases(true);
+        if (announce) {
+          appendVoiceMessage(
+            'agent',
+            `Synced DBs (${dbCache.receivable.invoices.length} invoices, ${dbCache.ims.items.length} IMS items, ${dbCache.enquiry.rows.length} enquiry rows).`
+          );
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
 
     window.openVoiceAgent = function() {
       if (typeof window.hasVoiceAgentAccess === 'function' && !window.hasVoiceAgentAccess()) {
         return;
       }
       hydrateSavedApiKeyInput();
+      fetchAndHydrateDatabases(false);
       const backdrop = document.getElementById('voiceDrawerBackdrop');
       if (backdrop) {
         backdrop.classList.add('open');
       }
     };
 
-    window.closeVoiceAgent = async function() {
+    window.closeVoiceAgent = function() {
       const backdrop = document.getElementById('voiceDrawerBackdrop');
       if (backdrop) {
         backdrop.classList.remove('open');
       }
-      await cleanupMediaAndSession(true);
+      if (typeof window.stopVoiceSession === 'function') {
+        window.stopVoiceSession();
+      }
     };
 
     window.handleVoiceBackdropClick = function(event) {
@@ -2022,50 +2037,73 @@
       }
     };
 
-    window.startVoiceSession = async function() {
-      if (isSessionActive) return;
+    window.startVoiceSession = function() {
+      if (iraVoiceActive) return;
       hydrateSavedApiKeyInput();
-      const apiKey = getConfiguredApiKey();
+      fetchAndHydrateDatabases(false);
+      setIraVoiceButtons(true);
 
-      if (apiKey && !useHttpFallback) {
-        try {
-          const sessionPromise = await openSessionConnection();
-          await startMicrophoneStream(sessionPromise);
-          return;
-        } catch (_err) {
-          useHttpFallback = true;
-          await cleanupMediaAndSession(true);
-        }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        appendVoiceMessage('agent', 'Voice recognition is not supported in this browser; type your question below for spoken and text answers.');
+        return;
       }
 
-      // Activate local voice / speech fallback when Gemini Live WebSocket or API key is unavailable
-      useHttpFallback = true;
-      useBrowserSpeechFallback = true;
-      setVoiceUiState(true, 'Voice Ready');
-
-      const startedSpeechRec = startBrowserSpeechRecognition(async (spokenQuestion) => {
-        await askGeminiHttpFallback(spokenQuestion);
-      });
-
-      if (startedSpeechRec) {
-        document.getElementById('voiceHintText').textContent = 'Listening via browser speech — ask your question or type below';
-        appendVoiceMessage(
-          'agent',
-          apiKey
-            ? 'Live WebSocket is blocked in this frame; listening via browser microphone and answering via Gemini + voice.'
-            : 'No Gemini API key set—listening via browser voice and answering from your active Ironmart session. Paste a Gemini API key above anytime for full Gemini AI replies.'
-        );
-      } else {
-        document.getElementById('voiceHintText').textContent = 'Voice active — type a question below for text & spoken reply';
-        appendVoiceMessage(
-          'agent',
-          'Microphone speech recognition is unavailable in this frame, so Voice Ready mode is active for typed questions with spoken playback. Paste a Gemini API key above for full Gemini AI replies.'
-        );
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'en-IN';
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = async (event) => {
+          const lastIdx = event.results.length - 1;
+          const transcript = event.results[lastIdx]?.[0]?.transcript?.trim() || '';
+          if (!transcript) return;
+          appendVoiceMessage('director', transcript);
+          await askIraDirect(transcript);
+        };
+        rec.onerror = () => {};
+        rec.onend = () => {
+          if (iraVoiceActive && iraSpeechRec === rec) {
+            try { rec.start(); } catch (_e) {}
+          }
+        };
+        rec.start();
+        iraSpeechRec = rec;
+      } catch (_e) {
+        appendVoiceMessage('agent', 'Microphone listening could not start; type your question below.');
       }
     };
 
-    window.stopVoiceSession = async function() {
-      await cleanupMediaAndSession(true);
+    window.stopVoiceSession = function() {
+      iraVoiceActive = false;
+      if (iraSpeechRec) {
+        try {
+          iraSpeechRec.onresult = null;
+          iraSpeechRec.onerror = null;
+          iraSpeechRec.onend = null;
+          iraSpeechRec.stop();
+        } catch (_e) {}
+        iraSpeechRec = null;
+      }
+      if (typeof window.speechSynthesis !== 'undefined') {
+        try { window.speechSynthesis.cancel(); } catch (_e) {}
+      }
+      if (iraActiveAudio) {
+        try { iraActiveAudio.pause(); } catch (_e) {}
+        iraActiveAudio = null;
+      }
+      setIraVoiceButtons(false);
+    };
+
+    window.runIraCommandText = async function(promptText) {
+      const clean = String(promptText || '').trim();
+      if (!clean) return;
+      const backdrop = document.getElementById('voiceDrawerBackdrop');
+      if (backdrop && !backdrop.classList.contains('open')) {
+        window.openVoiceAgent();
+      }
+      appendVoiceMessage('director', clean);
+      await askIraDirect(clean);
     };
 
     window.handleVoiceTextSubmit = async function(event) {
@@ -2078,28 +2116,17 @@
       if (!question) return;
 
       inputEl.value = '';
-      appendVoiceMessage('director', question, false);
+      appendVoiceMessage('director', question);
       if (sendBtn) sendBtn.disabled = true;
-
       try {
-        const apiKey = getConfiguredApiKey();
-        if (useHttpFallback || !apiKey) {
-          await askGeminiHttpFallback(question);
-        } else {
-          const sessionPromise = await openSessionConnection();
-          const session = await sessionPromise;
-          session.sendRealtimeInput({ text: question });
-        }
-      } catch (err) {
-        const fallbackReply = buildLocalPortalReply(question);
-        const msg = String(err?.message || '');
-        const isSandboxWsBlock = msg.toLowerCase().includes('websocket');
-        appendVoiceMessage('agent', isSandboxWsBlock ? fallbackReply : `${fallbackReply} (${msg || 'Fallback active'})`);
-        speakWithBrowserSpeechSynthesis(fallbackReply);
+        await askIraDirect(question);
       } finally {
         if (sendBtn) sendBtn.disabled = false;
       }
     };
+
+    hydrateSavedApiKeyInput();
+    fetchAndHydrateDatabases(false);
   </script>
 
   <script>
@@ -2118,10 +2145,11 @@
 
     let currentSession = null;
 
-    // 1. Toggle Sidebar Collapse
-    toggleBtn.addEventListener('click', () => {
-      sidebar.classList.toggle('collapsed');
-    });
+    if (toggleBtn && sidebar) {
+      toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+      });
+    }
 
     function togglePassword() {
       const input = document.getElementById('passwordInput');
@@ -2138,12 +2166,14 @@
 
     function showLoginError(msg) {
       const el = document.getElementById('loginError');
+      if (!el) return;
       el.textContent = msg;
       el.classList.add('visible');
     }
 
     function clearLoginError() {
       const el = document.getElementById('loginError');
+      if (!el) return;
       el.textContent = '';
       el.classList.remove('visible');
     }
@@ -2221,7 +2251,7 @@
       const role = String(getColumnValue(row, 'role') || '').trim();
       const roleNorm = role.toLowerCase().replace(/[\s_-]/g, '');
       const isFullAccess = roleNorm === 'superadmin' || roleNorm === 'admin';
-      const rawVoiceCell = String(getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice') || '').trim().toLowerCase();
+      const rawVoiceCell = String(getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice') || getColumnValue(row, 'ira') || '').trim().toLowerCase();
       const voiceAllowed = isFullAccess
         ? (rawVoiceCell === '' ? true : parseBool(rawVoiceCell))
         : parseBool(rawVoiceCell);
@@ -2361,8 +2391,8 @@
         const rows = await fetchUsersSheet();
         const match = rows.find(r => {
           const sheetLoginId = String(getColumnValue(r, 'login_id') || '').trim();
-          const sheetPassword = String(getColumnValue(r, 'password') ?? '');
-          return sheetLoginId.toLowerCase() === loginId.toLowerCase() && sheetPassword === password;
+          const sheetPassword = String(getColumnValue(r, 'password') ?? '').trim();
+          return sheetLoginId.toLowerCase() === loginId.toLowerCase() && sheetPassword === password.trim();
         });
 
         if (!match) {
@@ -2397,8 +2427,8 @@
       homeView.style.display = 'flex';
       window.location.hash = 'home';
     }
+    window.selectHomeView = selectHomeView;
 
-    // 2. Switch Between Home & Module Pages (with permission check)
     navItems.forEach(item => {
       item.addEventListener('click', () => {
         if (!currentSession) return;
@@ -2432,7 +2462,6 @@
       });
     });
 
-    // Helper for Home Page Quick Cards
     function navigateTo(targetSrc) {
       const targetNav = document.querySelector(`.nav-item[data-src="${targetSrc}"]`);
       if (!targetNav) return;
@@ -2440,8 +2469,8 @@
       if (!hasModuleAccess(moduleKey)) return;
       targetNav.click();
     }
+    window.navigateTo = navigateTo;
 
-    // 3. Restore Session on Refresh if present
     window.addEventListener('DOMContentLoaded', () => {
       try {
         const saved = sessionStorage.getItem(SESSION_KEY);
