@@ -213,20 +213,21 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
     <!-- ACTIVE CROSS-FILTER BAR -->
     <div id="crossFilterBar" class="hidden flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-blue-200 bg-blue-50/80 rounded-xl px-3 py-2 no-print">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 mr-1">Cross-Filters:</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-900 mr-1">Active Cross-Filters:</span>
         <div id="crossFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
-      <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold shrink-0 transition cursor-pointer">
-        Clear Cross-Filters
+      <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold cursor-pointer">
+        Clear All Cross-Filters
       </button>
     </div>
   </div>
 </header>
 
+<!-- MAIN DASHBOARD -->
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- KPI STRIP (7 REQUIRED KPIs) -->
-  <section class="kpi-strip grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
+  <!-- KPI STRIP (9 REQUIRED KPIs) -->
+  <section class="kpi-strip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-3">
     <div id="kpiCardUniqueCust" class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs cursor-pointer hover:border-blue-400 transition">
       <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unique Customers</div>
       <div id="kpiUniqueCustomers" class="mt-1 text-xl sm:text-2xl font-extrabold text-blue-950 tabular-nums">-</div>
@@ -261,6 +262,18 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
       <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Sum of PendingQty</div>
       <div id="kpiSumPending" class="mt-1 text-xl sm:text-2xl font-extrabold text-amber-800 tabular-nums">-</div>
       <div class="text-[10px] text-amber-700/80 mt-0.5">Balance to Dispatch</div>
+    </div>
+
+    <div class="bg-rose-50/80 rounded-xl border border-rose-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Sum of Cancelled</div>
+      <div id="kpiSumCancelled" class="mt-1 text-xl sm:text-2xl font-extrabold text-rose-800 tabular-nums">-</div>
+      <div class="text-[10px] text-rose-700/80 mt-0.5">Cancelled Qty</div>
+    </div>
+
+    <div class="bg-slate-100/90 rounded-xl border border-slate-300 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-700">Sum of Short Closed</div>
+      <div id="kpiSumShortClosed" class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">-</div>
+      <div class="text-[10px] text-slate-600 mt-0.5">Short Closed Qty</div>
     </div>
 
     <div class="bg-violet-50/80 rounded-xl border border-violet-200 p-3.5 shadow-2xs">
@@ -1523,6 +1536,7 @@ function hasActiveCrossFilter(dim, val) {
 function renderCrossFilterBar() {
   const bar = document.getElementById('crossFilterBar');
   const chips = document.getElementById('crossFilterChips');
+  if (!bar || !chips) return;
   const items = [];
   crossFilters.forEach((set, dim) => {
     const lbl = CROSS_FILTER_LABELS[dim] || dim;
@@ -1615,6 +1629,8 @@ function renderKPIs(rows) {
   const sumQty = rows.reduce((s, r) => s + r.qty, 0);
   const sumDelivered = rows.reduce((s, r) => s + r.deliveredQty, 0);
   const sumPending = rows.reduce((s, r) => s + r.pendingQty, 0);
+  const sumCancelled = rows.reduce((s, r) => s + (r.status === 'CANCELLED' ? r.qty : 0), 0);
+  const sumShortClosed = rows.reduce((s, r) => s + (r.status === 'SHORT CLOSED' ? r.qty : 0), 0);
   const sumAmount = rows.reduce((s, r) => s + r.amount, 0);
 
   document.getElementById('kpiUniqueCustomers').textContent = fmt(uniqueCustomers.size);
@@ -1623,10 +1639,12 @@ function renderKPIs(rows) {
   document.getElementById('kpiSumQty').textContent = fmt(sumQty, 2);
   document.getElementById('kpiSumDelivered').textContent = fmt(sumDelivered, 2);
   document.getElementById('kpiSumPending').textContent = fmt(sumPending, 2);
+  document.getElementById('kpiSumCancelled').textContent = fmt(sumCancelled, 2);
+  document.getElementById('kpiSumShortClosed').textContent = fmt(sumShortClosed, 2);
   document.getElementById('kpiSumAmount').textContent = `₹${fmt(sumAmount, 2)}`;
 
   document.getElementById('footerStatsText').textContent =
-    `${fmt(uniqueCustomers.size)} Customers • ${fmt(uniqueOrders.size)} SalesOrders • ${fmt(rows.length)} Line Items • Qty: ${fmt(sumQty, 2)} • Delivered: ${fmt(sumDelivered, 2)} • Pending: ${fmt(sumPending, 2)}`;
+    `${fmt(uniqueCustomers.size)} Customers • ${fmt(uniqueOrders.size)} SalesOrders • ${fmt(rows.length)} Line Items • Qty: ${fmt(sumQty, 2)} • Delivered: ${fmt(sumDelivered, 2)} • Pending: ${fmt(sumPending, 2)} • Cancelled: ${fmt(sumCancelled, 2)} • Short Closed: ${fmt(sumShortClosed, 2)}`;
 }
 
 // =================== CHARTS ===================
@@ -1691,10 +1709,24 @@ function buildStatusStackedChart(chartKey, canvasId, rows, keyFn, crossDim, limi
       indexAxis: horizontal ? 'y' : 'x',
       responsive: true,
       maintainAspectRatio: false,
-      onClick: (_evt, elements) => {
+      onClick: (_evt, elements, chartInstance) => {
         if (!elements || !elements.length || !crossDim) return;
-        const idx = elements[0].index;
-        if (labels[idx]) toggleCrossFilter(crossDim, labels[idx]);
+        const { datasetIndex, index } = elements[0];
+        const clickedLabel = labels[index];
+        const clickedStatus = chartInstance?.data?.datasets?.[datasetIndex]?.label;
+        if (clickedLabel && clickedStatus) {
+          const dimAlreadySelected = hasActiveCrossFilter(crossDim, clickedLabel);
+          const statusAlreadySelected = hasActiveCrossFilter('status', clickedStatus);
+          if (dimAlreadySelected && statusAlreadySelected) {
+            toggleCrossFilter(crossDim, clickedLabel);
+            toggleCrossFilter('status', clickedStatus);
+          } else {
+            if (!dimAlreadySelected) toggleCrossFilter(crossDim, clickedLabel);
+            if (!statusAlreadySelected) toggleCrossFilter('status', clickedStatus);
+          }
+        } else if (clickedLabel) {
+          toggleCrossFilter(crossDim, clickedLabel);
+        }
       },
       plugins: {
         legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
@@ -2696,16 +2728,21 @@ function initTableHeaderSorts() {
   bindSort('pendingDispatchThead', 'pendingDispatch', renderPendingDispatchPage, ['customer', 'soDate', 'itemName', 'category', 'grade', 'thickness', 'width', 'length', 'sku', 'dispatchType', 'invoiceNo', 'invoiceDate', 'status']);
 }
 
-document.getElementById('syncDataBtn').addEventListener('click', () => syncOrderDispatchData());
-document.getElementById('resetFiltersBtn').addEventListener('click', () => resetFilters(true));
-document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
-document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
-document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => {
+function bindIfPresent(id, eventName, handler) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(eventName, handler);
+}
+
+bindIfPresent('syncDataBtn', 'click', () => syncOrderDispatchData());
+bindIfPresent('resetFiltersBtn', 'click', () => resetFilters(true));
+bindIfPresent('exportPdfBtn', 'click', () => window.print());
+bindIfPresent('closeBannerBtn', 'click', hideBanner);
+bindIfPresent('clearCrossFiltersBtn', 'click', () => {
   crossFilters.clear();
   recomputeAndRender();
 });
 
-document.getElementById('fileInput').addEventListener('change', (e) => {
+bindIfPresent('fileInput', 'change', (e) => {
   if (e.target.files && e.target.files[0]) handleLocalFile(e.target.files[0]);
   e.target.value = '';
 });
@@ -2713,44 +2750,46 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
 bindDualDateInput('filterDateFrom', () => recomputeAndRender());
 bindDualDateInput('filterDateTo', () => recomputeAndRender());
 
-document.getElementById('freqMaxSelect').addEventListener('change', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
-document.getElementById('desiredQtyInput').addEventListener('input', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
-document.getElementById('ciStatusFilter').addEventListener('change', () => renderCustomerIntel(getFilteredRecords()));
+bindIfPresent('freqMaxSelect', 'change', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
+bindIfPresent('desiredQtyInput', 'input', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
+bindIfPresent('ciStatusFilter', 'change', () => renderCustomerIntel(getFilteredRecords()));
 
 for (let i = 1; i <= 7; i++) {
-  document.getElementById(`nwayDim${i}`).addEventListener('change', () => renderNWay(getFilteredRecords()));
+  bindIfPresent(`nwayDim${i}`, 'change', () => renderNWay(getFilteredRecords()));
 }
 
-document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+bindIfPresent('toggleFiltersBtn', 'click', () => {
   const g = document.getElementById('filterGrid');
+  const lbl = document.getElementById('toggleFiltersLabel');
+  if (!g) return;
   const hidden = g.classList.contains('hidden');
   g.classList.toggle('hidden', !hidden);
-  document.getElementById('toggleFiltersLabel').textContent = hidden ? 'Hide Filters' : 'Show Filters';
+  if (lbl) lbl.textContent = hidden ? 'Hide Filters' : 'Show Filters';
 });
 
 const dateTag = () => fmtDateDMY(new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
 
-document.getElementById('downloadLostCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadLostCsvBtn', 'click', () => {
   const rows = [...tableState.lostCust.data].sort((a, b) => compareVals(a[tableState.lostCust.sortKey], b[tableState.lostCust.sortKey], tableState.lostCust.sortDir));
   downloadCsv(`Lost_Customers_90d_${dateTag()}.csv`, ['CustomerName', 'Days', 'Qty'], rows.map(r => [r.name, r.days, r.qty.toFixed(2)]));
 });
 
-document.getElementById('downloadInactiveCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadInactiveCsvBtn', 'click', () => {
   const rows = [...tableState.inactiveCust.data].sort((a, b) => compareVals(a[tableState.inactiveCust.sortKey], b[tableState.inactiveCust.sortKey], tableState.inactiveCust.sortDir));
   downloadCsv(`Inactive_Customers_30_90d_${dateTag()}.csv`, ['CustomerName', 'Days', 'Qty'], rows.map(r => [r.name, r.days, r.qty.toFixed(2)]));
 });
 
-document.getElementById('downloadFreqCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadFreqCsvBtn', 'click', () => {
   const rows = [...tableState.freqCust.data].sort((a, b) => compareVals(a[tableState.freqCust.sortKey], b[tableState.freqCust.sortKey], tableState.freqCust.sortDir));
   downloadCsv(`Low_Order_Frequency_${dateTag()}.csv`, ['CustomerName', '60DaysOrder', 'TotalOrder', 'TotalItems', 'Qty'], rows.map(r => [r.name, r.orders60, r.totalOrders, r.totalItems, r.qty.toFixed(2)]));
 });
 
-document.getElementById('downloadDesiredQtyCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadDesiredQtyCsvBtn', 'click', () => {
   const rows = [...tableState.desiredQty.data].sort((a, b) => compareVals(a[tableState.desiredQty.sortKey], b[tableState.desiredQty.sortKey], tableState.desiredQty.sortDir));
   downloadCsv(`Desired_Qty_Customers_${dateTag()}.csv`, ['CustomerName', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Orders'], rows.map(r => [r.name, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.ordersCount]));
 });
 
-document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadNWayCsvBtn', 'click', () => {
   const dims = getNWayDims();
   const labels = dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label);
   const rows = [...tableState.nway.data].sort((a, b) => {
@@ -2763,17 +2802,17 @@ document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
   downloadCsv(`NWay_Order_Dispatch_${dateTag()}.csv`, [...labels, 'Orders', 'Qty', 'DeliveredQty', 'PendingQty', 'Amount'], rows.map(r => [...r.tuple, r.orderCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2)]));
 });
 
-document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadCiCsvBtn', 'click', () => {
   const rows = [...tableState.ci.data].sort((a, b) => compareVals(a[tableState.ci.sortKey], b[tableState.ci.sortKey], tableState.ci.sortDir));
   downloadCsv(`Customer_Intelligence_${dateTag()}.csv`, ['CustomerName', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Amount', 'TopSpec', 'LastDispatchDate', 'DaysSinceDispatch'], rows.map(r => [r.name, r.orderCount, r.itemCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2), r.topSpec, fmtDateDMY(r.lastDispatch), r.days]));
 });
 
-document.getElementById('downloadExecPerfCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadExecPerfCsvBtn', 'click', () => {
   const rows = [...tableState.execPerf.data].sort((a, b) => compareVals(a[tableState.execPerf.sortKey], b[tableState.execPerf.sortKey], tableState.execPerf.sortDir));
   downloadCsv(`Sales_Executive_Performance_${dateTag()}.csv`, ['SalesExecutive', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Amount', 'DispatchPct', 'TopSpec'], rows.map(r => [r.name, r.orderCount, r.itemCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2), r.dispatchPct.toFixed(1), r.topSpec]));
 });
 
-document.getElementById('downloadExecRateCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadExecRateCsvBtn', 'click', () => {
   const execs = tableState.execRate.execs || [];
   const rows = [...tableState.execRate.data].sort((a, b) => compareVals(a[tableState.execRate.sortKey], b[tableState.execRate.sortKey], tableState.execRate.sortDir));
   downloadCsv(`Same_Material_Avg_Rate_${dateTag()}.csv`, ['Material', ...execs], rows.map(r => [r.material, ...execs.map(ex => r[`exec_${ex}`] != null ? r[`exec_${ex}`].toFixed(2) : '')]));
@@ -2782,12 +2821,12 @@ document.getElementById('downloadExecRateCsvBtn').addEventListener('click', () =
 const dispatchCsvHeaders = ['CustomerName', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'InvoiceNo', 'VehicleInDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
 const mapDispatchCsvRow = r => [r.customer, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness, r.width, r.length, r.sku, r.rate.toFixed(2), r.dispatchType, r.invoiceNo, fmtDateDMY(r.invoiceDate), r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.status];
 
-document.getElementById('downloadSalesOrderCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadSalesOrderCsvBtn', 'click', () => {
   const rows = [...tableState.salesOrder.data].sort((a, b) => compareVals(a[tableState.salesOrder.sortKey], b[tableState.salesOrder.sortKey], tableState.salesOrder.sortDir));
   downloadCsv(`SalesOrder_Dispatch_Detail_${dateTag()}.csv`, dispatchCsvHeaders, rows.map(mapDispatchCsvRow));
 });
 
-document.getElementById('downloadPendingDispatchCsvBtn').addEventListener('click', () => {
+bindIfPresent('downloadPendingDispatchCsvBtn', 'click', () => {
   const rows = [...tableState.pendingDispatch.data].sort((a, b) => compareVals(a[tableState.pendingDispatch.sortKey], b[tableState.pendingDispatch.sortKey], tableState.pendingDispatch.sortDir));
   downloadCsv(`PendingDispatch_Queue_${dateTag()}.csv`, dispatchCsvHeaders, rows.map(mapDispatchCsvRow));
 });
