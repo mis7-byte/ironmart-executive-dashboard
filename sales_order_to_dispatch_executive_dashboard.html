@@ -202,7 +202,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- KPI STRIP (11 KPIs) -->
+  <!-- KPI STRIP (11 KPIs WITH EXACT FORMULAS) -->
   <section class="kpi-strip grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-11 gap-2">
     <div class="bg-white rounded-xl border border-slate-200 p-2.5 shadow-2xs">
       <div class="text-[10px] font-semibold uppercase text-slate-500">Unique Customers</div>
@@ -628,7 +628,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 </footer>
 
 <script>
-// =================== DATA SOURCE CONFIGURATION (NO GOOGLE SHEET REFERENCES IN UI/ACTIONS) ===================
+// =================== DATA SOURCE CONFIGURATION ===================
 const DATA_STORE_ID = '14iNvUyFPKfEvZaLPnd1bYqDPeSgmVY686aWdcLCbWR8';
 const TAB_SALES_ORDER = 'SalesOrder';
 const TAB_ORDER_DETAILS = 'OrderDetails';
@@ -1293,11 +1293,7 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
       itemStatus,
       rawItemStatus: rawStatusCol || itemStatus,
       invoiceNo: invoiceNos.length ? invoiceNos.join(', ') : '-',
-      invoiceDate: latestInvoiceDate || '-',
-      shortClosedQty: itemStatus === 'SHORT CLOSED' ? (pendingQty > 0 ? pendingQty : qty) : 0,
-      cancelledQty: itemStatus === 'CANCELLED' ? qty : 0,
-      partiallyDispatchedQty: itemStatus === 'PARTIALLY DISPATCHED' ? qty : 0,
-      fullyDispatchedQty: itemStatus === 'FULLY DISPATCHED' ? qty : 0
+      invoiceDate: latestInvoiceDate || '-'
     };
   });
 
@@ -1506,19 +1502,58 @@ function getFilteredRows(ignoreCrossFilters = false) {
   });
 }
 
-// =================== KPI RENDERING ===================
+// =================== KPI RENDERING (EXACT SPECIFIED FORMULAS) ===================
 function renderKPIs(rows) {
   const uniqueCust = new Set(rows.map(r => r.customerKey));
   const uniqueOrders = new Set(rows.map(r => r.orderId));
   const uniqueDetails = new Set(rows.map(r => r.detailId));
 
+  // Sum of Qty from Qty
   const sumQty = rows.reduce((s, r) => s + r.qty, 0);
+
+  // Total Delivered from TotalDeliveredQty
   const sumDelivered = rows.reduce((s, r) => s + r.totalDeliveredQty, 0);
-  const sumPending = rows.reduce((s, r) => s + r.pendingQty, 0);
-  const sumShortClosed = rows.reduce((s, r) => s + r.shortClosedQty, 0);
-  const sumCancelled = rows.reduce((s, r) => s + r.cancelledQty, 0);
-  const sumPartial = rows.reduce((s, r) => s + r.partiallyDispatchedQty, 0);
-  const sumFull = rows.reduce((s, r) => s + r.fullyDispatchedQty, 0);
+
+  // Pending from PendingQty where ItemStatus is Pending or Partially Dispatched
+  const sumPending = rows.reduce((s, r) => {
+    if (r.itemStatus === 'PENDING' || r.itemStatus === 'PARTIALLY DISPATCHED') {
+      return s + r.pendingQty;
+    }
+    return s;
+  }, 0);
+
+  // Short Closed from PendingQty where ItemStatus is Short Closed
+  const sumShortClosed = rows.reduce((s, r) => {
+    if (r.itemStatus === 'SHORT CLOSED') {
+      return s + r.pendingQty;
+    }
+    return s;
+  }, 0);
+
+  // Cancelled from Qty where ItemStatus is Cancelled
+  const sumCancelled = rows.reduce((s, r) => {
+    if (r.itemStatus === 'CANCELLED') {
+      return s + r.qty;
+    }
+    return s;
+  }, 0);
+
+  // Partially Dispatched from PendingQty where ItemStatus is Partially Dispatched
+  const sumPartial = rows.reduce((s, r) => {
+    if (r.itemStatus === 'PARTIALLY DISPATCHED') {
+      return s + r.pendingQty;
+    }
+    return s;
+  }, 0);
+
+  // Fully Dispatched from Qty where ItemStatus is Fully Dispatched
+  const sumFull = rows.reduce((s, r) => {
+    if (r.itemStatus === 'FULLY DISPATCHED') {
+      return s + r.qty;
+    }
+    return s;
+  }, 0);
+
   const sumAmount = rows.reduce((s, r) => s + r.amount, 0);
 
   document.getElementById('kpiUniqueCustomers').textContent = fmt(uniqueCust.size);
