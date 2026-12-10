@@ -1016,12 +1016,12 @@
       <div id="voiceTranscriptBox" class="voice-transcript-box">
         <div class="voice-msg agent">
           <div class="voice-msg-role">IRA</div>
-          Ask to open <strong>Enquiry</strong>, <strong>Receivable</strong>, <strong>Gatepass</strong>, <strong>OrderToDispatch</strong>, or <strong>IMS</strong>.
+          Ask about stock, SKUs, cutoff dates, or open <strong>Enquiry</strong>, <strong>Receivable</strong>, <strong>Gatepass</strong>, <strong>OrderToDispatch</strong>, or <strong>IMS</strong>.
         </div>
       </div>
       <form id="voiceTextForm" class="voice-input-bar" onsubmit="handleVoiceTextSubmit(event)">
         <input id="voiceTextInput" type="text" class="voice-text-input" placeholder="Type a module or query..." autocomplete="off" />
-        <button type="submit" class="voice-send-btn">Send</button>
+        <button type="submit" id="voiceSendBtn" class="voice-send-btn">Send</button>
       </form>
     </aside>
   </div>
@@ -1030,6 +1030,7 @@
     const USERS_SHEET_ID = '1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI';
     const USERS_SHEET_NAME = 'users';
     const SESSION_KEY = 'ironmart_portal_session_v1';
+    const DASHBOARD_CONTROLLER_URL = 'https://script.google.com/macros/s/AKfycbytlqLHw2X8EIqmK8a6sRl6l_FZmPaY1SD5i2c6hdGKQIJqAX5Sw0axt08ksr7qpYwO/exec';
 
     const sidebar = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('toggleBtn');
@@ -1192,9 +1193,113 @@
       }
     };
 
-    window.handleVoiceTextSubmit = function(event) {
+    function queryControllerJsonp(paramsObj) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'iraPortalCb_' + Math.random().toString(36).slice(2, 10);
+        const url = new URL(DASHBOARD_CONTROLLER_URL);
+        Object.entries(paramsObj || {}).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v) !== '') {
+            url.searchParams.set(k, String(v));
+          }
+        });
+        url.searchParams.set('callback', cbName);
+        url.searchParams.set('_t', String(Date.now()));
+
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Controller timed out'));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_e) {}
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(data) {
+          cleanup();
+          resolve(data);
+        };
+
+        script.src = url.toString();
+        script.onerror = function() {
+          cleanup();
+          reject(new Error('Controller script load failed'));
+        };
+
+        document.body.appendChild(script);
+      });
+    }
+
+    async function fetchControllerData(question) {
+      const q = String(question || '').trim();
+      const params = {
+        action: 'dashboard_overview',
+        question: q
+      };
+
+      const dmyMatch = q.match(/\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})\b/);
+      const isoMatch = q.match(/\b(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})\b/);
+      if (dmyMatch) params.date = dmyMatch[1];
+      else if (isoMatch) params.date = isoMatch[1];
+
+      const skuTokens = q.toUpperCase().match(/\b[A-Z]{2,}[A-Z0-9]{3,}\b/g) || [];
+      const stopSet = new Set([
+        'WHAT', 'WHEN', 'WHERE', 'WHICH', 'CLOSING', 'STOCK', 'TOTAL', 'DATE',
+        'FROM', 'WITH', 'FOR', 'THE', 'AND', 'SHOW', 'GET', 'IMS', 'IN', 'OUT',
+        'MANUAL', 'FORM', 'SHEET', 'REORDER', 'RECEIVABLE', 'ENQUIRY', 'GATEPASS',
+        'OPEN', 'FILTER', 'RESET', 'DASHBOARD', 'ORDER', 'DISPATCH', 'WIDTH', 'LENGTH'
+      ]);
+      const foundSku = skuTokens.find(tok => !stopSet.has(tok));
+      if (foundSku) params.sku = foundSku;
+
+      try {
+        const endpoint = new URL(DASHBOARD_CONTROLLER_URL);
+        Object.entries(params).forEach(([k, v]) => endpoint.searchParams.set(k, String(v)));
+        const resp = await fetch(endpoint.toString(), { cache: 'no-store' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.ok) return json;
+        }
+      } catch (_e) {}
+
+      try {
+        const jsonpData = await queryControllerJsonp(params);
+        if (jsonpData && jsonpData.ok) return jsonpData;
+      } catch (_e2) {}
+
+      return null;
+    }
+
+    function maybeNavigateModuleFromQuery(qLower) {
+      if (/\bopen\s+(order\s*to\s*dispatch|orders?|dispatch)\b/.test(qLower)) {
+        window.navigateTo('sales_order_dispatch.html');
+        return 'Opening OrderToDispatch.';
+      }
+      if (/\bopen\s+ims\b/.test(qLower)) {
+        window.navigateTo('ironmart_inventory_dashboard_html.html');
+        return 'Opening IMS.';
+      }
+      if (/\bopen\s+receivable\b/.test(qLower)) {
+        window.navigateTo('receivable.html');
+        return 'Opening Receivable.';
+      }
+      if (/\bopen\s+gatepass\b/.test(qLower)) {
+        window.navigateTo('gatepass.html');
+        return 'Opening Gatepass.';
+      }
+      if (/\bopen\s+enquiry\b/.test(qLower)) {
+        window.navigateTo('enquiry.html');
+        return 'Opening Enquiry.';
+      }
+      return '';
+    }
+
+    window.handleVoiceTextSubmit = async function(event) {
       event.preventDefault();
       const input = document.getElementById('voiceTextInput');
+      const sendBtn = document.getElementById('voiceSendBtn');
       const box = document.getElementById('voiceTranscriptBox');
       if (!input || !box) return;
       const q = input.value.trim();
@@ -1205,29 +1310,27 @@
       uEl.className = 'voice-msg director';
       uEl.innerHTML = `<div class="voice-msg-role">You</div>${q.replace(/</g, '&lt;')}`;
       box.appendChild(uEl);
+      box.scrollTop = box.scrollHeight;
 
-      const ql = q.toLowerCase();
-      let reply = 'Use the navigation menu or quick cards to open Enquiry, Receivable, Gatepass, OrderToDispatch, or IMS.';
-      if (ql.includes('order') || ql.includes('dispatch')) {
-        window.navigateTo('sales_order_dispatch.html');
-        reply = 'Opening OrderToDispatch.';
-      } else if (ql.includes('ims') || ql.includes('stock')) {
-        window.navigateTo('ironmart_inventory_dashboard_html.html');
-        reply = 'Opening IMS.';
-      } else if (ql.includes('receivable')) {
-        window.navigateTo('receivable.html');
-        reply = 'Opening Receivable.';
-      } else if (ql.includes('gatepass')) {
-        window.navigateTo('gatepass.html');
-        reply = 'Opening Gatepass.';
-      } else if (ql.includes('enquiry')) {
-        window.navigateTo('enquiry.html');
-        reply = 'Opening Enquiry.';
+      if (sendBtn) sendBtn.disabled = true;
+      let reply = '';
+      try {
+        const navNotice = maybeNavigateModuleFromQuery(q.toLowerCase());
+        const ctrlData = await fetchControllerData(q);
+        if (ctrlData && ctrlData.answer) {
+          reply = navNotice ? `${navNotice} ${ctrlData.answer}` : ctrlData.answer;
+        } else if (navNotice) {
+          reply = navNotice;
+        } else {
+          reply = 'Could not reach the Dashboard Controller right now. Please try again or use the navigation menu to open Enquiry, Receivable, Gatepass, OrderToDispatch, or IMS.';
+        }
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
       }
 
       const aEl = document.createElement('div');
       aEl.className = 'voice-msg agent';
-      aEl.innerHTML = `<div class="voice-msg-role">IRA</div>${reply}`;
+      aEl.innerHTML = `<div class="voice-msg-role">IRA</div>${reply.replace(/</g, '&lt;')}`;
       box.appendChild(aEl);
       box.scrollTop = box.scrollHeight;
     };
