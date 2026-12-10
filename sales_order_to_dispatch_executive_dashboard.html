@@ -199,7 +199,12 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
         <div id="filterSku" class="relative"></div>
       </div>
 
-      <div class="flex flex-col md:col-span-2">
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">ItemName</label>
+        <div id="filterItemName" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">ItemStatus</label>
         <div id="filterItemStatus" class="relative"></div>
       </div>
@@ -705,6 +710,7 @@ const CROSS_FILTER_LABELS = {
   width: 'Width',
   length: 'Length',
   sku: 'SKU',
+  itemName: 'ItemName',
   status: 'ItemStatus',
   dayOfMonth: 'Day of Month'
 };
@@ -1460,6 +1466,7 @@ function populateFilterOptions() {
     multiSelects.width = new CustomMultiSelect('filterWidth', 'All Widths', onChange);
     multiSelects.length = new CustomMultiSelect('filterLength', 'All Lengths', onChange);
     multiSelects.sku = new CustomMultiSelect('filterSku', 'All SKUs', onChange);
+    multiSelects.itemName = new CustomMultiSelect('filterItemName', 'All ItemNames', onChange);
     multiSelects.status = new CustomMultiSelect('filterItemStatus', 'All ItemStatuses', onChange);
   }
 
@@ -1475,6 +1482,7 @@ function populateFilterOptions() {
   multiSelects.width.setOptions(uniq(r => r.width));
   multiSelects.length.setOptions(uniq(r => r.length));
   multiSelects.sku.setOptions(uniq(r => r.sku));
+  multiSelects.itemName.setOptions(uniq(r => r.itemName));
   multiSelects.status.setOptions(['PENDING', 'PARTIALLY DISPATCHED', 'FULLY DISPATCHED', 'CANCELLED', 'SHORT CLOSED']);
 }
 
@@ -1574,6 +1582,7 @@ function getFilteredRecords() {
   const wSel = multiSelects.width ? multiSelects.width.getSelected() : [];
   const lSel = multiSelects.length ? multiSelects.length.getSelected() : [];
   const skuSel = multiSelects.sku ? multiSelects.sku.getSelected() : [];
+  const itemSel = multiSelects.itemName ? multiSelects.itemName.getSelected() : [];
   const statusSel = multiSelects.status ? multiSelects.status.getSelected() : [];
 
   return joinedRecords.filter(r => {
@@ -1591,6 +1600,7 @@ function getFilteredRecords() {
     if (wSel.length && !wSel.includes(r.width)) return false;
     if (lSel.length && !lSel.includes(r.length)) return false;
     if (skuSel.length && !skuSel.includes(r.sku)) return false;
+    if (itemSel.length && !itemSel.includes(r.itemName)) return false;
     if (statusSel.length && !statusSel.includes(r.status)) return false;
     if (!matchesCrossFilters(r)) return false;
     return true;
@@ -2091,6 +2101,7 @@ const NWAY_DIMS = [
   { key: 'width', label: 'Width' },
   { key: 'length', label: 'Length' },
   { key: 'sku', label: 'SKU' },
+  { key: 'itemName', label: 'ItemName' },
   { key: 'status', label: 'ItemStatus' }
 ];
 
@@ -2558,7 +2569,7 @@ function renderDispatchRowsHtml(pageRows, activeStatusHighlight = false) {
       <tr class="hover:bg-blue-50/50">
         <td data-cf-dim="customer" data-cf-val="${esc(r.customer)}" class="py-2 px-2.5 font-semibold text-slate-900 cursor-pointer hover:underline">${esc(r.customer)}</td>
         <td class="py-2 px-2.5 whitespace-nowrap">${esc(fmtDateDMY(r.soDate))}</td>
-        <td class="py-2 px-2.5 font-medium text-slate-800">${esc(r.itemName)}</td>
+        <td data-cf-dim="itemName" data-cf-val="${esc(r.itemName)}" class="py-2 px-2.5 font-medium text-slate-800 cursor-pointer hover:underline">${esc(r.itemName)}</td>
         <td data-cf-dim="category" data-cf-val="${esc(r.category)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.category)}</td>
         <td data-cf-dim="grade" data-cf-val="${esc(r.grade)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.grade)}</td>
         <td data-cf-dim="thickness" data-cf-val="${esc(r.thickness)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.thickness)}</td>
