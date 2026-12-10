@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<title>Ironmart Pvt Ltd — Order to Dispatch Executive Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+};
+</script>
+<style>
+body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+* { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+.table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+@media (max-width: 640px) {
+  body { font-size: 14px; }
+  .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .filter-grid > div { min-width: 0; }
+  .filter-grid label { font-size: 10px !important; }
+  .filter-grid select, .filter-grid input, .filter-grid button { font-size: 12px !important; padding: 6px 8px !important; }
+  header { position: static !important; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; font-size: 9.5pt; }
+  section, .card-section { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+  .table-scroll { overflow: visible !important; max-height: none !important; }
+}
+</style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+<!-- HEADER & CONTROLS -->
+<header class="bg-white border-b border-slate-200 z-30 shadow-2xs">
+  <div class="max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 space-y-3">
+
+    <!-- Top Brand & Sync Controls -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-100">
+      <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+        <div class="h-11 sm:h-14 w-auto flex items-center justify-center shrink-0">
+          <img
+            src="IronmartLogo1.png"
+            alt="Ironmart Logo"
+            class="h-full w-auto max-w-[170px] sm:max-w-[210px] object-contain"
+            onerror="this.style.display='none'; document.getElementById('textLogoFallback').style.display='flex';"
+          />
+          <div id="textLogoFallback" class="hidden items-center gap-1">
+            <span class="text-2xl font-extrabold tracking-tighter text-slate-800">Iron<span class="text-orange-500">mart</span></span>
+          </div>
+        </div>
+        <div class="h-9 w-px bg-slate-200 shrink-0"></div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500">SalesOrder &bull; OrderDetails &bull; DispatchHeader &bull; DispatchItems</span>
+            <span class="text-slate-300 hidden sm:inline">|</span>
+            <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[280px] sm:max-w-none">
+              Ready to Sync Data
+            </span>
+          </div>
+          <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight mt-0.5">Order to Dispatch Executive Dashboard</h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+        <button id="syncDataBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98] cursor-pointer">
+          <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Sync Data</span>
+        </button>
+
+        <label for="fileInput" title="Upload local Excel (.xlsx/.xls) or CSV workbook" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 bg-white hover:bg-blue-50/40 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer transition active:scale-[0.98]">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span id="uploadFileName">Upload File</span>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+
+        <button id="resetFiltersBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold active:scale-[0.98] cursor-pointer">
+          Reset
+        </button>
+
+        <button id="exportPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-xs active:scale-[0.98] cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+          </svg>
+          <span>Export PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 no-print">
+      <span id="statusBannerText"></span>
+      <button id="closeBannerBtn" type="button" class="opacity-70 hover:opacity-100 font-bold px-1.5 text-base leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <!-- Mobile Filter Toggle -->
+    <div class="flex items-center justify-between gap-2 lg:hidden no-print">
+      <button id="toggleFiltersBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5">
+        <span id="toggleFiltersLabel">Show Filters</span>
+      </button>
+    </div>
+
+    <!-- MULTI-SELECT FILTERS GRID -->
+    <div id="filterGrid" class="hidden lg:grid filter-grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-2.5 no-print">
+      <!-- From Date -->
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Date</label>
+        <div class="relative flex items-center">
+          <input id="filterDateFromText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-lg border border-slate-300 bg-white pl-2 pr-7 py-1.5 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          <input id="filterDateFrom" type="date" tabindex="-1" class="sr-only" />
+          <button type="button" data-picker-for="filterDateFrom" title="Pick From Date" class="date-picker-trigger absolute right-1.5 text-slate-400 hover:text-blue-800 p-0.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- To Date -->
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To Date</label>
+        <div class="relative flex items-center">
+          <input id="filterDateToText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-lg border border-slate-300 bg-white pl-2 pr-7 py-1.5 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          <input id="filterDateTo" type="date" tabindex="-1" class="sr-only" />
+          <button type="button" data-picker-for="filterDateTo" title="Pick To Date" class="date-picker-trigger absolute right-1.5 text-slate-400 hover:text-blue-800 p-0.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">CustomerName</label>
+        <div id="filterCustomer" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">SalesExecutive</label>
+        <div id="filterExec" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">DispatchType</label>
+        <div id="filterDispatchType" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">State</label>
+        <div id="filterState" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">City</label>
+        <div id="filterCity" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Agent</label>
+        <div id="filterAgent" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Category</label>
+        <div id="filterCategory" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Grade</label>
+        <div id="filterGrade" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Thickness (MM)</label>
+        <div id="filterThickness" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Width</label>
+        <div id="filterWidth" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Length</label>
+        <div id="filterLength" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">SKU</label>
+        <div id="filterSku" class="relative"></div>
+      </div>
+
+      <div class="flex flex-col md:col-span-2">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">ItemStatus</label>
+        <div id="filterItemStatus" class="relative"></div>
+      </div>
+    </div>
+
+    <!-- ACTIVE CROSS-FILTER BAR -->
+    <div id="crossFilterBar" class="hidden flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-blue-200 bg-blue-50/80 rounded-xl px-3 py-2 no-print">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 mr-1">Cross-Filters:</span>
+        <div id="crossFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+      <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold shrink-0 transition cursor-pointer">
+        Clear Cross-Filters
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+
+  <!-- KPI STRIP (7 REQUIRED KPIs) -->
+  <section class="kpi-strip grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
+    <div id="kpiCardUniqueCust" class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs cursor-pointer hover:border-blue-400 transition">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unique Customers</div>
+      <div id="kpiUniqueCustomers" class="mt-1 text-xl sm:text-2xl font-extrabold text-blue-950 tabular-nums">-</div>
+      <div class="text-[10px] text-slate-400 mt-0.5">Count of Unique CustomerName</div>
+    </div>
+
+    <div id="kpiCardSalesOrder" class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs cursor-pointer hover:border-blue-400 transition">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SalesOrder (OrderID)</div>
+      <div id="kpiUniqueOrders" class="mt-1 text-xl sm:text-2xl font-extrabold text-indigo-950 tabular-nums">-</div>
+      <div class="text-[10px] text-slate-400 mt-0.5">Count of Unique OrderID</div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">DetailID Line Items</div>
+      <div id="kpiCountDetailId" class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">-</div>
+      <div class="text-[10px] text-slate-400 mt-0.5">Count of DetailID</div>
+    </div>
+
+    <div class="bg-blue-50/70 rounded-xl border border-blue-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Sum of Qty</div>
+      <div id="kpiSumQty" class="mt-1 text-xl sm:text-2xl font-extrabold text-blue-950 tabular-nums">-</div>
+      <div class="text-[10px] text-blue-700/80 mt-0.5">Ordered Qty</div>
+    </div>
+
+    <div class="bg-emerald-50/80 rounded-xl border border-emerald-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Sum of TotalDelivered</div>
+      <div id="kpiSumDelivered" class="mt-1 text-xl sm:text-2xl font-extrabold text-emerald-800 tabular-nums">-</div>
+      <div class="text-[10px] text-emerald-700/80 mt-0.5">Dispatched Qty</div>
+    </div>
+
+    <div class="bg-amber-50/80 rounded-xl border border-amber-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Sum of PendingQty</div>
+      <div id="kpiSumPending" class="mt-1 text-xl sm:text-2xl font-extrabold text-amber-800 tabular-nums">-</div>
+      <div class="text-[10px] text-amber-700/80 mt-0.5">Balance to Dispatch</div>
+    </div>
+
+    <div class="bg-violet-50/80 rounded-xl border border-violet-200 p-3.5 shadow-2xs">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-violet-800">Sum of Amount</div>
+      <div id="kpiSumAmount" class="mt-1 text-xl sm:text-2xl font-extrabold text-violet-950 tabular-nums">-</div>
+      <div class="text-[10px] text-violet-700/80 mt-0.5">Order Value</div>
+    </div>
+  </section>
+
+  <!-- CHARTS GRID (9 REQUIRED CHARTS WITH DATALABELS & CROSS-FILTERING) -->
+  <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Top CustomerName Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartTopCustStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">SalesExecutive Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartExecStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">ItemStatus by Percentage (Qty)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Slice</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartStatusPct"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Category Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartCategoryStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Grade Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartGradeStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Thickness (MM) Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartThicknessStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Width Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartWidthStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Length Qty (ItemStatus Wise)</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Click Bar</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartLengthStatus"></canvas></div>
+    </div>
+
+    <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-sm font-bold text-slate-900">Date of Month on Qty Basis</h2>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase">Day 1–31</span>
+      </div>
+      <div class="relative h-64 w-full"><canvas id="chartDayOfMonth"></canvas></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMER RETENTION & DESIRED QTY TABLES -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Lost Customers (> 90 Days since last dispatch) -->
+      <div class="card-section bg-white rounded-xl border border-rose-200 p-4 shadow-2xs flex flex-col space-y-3">
+        <div class="flex items-start justify-between gap-2 border-b border-rose-100 pb-2.5">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-rose-900">Lost Customers (&gt; 90 Days)</h2>
+              <span id="lostCustCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums">0</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Not dispatched for last &gt; 90 days (CustomerName, Days, Qty).</p>
+          </div>
+          <button id="downloadLostCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-700 hover:bg-rose-800 text-white shrink-0 no-print cursor-pointer">CSV</button>
+        </div>
+        <div class="table-scroll overflow-x-auto max-h-64">
+          <table class="min-w-full text-left text-xs">
+            <thead id="lostCustThead" class="bg-rose-50/80 text-rose-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="py-2 px-2.5 cursor-pointer select-none hover:bg-rose-100" data-sort="name">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-rose-100" data-sort="days">Days <span class="sort-ind">▼</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-rose-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+              </tr>
+            </thead>
+            <tbody id="lostCustTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Inactive Customers (30-90 Days since last dispatch) -->
+      <div class="card-section bg-white rounded-xl border border-amber-200 p-4 shadow-2xs flex flex-col space-y-3">
+        <div class="flex items-start justify-between gap-2 border-b border-amber-100 pb-2.5">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-amber-950">Inactive Customers (30–90 Days)</h2>
+              <span id="inactiveCustCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">0</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Not dispatched for 30 to 90 days (CustomerName, Days, Qty).</p>
+          </div>
+          <button id="downloadInactiveCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-700 hover:bg-amber-800 text-white shrink-0 no-print cursor-pointer">CSV</button>
+        </div>
+        <div class="table-scroll overflow-x-auto max-h-64">
+          <table class="min-w-full text-left text-xs">
+            <thead id="inactiveCustThead" class="bg-amber-50/80 text-amber-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="py-2 px-2.5 cursor-pointer select-none hover:bg-amber-100" data-sort="name">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="days">Days <span class="sort-ind">▼</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+              </tr>
+            </thead>
+            <tbody id="inactiveCustTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Low Order Frequency (60DaysOrder, TotalOrder, TotalItems, Qty) -->
+      <div class="card-section bg-white rounded-xl border border-indigo-200 p-4 shadow-2xs flex flex-col space-y-3">
+        <div class="flex items-start justify-between gap-2 border-b border-indigo-100 pb-2.5">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h2 class="text-sm font-bold text-indigo-950">Low Order Frequency</h2>
+              <span id="freqCustCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 tabular-nums">0</span>
+            </div>
+            <p id="freqSubtitleText" class="text-[11px] text-slate-500 mt-0.5">60DaysOrder &le; 2 • TotalOrder, TotalItems &amp; Qty.</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 no-print">
+            <select id="freqMaxSelect" title="Max orders in last 60 days" class="rounded-lg border border-indigo-300 bg-indigo-50/60 px-1.5 py-1 text-[11px] font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-700">
+              <option value="1">&le; 1</option>
+              <option value="2" selected>&le; 2</option>
+              <option value="3">&le; 3</option>
+              <option value="5">&le; 5</option>
+            </select>
+            <button id="downloadFreqCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-700 hover:bg-indigo-800 text-white cursor-pointer">CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll overflow-x-auto max-h-64">
+          <table class="min-w-full text-left text-xs">
+            <thead id="freqCustThead" class="bg-indigo-50/80 text-indigo-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="py-2 px-2.5 cursor-pointer select-none hover:bg-indigo-100" data-sort="name">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="orders60">60DaysOrder <span class="sort-ind">▲</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="totalOrders">TotalOrder <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="totalItems">TotalItems <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+              </tr>
+            </thead>
+            <tbody id="freqCustTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desired Qty Threshold Filter (Sum of Qty >= Desired Qty) -->
+    <div class="card-section bg-white rounded-xl border border-blue-200 p-4 shadow-2xs flex flex-col space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-blue-950">Desired Qty Filter (Sum of Qty &ge; Desired Qty)</h2>
+            <span id="desiredQtyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 tabular-nums">0</span>
+          </div>
+          <p id="desiredQtySubtitleText" class="text-[11px] text-slate-500 mt-0.5">Filter customers where Sum of Qty &ge; Desired Qty.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 no-print">
+          <label for="desiredQtyInput" class="text-xs font-bold text-blue-950">Desired Qty &ge;</label>
+          <input id="desiredQtyInput" type="number" min="0" step="any" placeholder="0" class="w-28 rounded-lg border border-blue-300 bg-blue-50/50 px-2.5 py-1 text-xs font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          <button id="downloadDesiredQtyCsvBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-800 hover:bg-blue-900 text-white cursor-pointer">CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll overflow-x-auto max-h-64">
+        <table class="min-w-full text-left text-xs">
+          <thead id="desiredQtyThead" class="bg-blue-50/80 text-blue-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
+            <tr>
+              <th class="py-2 px-3 cursor-pointer select-none hover:bg-blue-100" data-sort="name">CustomerName <span class="sort-ind">⇅</span></th>
+              <th class="py-2 px-3 text-right cursor-pointer select-none hover:bg-blue-100" data-sort="qty">Sum of Qty <span class="sort-ind">▼</span></th>
+              <th class="py-2 px-3 text-right text-emerald-700 cursor-pointer select-none hover:bg-blue-100" data-sort="deliveredQty">Delivered Qty <span class="sort-ind">⇅</span></th>
+              <th class="py-2 px-3 text-right text-amber-700 cursor-pointer select-none hover:bg-blue-100" data-sort="pendingQty">Pending Qty <span class="sort-ind">⇅</span></th>
+              <th class="py-2 px-3 text-right cursor-pointer select-none hover:bg-blue-100" data-sort="ordersCount">Orders <span class="sort-ind">⇅</span></th>
+            </tr>
+          </thead>
+          <tbody id="desiredQtyTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- N-WAY BUILDER (UP TO 7 DIMENSIONS, ORDER & LINE ITEM QTY BASIS) -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">N-Way Builder (Order &amp; Line Item Qty Basis)</h2>
+        <p class="text-xs text-slate-500">Adjust up to 7 dimensions. Click dimension values to cross-filter; click headers for Asc/Desc sort.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 no-print">
+        <select id="nwayDim1" class="rounded-lg border border-blue-300 bg-blue-50/40 px-2 py-1.5 text-xs font-semibold text-slate-900"></select>
+        <select id="nwayDim2" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <select id="nwayDim3" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <select id="nwayDim4" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <select id="nwayDim5" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <select id="nwayDim6" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <select id="nwayDim7" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"></select>
+        <button id="downloadNWayCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[440px]">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+        <thead id="nwayThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10"></thead>
+        <tbody id="nwayTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="nwayPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+  </section>
+
+  <!-- CUSTOMER INTELLIGENCE (ORDERS -> LINE ITEMS -> QTY EXPANSION) -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Customer Intelligence (Orders &rarr; Line Items &rarr; Qty)</h2>
+        <p class="text-xs text-slate-500">Click any customer row to expand each OrderID, its DetailID Line Items, Delivered/Pending Qty, and Invoice/Vehicle details.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <select id="ciStatusFilter" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-800">
+          <option value="ALL">All ItemStatuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="PARTIALLY DISPATCHED">Partially Dispatched</option>
+          <option value="FULLY DISPATCHED">Fully Dispatched</option>
+          <option value="CANCELLED">Cancelled</option>
+          <option value="SHORT CLOSED">Short Closed</option>
+        </select>
+        <button id="downloadCiCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[520px]">
+      <table class="min-w-full text-left text-xs">
+        <thead id="customerIntelThead" class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="name">CustomerName <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="orderCount">Orders <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="itemCount">Line Items <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="qty">Sum of Qty <span class="sort-ind">▼</span></th>
+            <th class="py-3 px-3 text-right text-emerald-700 cursor-pointer select-none hover:bg-slate-100" data-sort="deliveredQty">Delivered Qty <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right text-amber-700 cursor-pointer select-none hover:bg-slate-100" data-sort="pendingQty">Pending Qty <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right text-violet-800 cursor-pointer select-none hover:bg-slate-100" data-sort="amount">Amount <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="topSpec">Top Spec (By Qty) <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="lastDispatch">Last Dispatch Date <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="days">Days Since Dispatch <span class="sort-ind">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="customerIntelTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="ciPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+  </section>
+
+  <!-- SALES EXECUTIVE PERFORMANCE & SAME MATERIAL RATE COMPARISON -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Sales Executive Performance</h2>
+        <p class="text-xs text-slate-500">SalesExecutive Orders, Line Items, Qty, Delivered Qty, Pending Qty, Amount, Dispatch %, and Top Spec.</p>
+      </div>
+      <button id="downloadExecPerfCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white self-start sm:self-auto no-print cursor-pointer">CSV</button>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[420px]">
+      <table class="min-w-full text-left text-xs">
+        <thead id="execPerfThead" class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="name">SalesExecutive <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="orderCount">Orders <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="itemCount">Line Items <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="qty">Sum of Qty <span class="sort-ind">▼</span></th>
+            <th class="py-3 px-3 text-right text-emerald-700 cursor-pointer select-none hover:bg-slate-100" data-sort="deliveredQty">Delivered <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right text-amber-700 cursor-pointer select-none hover:bg-slate-100" data-sort="pendingQty">Pending <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right text-violet-800 cursor-pointer select-none hover:bg-slate-100" data-sort="amount">Amount <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="dispatchPct">Dispatch % <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-100" data-sort="topSpec">Top Spec Handled (By Qty) <span class="sort-ind">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="execPerfTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="execPerfPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+
+    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 class="text-sm font-bold text-slate-900">Same Material Rate Comparison (Average Rate)</h3>
+        <button id="downloadExecRateCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white self-start sm:self-auto no-print cursor-pointer">CSV</button>
+      </div>
+      <div class="table-scroll overflow-x-auto max-h-[340px]">
+        <table class="min-w-full text-left text-xs">
+          <thead id="execRateThead" class="bg-slate-800 text-white font-semibold uppercase tracking-wider sticky top-0 z-10"></thead>
+          <tbody id="execRateTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+        </table>
+      </div>
+      <div id="execRatePagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+    </div>
+  </section>
+
+  <!-- SALES ORDER DISPATCH LEDGER TABLE (ALL MATCHING ITEMS) -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">SalesOrder Dispatch Detail Table</h2>
+        <p class="text-xs text-slate-500">
+          CustomerName, SoDate, ItemName, Category, Grade, Thickness, Width, Length, SKU, Rate, DispatchType (DispatchHeader), InvoiceNo (DispatchHeader), VehicleInDate (Invoice Date), Qty, TotalDeliveredQty, PendingQty, Status.
+        </p>
+      </div>
+      <button id="downloadSalesOrderCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white self-start sm:self-auto no-print cursor-pointer">Export CSV</button>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[500px]">
+      <table class="min-w-full text-left text-xs">
+        <thead id="salesOrderThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="customer">CustomerName <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="soDate">SoDate <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="itemName">ItemName <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="category">Category <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="grade">Grade <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="thickness">Thickness <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="width">Width <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="length">Length <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="sku">SKU <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="rate">Rate <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="dispatchType">DispatchType <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="invoiceNo">InvoiceNo <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="invoiceDate">VehicleInDate (Inv Date) <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="qty">Qty <span class="sort-ind">▼</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="deliveredQty">TotalDeliveredQty <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="pendingQty">PendingQty <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-800" data-sort="status">Status <span class="sort-ind">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="salesOrderTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="salesOrderPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+  </section>
+
+  <!-- DEDICATED PENDING DISPATCH TABLE (STATUS IS PENDING OR PARTIALLY DISPATCHED) -->
+  <section class="card-section bg-white rounded-xl border-2 border-amber-300 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-bold text-amber-950">PendingDispatch Table (Pending &amp; Partially Dispatched)</h2>
+          <span id="pendingDispatchBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">0</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Dedicated queue where Status is <span class="font-semibold text-amber-900">Pending</span> or <span class="font-semibold text-amber-900">Partially Dispatched</span>.
+        </p>
+      </div>
+      <button id="downloadPendingDispatchCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white self-start sm:self-auto no-print cursor-pointer">Export Pending CSV</button>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[500px]">
+      <table class="min-w-full text-left text-xs">
+        <thead id="pendingDispatchThead" class="bg-amber-950 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="customer">CustomerName <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="soDate">SoDate <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="itemName">ItemName <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="category">Category <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="grade">Grade <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="thickness">Thickness <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="width">Width <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="length">Length <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="sku">SKU <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-amber-900" data-sort="rate">Rate <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="dispatchType">DispatchType <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="invoiceNo">InvoiceNo <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="invoiceDate">VehicleInDate (Inv Date) <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-amber-900" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-amber-900" data-sort="deliveredQty">TotalDeliveredQty <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-amber-900" data-sort="pendingQty">PendingQty <span class="sort-ind">▼</span></th>
+            <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-amber-900" data-sort="status">Status <span class="sort-ind">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="pendingDispatchTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="pendingDispatchPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+  </section>
+
+</main>
+
+<footer class="border-t border-slate-200 bg-white py-4 px-6 mt-8">
+  <div class="max-w-[1800px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <span>Ironmart Pvt Ltd &bull; Order to Dispatch Executive Dashboard</span>
+    <span id="footerStatsText">Ready</span>
+  </div>
+</footer>
+
+<script>
+// =================== DATA SOURCE CONFIGURATION ===================
+const DEFAULT_SHEET_ID = '14iNvUyFPKfEvZaLPnd1bYqDPeSgmVY686aWdcLCbWR8';
+const SALES_ORDER_SHEET_ID = new URLSearchParams(window.location.search).get('sheetId') || DEFAULT_SHEET_ID;
+
+const SHEET_TABS = {
+  salesOrder: 'SalesOrder',
+  orderDetails: 'OrderDetails',
+  dispatchHeader: 'DispatchHeader',
+  dispatchItems: 'DispatchItems'
+};
+
+function buildSheetCsvUrl(tabName) {
+  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SALES_ORDER_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+}
+
+// =================== GLOBAL STATE ===================
+let joinedRecords = [];
+const multiSelects = {};
+const charts = {};
+const expandedCustomers = new Set();
+const crossFilters = new Map();
+
+const CROSS_FILTER_LABELS = {
+  customer: 'CustomerName',
+  salesExec: 'SalesExecutive',
+  dispatchType: 'DispatchType',
+  state: 'State',
+  city: 'City',
+  agent: 'Agent',
+  category: 'Category',
+  grade: 'Grade',
+  thickness: 'Thickness',
+  width: 'Width',
+  length: 'Length',
+  sku: 'SKU',
+  status: 'ItemStatus',
+  dayOfMonth: 'Day of Month'
+};
+
+if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+  Chart.register(ChartDataLabels);
+  Chart.defaults.font.family = "'Inter', sans-serif";
+}
+
+// =================== HELPERS & FORMATTING ===================
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmt(n, d = 0) {
+  const numVal = Number(n);
+  if (!Number.isFinite(numVal)) return d > 0 ? (0).toFixed(d) : '0';
+  return numVal.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+function parseNum(v, fb = 0) {
+  if (v === null || v === undefined || v === '') return fb;
+  const n = parseFloat(String(v).replace(/[,₹\s]/g, ''));
+  return Number.isFinite(n) ? n : fb;
+}
+
+function getField(row, keys, fb = '') {
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
+  }
+  const normMap = {};
+  for (const rawKey of Object.keys(row)) {
+    const cleanKey = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!(cleanKey in normMap)) normMap[cleanKey] = row[rawKey];
+  }
+  for (const k of keys) {
+    const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normMap[nk] !== undefined && normMap[nk] !== null && String(normMap[nk]).trim() !== '') {
+      return normMap[nk];
+    }
+  }
+  return fb;
+}
+
+const MONTH_INDEX_MAP = {
+  jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+  apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+  aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+};
+
+function parseDateISO(raw) {
+  if (raw === null || raw === undefined || raw === '') return '';
+  if (typeof raw === 'number' && raw > 20000) {
+    const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, '0')}-${String(raw.getDate()).padStart(2, '0')}`;
+  }
+  const s = String(raw).trim();
+  if (!s) return '';
+
+  const namedMonth = s.match(/^(\d{1,2})[\s\-/.]+([A-Za-z]+)[\s\-/.]+(\d{4})/);
+  if (namedMonth) {
+    const day = parseInt(namedMonth[1], 10);
+    const mIdx = MONTH_INDEX_MAP[namedMonth[2].toLowerCase()];
+    const year = parseInt(namedMonth[3], 10);
+    if (mIdx !== undefined && day >= 1 && day <= 31) {
+      return `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+
+  const isoM = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoM) {
+    return `${isoM[1]}-${isoM[2].padStart(2, '0')}-${isoM[3].padStart(2, '0')}`;
+  }
+
+  const partsM = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:\s|$|T)/);
+  if (partsM) {
+    const first = parseInt(partsM[1], 10);
+    const second = parseInt(partsM[2], 10);
+    const year = parseInt(partsM[3], 10);
+    if (first >= 1 && first <= 31 && second >= 1 && second <= 12) {
+      const dt = new Date(Date.UTC(year, second - 1, first));
+      if (dt.getUTCFullYear() === year && dt.getUTCMonth() === second - 1 && dt.getUTCDate() === first) {
+        return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
+      }
+    }
+    if (first >= 1 && first <= 12 && second >= 1 && second <= 31) {
+      const dt = new Date(Date.UTC(year, first - 1, second));
+      if (dt.getUTCFullYear() === year && dt.getUTCMonth() === first - 1 && dt.getUTCDate() === second) {
+        return `${year}-${String(first).padStart(2, '0')}-${String(second).padStart(2, '0')}`;
+      }
+    }
+  }
+
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function parseIsoDayUtcMs(isoStr) {
+  if (!isoStr) return NaN;
+  const m = String(isoStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return NaN;
+  return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+}
+
+function fmtDateDMY(isoStr) {
+  if (!isoStr || isoStr === '-') return isoStr || '-';
+  const m = String(isoStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return isoStr;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function parseDMYToISO(dmyStr) {
+  if (!dmyStr) return '';
+  const m = String(dmyStr).trim().match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (!m) return '';
+  const day = parseInt(m[1], 10);
+  const month = parseInt(m[2], 10);
+  const year = parseInt(m[3], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return '';
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function setDateFilterPair(isoInputId, isoVal) {
+  const isoEl = document.getElementById(isoInputId);
+  const txtEl = document.getElementById(`${isoInputId}Text`);
+  if (isoEl) isoEl.value = isoVal || '';
+  if (txtEl) txtEl.value = isoVal ? fmtDateDMY(isoVal) : '';
+}
+
+function bindDualDateInput(isoInputId, onChangeCallback) {
+  const isoEl = document.getElementById(isoInputId);
+  const txtEl = document.getElementById(`${isoInputId}Text`);
+  const triggerBtn = document.querySelector(`[data-picker-for="${isoInputId}"]`);
+
+  if (triggerBtn && isoEl) {
+    triggerBtn.addEventListener('click', () => {
+      try {
+        if (typeof isoEl.showPicker === 'function') {
+          isoEl.showPicker();
+          return;
+        }
+      } catch (_e) {}
+      try {
+        isoEl.focus({ preventScroll: true });
+        isoEl.click();
+      } catch (_e) {
+        if (txtEl) txtEl.focus();
+      }
+    });
+  }
+
+  if (isoEl) {
+    isoEl.addEventListener('change', () => {
+      if (txtEl) txtEl.value = isoEl.value ? fmtDateDMY(isoEl.value) : '';
+      onChangeCallback();
+    });
+  }
+
+  if (txtEl) {
+    txtEl.addEventListener('input', () => {
+      const digits = txtEl.value.replace(/\D/g, '').slice(0, 8);
+      if (digits.length >= 5) txtEl.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      else if (digits.length >= 3) txtEl.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      else txtEl.value = digits;
+
+      if (txtEl.value === '') {
+        if (isoEl) isoEl.value = '';
+        onChangeCallback();
+      } else if (txtEl.value.length === 10) {
+        const parsed = parseDMYToISO(txtEl.value);
+        if (parsed && isoEl) {
+          isoEl.value = parsed;
+          onChangeCallback();
+        }
+      }
+    });
+
+    txtEl.addEventListener('blur', () => {
+      if (!txtEl.value.trim()) {
+        if (isoEl) isoEl.value = '';
+        return;
+      }
+      const parsed = parseDMYToISO(txtEl.value);
+      if (parsed) {
+        if (isoEl) isoEl.value = parsed;
+        txtEl.value = fmtDateDMY(parsed);
+      } else {
+        txtEl.value = isoEl && isoEl.value ? fmtDateDMY(isoEl.value) : '';
+      }
+    });
+  }
+}
+
+function normalizeItemStatus(rawStatus, qty, deliveredQty, pendingQty) {
+  const s = String(rawStatus || '').toUpperCase().trim().replace(/\s+/g, ' ');
+  if (s.includes('SHORT') && s.includes('CLOS')) return 'SHORT CLOSED';
+  if (s.includes('CANCEL')) return 'CANCELLED';
+  if (s.includes('FULLY') || s === 'DISPATCHED' || s === 'COMPLETED') return 'FULLY DISPATCHED';
+  if (s.includes('PARTIAL')) return 'PARTIALLY DISPATCHED';
+  if (s === 'PENDING' || s === 'OPEN') return 'PENDING';
+
+  if (pendingQty <= 0.0001 && deliveredQty > 0) return 'FULLY DISPATCHED';
+  if (deliveredQty > 0 && pendingQty > 0.0001) return 'PARTIALLY DISPATCHED';
+  if (qty > 0) return 'PENDING';
+  return s || 'PENDING';
+}
+
+function showBanner(msg, type = 'info') {
+  const b = document.getElementById('statusBanner');
+  const t = document.getElementById('statusBannerText');
+  b.classList.remove(
+    'hidden',
+    'bg-emerald-50', 'text-emerald-900', 'border-emerald-200',
+    'bg-rose-50', 'text-rose-900', 'border-rose-200',
+    'bg-amber-50', 'text-amber-900', 'border-amber-200',
+    'bg-blue-50', 'text-blue-900', 'border-blue-200',
+    'border'
+  );
+  if (type === 'success') b.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-200');
+  else if (type === 'error') b.classList.add('bg-rose-50', 'text-rose-900', 'border', 'border-rose-200');
+  else if (type === 'warning') b.classList.add('bg-amber-50', 'text-amber-900', 'border', 'border-amber-200');
+  else b.classList.add('bg-blue-50', 'text-blue-900', 'border', 'border-blue-200');
+  t.textContent = msg;
+}
+
+function hideBanner() {
+  document.getElementById('statusBanner').classList.add('hidden');
+}
+
+// =================== MULTI-SELECT COMPONENT ===================
+class CustomMultiSelect {
+  constructor(containerId, placeholder, onChange) {
+    this.containerId = containerId;
+    this.placeholder = placeholder;
+    this.onChange = onChange;
+    this.selected = new Set();
+    this.options = [];
+    this.searchQuery = '';
+    this.isOpen = false;
+    this.render();
+  }
+
+  render() {
+    const el = document.getElementById(this.containerId);
+    if (!el) return;
+    el.innerHTML = `
+      <div class="ms-wrapper relative w-full">
+        <button type="button" class="ms-btn w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-800 flex justify-between items-center text-left cursor-pointer">
+          <span class="ms-label truncate font-medium">${esc(this.placeholder)}</span>
+          <svg class="w-4 h-4 text-slate-400 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+        <div class="ms-dropdown hidden absolute right-0 sm:left-0 sm:right-auto z-50 mt-1 w-72 sm:w-80 max-w-[92vw] bg-white border border-slate-300 rounded-xl shadow-2xl overflow-hidden">
+          <div class="p-2 border-b border-slate-200 bg-slate-50 space-y-1.5 sticky top-0 z-10">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" class="ms-select-all text-[10px] font-bold text-emerald-700 hover:text-emerald-900 uppercase tracking-wider cursor-pointer">Select Shown</button>
+                <span class="text-slate-300">|</span>
+                <button type="button" class="ms-clear text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase tracking-wider cursor-pointer">Clear All</button>
+              </div>
+              <button type="button" class="ms-close text-slate-500 hover:text-slate-800 px-1.5 text-base font-bold leading-none cursor-pointer">&times;</button>
+            </div>
+            <input type="text" class="ms-search w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-800" placeholder="Filter options..." />
+          </div>
+          <div class="ms-list p-1.5 space-y-0.5 max-h-72 overflow-y-auto overflow-x-auto"></div>
+        </div>
+      </div>
+    `;
+
+    const btn = el.querySelector('.ms-btn');
+    const dropdown = el.querySelector('.ms-dropdown');
+    const clearBtn = el.querySelector('.ms-clear');
+    const selectAllBtn = el.querySelector('.ms-select-all');
+    const searchInput = el.querySelector('.ms-search');
+    const closeBtn = el.querySelector('.ms-close');
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.ms-dropdown').forEach(d => {
+        if (d !== dropdown) d.classList.add('hidden');
+      });
+      this.isOpen = !this.isOpen;
+      dropdown.classList.toggle('hidden', !this.isOpen);
+      if (this.isOpen) setTimeout(() => searchInput.focus(), 10);
+    });
+
+    closeBtn.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
+    document.addEventListener('click', (e) => { if (this.isOpen && !el.contains(e.target)) this.close(); });
+
+    clearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.clear();
+    });
+
+    selectAllBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.getFilteredOptions().forEach(opt => this.selected.add(opt));
+      this.updateUI(true);
+      if (this.onChange) this.onChange();
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      e.stopPropagation();
+      this.searchQuery = e.target.value.trim().toLowerCase();
+      this.renderOptionsList();
+    });
+
+    searchInput.addEventListener('click', (e) => e.stopPropagation());
+    this.dom = { btn, dropdown, list: el.querySelector('.ms-list'), label: el.querySelector('.ms-label'), searchInput };
+  }
+
+  getFilteredOptions() {
+    if (!this.searchQuery) return this.options;
+    return this.options.filter(opt => String(opt).toLowerCase().includes(this.searchQuery));
+  }
+
+  setOptions(options) {
+    this.options = options;
+    this.renderOptionsList();
+  }
+
+  renderOptionsList() {
+    if (!this.dom || !this.dom.list) return;
+    const filtered = this.getFilteredOptions();
+    if (!filtered.length) {
+      this.dom.list.innerHTML = `<div class="px-2.5 py-2 text-xs text-slate-400">No matching options</div>`;
+      return;
+    }
+    this.dom.list.innerHTML = filtered.map(opt => {
+      const checked = this.selected.has(opt);
+      return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-slate-800 hover:bg-blue-50 cursor-pointer">
+        <input type="checkbox" value="${esc(opt)}" ${checked ? 'checked' : ''} class="ms-item-cb w-3.5 h-3.5 text-blue-800 rounded border-slate-300 focus:ring-blue-700" />
+        <span class="truncate">${esc(opt)}</span>
+      </label>`;
+    }).join('');
+
+    this.dom.list.querySelectorAll('.ms-item-cb').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        if (cb.checked) this.selected.add(cb.value);
+        else this.selected.delete(cb.value);
+        this.updateUI(false);
+        if (this.onChange) this.onChange();
+      });
+    });
+  }
+
+  getSelected() {
+    return Array.from(this.selected);
+  }
+
+  clear() {
+    this.selected.clear();
+    this.updateUI(true);
+    if (this.onChange) this.onChange();
+  }
+
+  close() {
+    this.isOpen = false;
+    if (this.dom && this.dom.dropdown) this.dom.dropdown.classList.add('hidden');
+  }
+
+  updateUI(rerenderList = false) {
+    if (!this.dom || !this.dom.label) return;
+    const count = this.selected.size;
+    if (count === 0) {
+      this.dom.label.textContent = this.placeholder;
+      this.dom.label.classList.remove('text-blue-900', 'font-bold');
+      this.dom.label.classList.add('font-medium');
+    } else if (count === 1) {
+      this.dom.label.textContent = Array.from(this.selected)[0];
+      this.dom.label.classList.remove('font-medium');
+      this.dom.label.classList.add('text-blue-900', 'font-bold');
+    } else {
+      this.dom.label.textContent = `${count} selected`;
+      this.dom.label.classList.remove('font-medium');
+      this.dom.label.classList.add('text-blue-900', 'font-bold');
+    }
+    if (rerenderList) this.renderOptionsList();
+  }
+}
+
+// =================== DATA MODEL & RELATIONAL JOINING ===================
+/**
+ * Joins:
+ * - SalesOrder (Key: OrderID)
+ * - OrderDetails (Key: DetailID, Ref: OrderID)
+ * - DispatchHeader (Key: DispatchID, Ref: OrderID; SelectedItems contains DetailIDs; InvoiceNo & VehicleInDate)
+ * - DispatchItems (Key: DispatchItemID, Ref: DispatchID & DetailID)
+ */
+function buildJoinedOrderDispatchRecords(soRows, odRows, dhRows, diRows) {
+  const soByOrderId = new Map();
+  soRows.forEach((r, idx) => {
+    const orderId = String(getField(r, ['OrderID', 'Order Id', 'order_id', 'orderid'], '')).trim().toUpperCase();
+    if (!orderId) return;
+    const customer = String(getField(r, ['CustomerName', 'Customer Name', 'customer_name'], '')).trim() || 'UNSPECIFIED';
+    soByOrderId.set(orderId, {
+      orderId,
+      soDate: parseDateISO(getField(r, ['SODate', 'SO Date', 'so_date', 'Timestamp'], '')),
+      customer,
+      customerKey: customer.toUpperCase().replace(/\s+/g, ' '),
+      consigneeName: String(getField(r, ['ConsigneeName', 'Consignee Name'], '')).trim(),
+      cState: String(getField(r, ['C_State', 'CState'], '')).trim().toUpperCase(),
+      cCity: String(getField(r, ['C_City', 'CCity'], '')).trim().toUpperCase(),
+      agent: String(getField(r, ['Agent', 'agent'], 'DIRECT')).trim().toUpperCase() || 'DIRECT',
+      state: String(getField(r, ['State', 'state', 'C_State'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED',
+      city: String(getField(r, ['City', 'city', 'C_City'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED',
+      salesExec: String(getField(r, ['SalesExecutive', 'Sales Executive', 'sales_executive'], 'UNASSIGNED')).trim().toUpperCase() || 'UNASSIGNED',
+      dispatchType: String(getField(r, ['DispatchType', 'Dispatch Type', 'dispatch_type'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED',
+      orderStatus: String(getField(r, ['OrderStatus', 'Order Status'], '')).trim().toUpperCase(),
+      remarks: String(getField(r, ['Remarks', 'remarks'], '')).trim(),
+      rowSeq: idx
+    });
+  });
+
+  const dhByDispatchId = new Map();
+  const dhListByOrderId = new Map();
+  dhRows.forEach((r, idx) => {
+    const dispatchId = String(getField(r, ['DispatchID', 'Dispatch Id', 'dispatch_id'], '')).trim().toUpperCase();
+    const orderId = String(getField(r, ['OrderID', 'Order Id', 'order_id'], '')).trim().toUpperCase();
+    const headerObj = {
+      dispatchId: dispatchId || `DSP-${idx + 1}`,
+      orderId,
+      customer: String(getField(r, ['CustomerName', 'Customer Name'], '')).trim(),
+      salesExec: String(getField(r, ['Sales Executive', 'SalesExecutive'], '')).trim().toUpperCase(),
+      vehicleInDate: parseDateISO(getField(r, ['VehicleInDate', 'Vehicle In Date', 'Invoice Date', 'Timestamp'], '')),
+      transporter: String(getField(r, ['Transporter'], '')).trim(),
+      materialLocation: String(getField(r, ['MeterialLocation', 'MaterialLocation', 'Material Location'], '')).trim(),
+      dispatchType: String(getField(r, ['DispatchType', 'Dispatch Type'], '')).trim().toUpperCase(),
+      vehicleNo: String(getField(r, ['VehicleNo', 'Vehicle No'], '')).trim(),
+      selectedItems: String(getField(r, ['SelectedItems', 'Selected Items'], '')).trim(),
+      billingStatus: String(getField(r, ['BillingStatus', 'Billing Status'], '')).trim(),
+      invoiceNo: String(getField(r, ['InvoiceNo', 'Invoice No', 'Invoice Number'], '')).trim()
+    };
+    if (dispatchId) dhByDispatchId.set(dispatchId, headerObj);
+    if (orderId) {
+      if (!dhListByOrderId.has(orderId)) dhListByOrderId.set(orderId, []);
+      dhListByOrderId.get(orderId).push(headerObj);
+    }
+  });
+
+  // Index DispatchItems by DetailID and DispatchID
+  const diByDetailId = new Map();
+  diRows.forEach((r) => {
+    const detailId = String(getField(r, ['DetailID', 'Detail Id', 'detail_id'], '')).trim().toUpperCase();
+    const dispatchId = String(getField(r, ['DispatchID', 'Dispatch Id', 'dispatch_id'], '')).trim().toUpperCase();
+    const orderId = String(getField(r, ['OrderID', 'Order Id', 'order_id'], '')).trim().toUpperCase();
+    const dispQty = Math.abs(parseNum(getField(r, ['DispatchedQty', 'Dispatched Qty', 'Qty'], 0), 0));
+    const vDate = parseDateISO(getField(r, ['VehicleInDate', 'Vehicle In Date', 'Timestamp'], ''));
+    const hdr = dispatchId && dhByDispatchId.has(dispatchId) ? dhByDispatchId.get(dispatchId) : null;
+
+    const entry = {
+      dispatchId,
+      orderId: orderId || (hdr ? hdr.orderId : ''),
+      detailId,
+      dispatchedQty: dispQty,
+      vehicleInDate: vDate || (hdr ? hdr.vehicleInDate : ''),
+      invoiceNo: hdr ? hdr.invoiceNo : '',
+      dispatchType: hdr ? hdr.dispatchType : ''
+    };
+
+    if (detailId) {
+      if (!diByDetailId.has(detailId)) diByDetailId.set(detailId, []);
+      diByDetailId.get(detailId).push(entry);
+    }
+  });
+
+  const records = [];
+  odRows.forEach((r, idx) => {
+    const detailId = String(getField(r, ['DetailID', 'Detail Id', 'detail_id'], '')).trim().toUpperCase() || `DTL-${idx + 1}`;
+    const orderId = String(getField(r, ['OrderID', 'Order Id', 'order_id'], '')).trim().toUpperCase();
+    const so = orderId && soByOrderId.has(orderId) ? soByOrderId.get(orderId) : null;
+
+    const customer = String(getField(r, ['CustomerName', 'Customer Name'], '') || (so ? so.customer : '')).trim() || 'UNSPECIFIED';
+    const customerKey = customer.toUpperCase().replace(/\s+/g, ' ');
+    const soDate = parseDateISO(getField(r, ['SODate', 'SO Date', 'so_date'], '')) || (so ? so.soDate : '');
+
+    const salesExec = String(getField(r, ['SalesExecutive', 'Sales Executive'], '') || (so ? so.salesExec : 'UNASSIGNED')).trim().toUpperCase() || 'UNASSIGNED';
+    const category = String(getField(r, ['Category', 'category'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED';
+    const itemName = String(getField(r, ['ItemName', 'Item Name', 'item_name'], '')).trim().toUpperCase() || 'UNSPECIFIED';
+    const sku = String(getField(r, ['SKU', 'Sku', 'sku'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED';
+    const grade = String(getField(r, ['Grade', 'grade'], 'UNSPECIFIED')).trim().toUpperCase() || 'UNSPECIFIED';
+
+    const rawMm = String(getField(r, ['MM', 'Thickness', 'thickness'], '')).trim();
+    const thickness = rawMm ? (/\bMM\b/i.test(rawMm) ? rawMm.toUpperCase() : `${rawMm.toUpperCase()}MM`) : 'UNSPECIFIED';
+
+    const rawWidth = String(getField(r, ['Width', 'width'], '')).trim();
+    const width = rawWidth ? rawWidth.toUpperCase() : '-';
+
+    const rawLength = String(getField(r, ['Length', 'length'], '')).trim();
+    const length = rawLength ? rawLength.toUpperCase() : '-';
+
+    const qty = Math.max(0, parseNum(getField(r, ['Qty', 'QTY', 'qty'], 0), 0));
+    const pcs = parseNum(getField(r, ['Pcs', 'PCS', 'pcs'], 0), 0);
+    const rate = parseNum(getField(r, ['Rate', 'rate'], 0), 0);
+    const rawAmount = getField(r, ['Amount', 'amount'], '');
+    const amount = rawAmount !== '' ? parseNum(rawAmount, 0) : (qty * rate);
+
+    const explicitDelivered = getField(r, ['TotalDeliveredQty', 'Total Delivered Qty', 'DeliveredQty'], '');
+    const linkedDispatchItems = diByDetailId.get(detailId) || [];
+    const sumDispatchItemsQty = linkedDispatchItems.reduce((acc, x) => acc + x.dispatchedQty, 0);
+    const deliveredQty = explicitDelivered !== ''
+      ? Math.max(0, parseNum(explicitDelivered, 0))
+      : sumDispatchItemsQty;
+
+    const explicitPending = getField(r, ['PendingQty', 'Pending Qty', 'pending_qty'], '');
+    const pendingQty = explicitPending !== ''
+      ? Math.max(0, parseNum(explicitPending, 0))
+      : Math.max(0, qty - deliveredQty);
+
+    const rawItemStatus = getField(r, [
+      'ItemStatus(Pending, Partially Dispatched, Fully Dispatched Cancelled, Short Closed)',
+      'ItemStatus',
+      'Item Status',
+      'Status'
+    ], '');
+    const status = normalizeItemStatus(rawItemStatus, qty, deliveredQty, pendingQty);
+
+    // Resolve DispatchHeader details (via DispatchItems -> DispatchID, SelectedItems containing DetailID, or OrderID)
+    let matchedHeaders = [];
+    const dispIdsFromItems = new Set(linkedDispatchItems.map(x => x.dispatchId).filter(Boolean));
+    dispIdsFromItems.forEach(did => {
+      if (dhByDispatchId.has(did)) matchedHeaders.push(dhByDispatchId.get(did));
+    });
+
+    if (!matchedHeaders.length && orderId && dhListByOrderId.has(orderId)) {
+      const orderHeaders = dhListByOrderId.get(orderId);
+      const selMatched = orderHeaders.filter(h => {
+        if (!h.selectedItems) return false;
+        const tokens = h.selectedItems.split(/[,;|/]+/).map(t => t.trim().toUpperCase());
+        return tokens.includes(detailId) || h.selectedItems.toUpperCase().includes(detailId);
+      });
+      matchedHeaders = selMatched.length ? selMatched : orderHeaders;
+    }
+
+    const invoices = [...new Set([
+      ...matchedHeaders.map(h => h.invoiceNo).filter(Boolean),
+      ...linkedDispatchItems.map(x => x.invoiceNo).filter(Boolean)
+    ])];
+
+    const invoiceDates = [
+      ...matchedHeaders.map(h => h.vehicleInDate).filter(Boolean),
+      ...linkedDispatchItems.map(x => x.vehicleInDate).filter(Boolean)
+    ].sort();
+
+    const invoiceDate = invoiceDates[invoiceDates.length - 1] || '';
+    const dispatchType = String(
+      getField(r, ['DispatchType', 'Dispatch Type'], '') ||
+      (matchedHeaders[0] ? matchedHeaders[0].dispatchType : '') ||
+      (so ? so.dispatchType : 'UNSPECIFIED')
+    ).trim().toUpperCase() || 'UNSPECIFIED';
+
+    const state = so ? so.state : 'UNSPECIFIED';
+    const city = so ? so.city : 'UNSPECIFIED';
+    const agent = so ? so.agent : 'DIRECT';
+
+    records.push({
+      detailId,
+      orderId: orderId || `ORD-${idx + 1}`,
+      customer,
+      customerKey,
+      soDate,
+      salesExec,
+      dispatchType,
+      state,
+      city,
+      agent,
+      category,
+      itemName,
+      sku,
+      grade,
+      thickness,
+      width,
+      length,
+      qty,
+      pcs,
+      rate,
+      amount,
+      deliveredQty,
+      pendingQty,
+      status,
+      rawStatus: rawItemStatus || status,
+      invoiceNo: invoices.join(', ') || '-',
+      invoiceDate
+    });
+  });
+
+  return records;
+}
+
+// =================== FETCH & FILE UPLOAD ===================
+async function fetchSheetTabCsv(tabName) {
+  const url = `${buildSheetCsvUrl(tabName)}&_t=${Date.now()}`;
+  const resp = await fetch(url, { cache: 'no-store' });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} while reading "${tabName}"`);
+  }
+  const csvText = await resp.text();
+  if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
+    throw new Error(`"${tabName}" requires sheet link viewing access.`);
+  }
+  const wb = XLSX.read(csvText, { type: 'string', raw: true });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, { defval: '' });
+}
+
+function getSampleOrderDispatchDataset() {
+  const soRows = [
+    { OrderID: 'SO-1001', SODate: '2026-08-15', CustomerName: 'Apex Heavy Engineering', SalesExecutive: 'Ramesh Verma', DispatchType: 'EX-WORKS', State: 'CHHATTISGARH', City: 'RAIPUR', Agent: 'Agent A' },
+    { OrderID: 'SO-1002', SODate: '2026-09-20', CustomerName: 'Bhilai Structurals Pvt Ltd', SalesExecutive: 'Ankit Tiwari', DispatchType: 'FOR', State: 'CHHATTISGARH', City: 'BHILAI', Agent: 'Direct' },
+    { OrderID: 'SO-1003', SODate: '2026-11-18', CustomerName: 'Vindhya Infra Projects', SalesExecutive: 'Ramesh Verma', DispatchType: 'FOR', State: 'MADHYA PRADESH', City: 'INDORE', Agent: 'Agent B' },
+    { OrderID: 'SO-1004', SODate: '2026-12-02', CustomerName: 'Korba Power Equipments', SalesExecutive: 'Priya Nair', DispatchType: 'EX-WORKS', State: 'CHHATTISGARH', City: 'KORBA', Agent: 'Agent A' },
+    { OrderID: 'SO-1005', SODate: '2026-12-06', CustomerName: 'Nagpur Fab & Coil Works', SalesExecutive: 'Ankit Tiwari', DispatchType: 'FOR', State: 'MAHARASHTRA', City: 'NAGPUR', Agent: 'Direct' }
+  ];
+
+  const odRows = [
+    { DetailID: 'DTL-1', OrderID: 'SO-1001', CustomerName: 'Apex Heavy Engineering', SODate: '2026-08-15', DispatchType: 'EX-WORKS', SalesExecutive: 'Ramesh Verma', Category: 'PLATE', ItemName: '12MM E350BR 2000X6000', SKU: 'PL12E350', Grade: 'E350BR', MM: '12', Width: '2000', Length: '6000', Qty: 45, Rate: 56500, Amount: 2542500, TotalDeliveredQty: 45, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
+    { DetailID: 'DTL-2', OrderID: 'SO-1002', CustomerName: 'Bhilai Structurals Pvt Ltd', SODate: '2026-09-20', DispatchType: 'FOR', SalesExecutive: 'Ankit Tiwari', Category: 'COIL', ItemName: 'COIL 04MM E250BR 1500', SKU: 'CL04E250', Grade: 'E250BR', MM: '4', Width: '1500', Length: '-', Qty: 80, Rate: 54200, Amount: 4336000, TotalDeliveredQty: 80, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
+    { DetailID: 'DTL-3', OrderID: 'SO-1003', CustomerName: 'Vindhya Infra Projects', SODate: '2026-11-18', DispatchType: 'FOR', SalesExecutive: 'Ramesh Verma', Category: 'PLATE', ItemName: '16MM E350BR 2500X6000', SKU: 'PL16E350', Grade: 'E350BR', MM: '16', Width: '2500', Length: '6000', Qty: 60, Rate: 57100, Amount: 3426000, TotalDeliveredQty: 35, PendingQty: 25, ItemStatus: 'Partially Dispatched' },
+    { DetailID: 'DTL-4', OrderID: 'SO-1004', CustomerName: 'Korba Power Equipments', SODate: '2026-12-02', DispatchType: 'EX-WORKS', SalesExecutive: 'Priya Nair', Category: 'SHEET', ItemName: '06MM E250BR 1500X6000', SKU: 'SH06E250', Grade: 'E250BR', MM: '6', Width: '1500', Length: '6000', Qty: 50, Rate: 55800, Amount: 2790000, TotalDeliveredQty: 0, PendingQty: 50, ItemStatus: 'Pending' },
+    { DetailID: 'DTL-5', OrderID: 'SO-1005', CustomerName: 'Nagpur Fab & Coil Works', SODate: '2026-12-06', DispatchType: 'FOR', SalesExecutive: 'Ankit Tiwari', Category: 'COIL', ItemName: 'COIL 08MM E350BR 1500', SKU: 'CL08E350', Grade: 'E350BR', MM: '8', Width: '1500', Length: '-', Qty: 95, Rate: 55300, Amount: 5253500, TotalDeliveredQty: 40, PendingQty: 55, ItemStatus: 'Partially Dispatched' },
+    { DetailID: 'DTL-6', OrderID: 'SO-1005', CustomerName: 'Nagpur Fab & Coil Works', SODate: '2026-12-06', DispatchType: 'FOR', SalesExecutive: 'Ankit Tiwari', Category: 'PLATE', ItemName: '10MM JSPLHARD 2000X6000', SKU: 'PL10HARD', Grade: 'JSPLHARD', MM: '10', Width: '2000', Length: '6000', Qty: 30, Rate: 68000, Amount: 2040000, TotalDeliveredQty: 0, PendingQty: 30, ItemStatus: 'Pending' }
+  ];
+
+  const dhRows = [
+    { DispatchID: 'DSP-1', OrderID: 'SO-1001', CustomerName: 'Apex Heavy Engineering', VehicleInDate: '2026-08-18', DispatchType: 'EX-WORKS', SelectedItems: 'DTL-1', InvoiceNo: 'INV-2608-01' },
+    { DispatchID: 'DSP-2', OrderID: 'SO-1002', CustomerName: 'Bhilai Structurals Pvt Ltd', VehicleInDate: '2026-09-22', DispatchType: 'FOR', SelectedItems: 'DTL-2', InvoiceNo: 'INV-2609-09' },
+    { DispatchID: 'DSP-3', OrderID: 'SO-1003', CustomerName: 'Vindhya Infra Projects', VehicleInDate: '2026-11-22', DispatchType: 'FOR', SelectedItems: 'DTL-3', InvoiceNo: 'INV-2611-18' },
+    { DispatchID: 'DSP-4', OrderID: 'SO-1005', CustomerName: 'Nagpur Fab & Coil Works', VehicleInDate: '2026-12-08', DispatchType: 'FOR', SelectedItems: 'DTL-5', InvoiceNo: 'INV-2612-04' }
+  ];
+
+  const diRows = [
+    { DispatchItemID: 'DI-1', DispatchID: 'DSP-1', OrderID: 'SO-1001', DetailID: 'DTL-1', CustomerName: 'Apex Heavy Engineering', VehicleInDate: '2026-08-18', DispatchedQty: 45 },
+    { DispatchItemID: 'DI-2', DispatchID: 'DSP-2', OrderID: 'SO-1002', DetailID: 'DTL-2', CustomerName: 'Bhilai Structurals Pvt Ltd', VehicleInDate: '2026-09-22', DispatchedQty: 80 },
+    { DispatchItemID: 'DI-3', DispatchID: 'DSP-3', OrderID: 'SO-1003', DetailID: 'DTL-3', CustomerName: 'Vindhya Infra Projects', VehicleInDate: '2026-11-22', DispatchedQty: 35 },
+    { DispatchItemID: 'DI-4', DispatchID: 'DSP-4', OrderID: 'SO-1005', DetailID: 'DTL-5', CustomerName: 'Nagpur Fab & Coil Works', VehicleInDate: '2026-12-08', DispatchedQty: 40 }
+  ];
+
+  return { soRows, odRows, dhRows, diRows };
+}
+
+function applyOrderDispatchData(soRows, odRows, dhRows, diRows, label, bannerType = 'success') {
+  joinedRecords = buildJoinedOrderDispatchRecords(soRows, odRows, dhRows, diRows);
+  if (!joinedRecords.length) {
+    throw new Error('No OrderDetails records found.');
+  }
+  populateFilterOptions();
+  resetFilters(false);
+  const badge = document.getElementById('datasetBadge');
+  badge.textContent = `${label} • ${fmt(joinedRecords.length)} items`;
+  badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold border truncate ${
+    bannerType === 'success'
+      ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+      : 'bg-amber-50 text-amber-900 border-amber-200'
+  }`;
+  showBanner(`${label} • Loaded ${fmt(joinedRecords.length)} order line items.`, bannerType);
+  recomputeAndRender();
+}
+
+async function syncOrderDispatchData() {
+  const icon = document.getElementById('syncIcon');
+  if (icon) icon.classList.add('animate-spin');
+  document.getElementById('footerStatsText').textContent = 'Syncing SalesOrder, OrderDetails, DispatchHeader & DispatchItems...';
+
+  try {
+    const [soRows, odRows, dhRows, diRows] = await Promise.all([
+      fetchSheetTabCsv(SHEET_TABS.salesOrder).catch(() => []),
+      fetchSheetTabCsv(SHEET_TABS.orderDetails).catch(() => []),
+      fetchSheetTabCsv(SHEET_TABS.dispatchHeader).catch(() => []),
+      fetchSheetTabCsv(SHEET_TABS.dispatchItems).catch(() => [])
+    ]);
+
+    if (!odRows.length && !soRows.length) {
+      throw new Error('Could not read SalesOrder / OrderDetails tabs from Google Sheet.');
+    }
+
+    const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    applyOrderDispatchData(soRows, odRows, dhRows, diRows, `Synced at ${nowTime}`, 'success');
+  } catch (err) {
+    const sample = getSampleOrderDispatchDataset();
+    applyOrderDispatchData(
+      sample.soRows,
+      sample.odRows,
+      sample.dhRows,
+      sample.diRows,
+      `Sample Data (${err.message})`,
+      'warning'
+    );
+  } finally {
+    if (icon) icon.classList.remove('animate-spin');
+  }
+}
+
+function handleLocalFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array', cellDates: false });
+      const findTab = (target) => {
+        const norm = target.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return wb.SheetNames.find(n => n.toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+      };
+
+      const odTab = findTab('OrderDetails') || wb.SheetNames[1] || wb.SheetNames[0];
+      const soTab = findTab('SalesOrder') || wb.SheetNames[0];
+      const dhTab = findTab('DispatchHeader');
+      const diTab = findTab('DispatchItems');
+
+      const soRows = soTab ? XLSX.utils.sheet_to_json(wb.Sheets[soTab], { defval: '' }) : [];
+      const odRows = odTab ? XLSX.utils.sheet_to_json(wb.Sheets[odTab], { defval: '' }) : [];
+      const dhRows = dhTab ? XLSX.utils.sheet_to_json(wb.Sheets[dhTab], { defval: '' }) : [];
+      const diRows = diTab ? XLSX.utils.sheet_to_json(wb.Sheets[diTab], { defval: '' }) : [];
+
+      document.getElementById('uploadFileName').textContent = file.name;
+      applyOrderDispatchData(soRows, odRows, dhRows, diRows, `File: ${file.name}`, 'success');
+    } catch (err) {
+      showBanner(`File error: ${err.message}`, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// =================== FILTERS & CROSS-FILTERING ===================
+function populateFilterOptions() {
+  const uniq = (fn) => [...new Set(joinedRecords.map(fn).filter(v => v && String(v).trim() !== '' && v !== 'UNSPECIFIED'))]
+    .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+
+  if (!multiSelects.customer) {
+    const onChange = () => recomputeAndRender();
+    multiSelects.customer = new CustomMultiSelect('filterCustomer', 'All Customers', onChange);
+    multiSelects.salesExec = new CustomMultiSelect('filterExec', 'All Executives', onChange);
+    multiSelects.dispatchType = new CustomMultiSelect('filterDispatchType', 'All Dispatch Types', onChange);
+    multiSelects.state = new CustomMultiSelect('filterState', 'All States', onChange);
+    multiSelects.city = new CustomMultiSelect('filterCity', 'All Cities', onChange);
+    multiSelects.agent = new CustomMultiSelect('filterAgent', 'All Agents', onChange);
+    multiSelects.category = new CustomMultiSelect('filterCategory', 'All Categories', onChange);
+    multiSelects.grade = new CustomMultiSelect('filterGrade', 'All Grades', onChange);
+    multiSelects.thickness = new CustomMultiSelect('filterThickness', 'All Thickness', onChange);
+    multiSelects.width = new CustomMultiSelect('filterWidth', 'All Widths', onChange);
+    multiSelects.length = new CustomMultiSelect('filterLength', 'All Lengths', onChange);
+    multiSelects.sku = new CustomMultiSelect('filterSku', 'All SKUs', onChange);
+    multiSelects.status = new CustomMultiSelect('filterItemStatus', 'All ItemStatuses', onChange);
+  }
+
+  multiSelects.customer.setOptions(uniq(r => r.customer));
+  multiSelects.salesExec.setOptions(uniq(r => r.salesExec));
+  multiSelects.dispatchType.setOptions(uniq(r => r.dispatchType));
+  multiSelects.state.setOptions(uniq(r => r.state));
+  multiSelects.city.setOptions(uniq(r => r.city));
+  multiSelects.agent.setOptions(uniq(r => r.agent));
+  multiSelects.category.setOptions(uniq(r => r.category));
+  multiSelects.grade.setOptions(uniq(r => r.grade));
+  multiSelects.thickness.setOptions(uniq(r => r.thickness));
+  multiSelects.width.setOptions(uniq(r => r.width));
+  multiSelects.length.setOptions(uniq(r => r.length));
+  multiSelects.sku.setOptions(uniq(r => r.sku));
+  multiSelects.status.setOptions(['PENDING', 'PARTIALLY DISPATCHED', 'FULLY DISPATCHED', 'CANCELLED', 'SHORT CLOSED']);
+}
+
+function resetFilters(rerender = true) {
+  const dates = joinedRecords.map(r => r.soDate).filter(Boolean).sort();
+  setDateFilterPair('filterDateFrom', dates[0] || '');
+  setDateFilterPair('filterDateTo', dates[dates.length - 1] || '');
+  Object.values(multiSelects).forEach(ms => ms.clear());
+  crossFilters.clear();
+  expandedCustomers.clear();
+  document.getElementById('ciStatusFilter').value = 'ALL';
+  document.getElementById('freqMaxSelect').value = '2';
+  document.getElementById('desiredQtyInput').value = '';
+  if (rerender) recomputeAndRender();
+}
+
+function toggleCrossFilter(dim, rawVal) {
+  if (!dim || rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+  const val = String(rawVal);
+  if (!crossFilters.has(dim)) {
+    crossFilters.set(dim, new Set([val]));
+  } else {
+    const s = crossFilters.get(dim);
+    if (s.has(val)) {
+      s.delete(val);
+      if (!s.size) crossFilters.delete(dim);
+    } else {
+      s.add(val);
+    }
+  }
+  recomputeAndRender();
+}
+
+function hasActiveCrossFilter(dim, val) {
+  return crossFilters.has(dim) && crossFilters.get(dim).has(String(val));
+}
+
+function renderCrossFilterBar() {
+  const bar = document.getElementById('crossFilterBar');
+  const chips = document.getElementById('crossFilterChips');
+  const items = [];
+  crossFilters.forEach((set, dim) => {
+    const lbl = CROSS_FILTER_LABELS[dim] || dim;
+    set.forEach(val => items.push({ dim, lbl, val }));
+  });
+
+  if (!items.length) {
+    bar.classList.add('hidden');
+    bar.classList.remove('flex');
+    chips.innerHTML = '';
+    return;
+  }
+
+  bar.classList.remove('hidden');
+  bar.classList.add('flex');
+  chips.innerHTML = items.map(it => `
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-blue-950 border border-blue-300 text-xs font-semibold shadow-2xs">
+      <span class="text-blue-700 font-bold">${esc(it.lbl)}:</span>
+      <span>${esc(it.val)}</span>
+      <button type="button" data-cf-dim="${esc(it.dim)}" data-cf-val="${esc(it.val)}" class="cf-rm ml-0.5 text-blue-700 hover:text-rose-700 font-extrabold cursor-pointer">&times;</button>
+    </span>
+  `).join('');
+
+  chips.querySelectorAll('.cf-rm').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCrossFilter(btn.getAttribute('data-cf-dim'), btn.getAttribute('data-cf-val'));
+    });
+  });
+}
+
+function matchesCrossFilters(r) {
+  if (!crossFilters.size) return true;
+  for (const [dim, set] of crossFilters.entries()) {
+    if (!set.size) continue;
+    const val = dim === 'dayOfMonth'
+      ? (r.soDate ? String(parseInt(r.soDate.split('-')[2], 10)) : '')
+      : String(r[dim] ?? '');
+    if (!set.has(val)) return false;
+  }
+  return true;
+}
+
+function getFilteredRecords() {
+  const dFrom = document.getElementById('filterDateFrom').value;
+  const dTo = document.getElementById('filterDateTo').value;
+
+  const custSel = multiSelects.customer ? multiSelects.customer.getSelected() : [];
+  const execSel = multiSelects.salesExec ? multiSelects.salesExec.getSelected() : [];
+  const dtSel = multiSelects.dispatchType ? multiSelects.dispatchType.getSelected() : [];
+  const stSel = multiSelects.state ? multiSelects.state.getSelected() : [];
+  const ctSel = multiSelects.city ? multiSelects.city.getSelected() : [];
+  const agSel = multiSelects.agent ? multiSelects.agent.getSelected() : [];
+  const catSel = multiSelects.category ? multiSelects.category.getSelected() : [];
+  const grSel = multiSelects.grade ? multiSelects.grade.getSelected() : [];
+  const thkSel = multiSelects.thickness ? multiSelects.thickness.getSelected() : [];
+  const wSel = multiSelects.width ? multiSelects.width.getSelected() : [];
+  const lSel = multiSelects.length ? multiSelects.length.getSelected() : [];
+  const skuSel = multiSelects.sku ? multiSelects.sku.getSelected() : [];
+  const statusSel = multiSelects.status ? multiSelects.status.getSelected() : [];
+
+  return joinedRecords.filter(r => {
+    if (dFrom && r.soDate && r.soDate < dFrom) return false;
+    if (dTo && r.soDate && r.soDate > dTo) return false;
+    if (custSel.length && !custSel.includes(r.customer)) return false;
+    if (execSel.length && !execSel.includes(r.salesExec)) return false;
+    if (dtSel.length && !dtSel.includes(r.dispatchType)) return false;
+    if (stSel.length && !stSel.includes(r.state)) return false;
+    if (ctSel.length && !ctSel.includes(r.city)) return false;
+    if (agSel.length && !agSel.includes(r.agent)) return false;
+    if (catSel.length && !catSel.includes(r.category)) return false;
+    if (grSel.length && !grSel.includes(r.grade)) return false;
+    if (thkSel.length && !thkSel.includes(r.thickness)) return false;
+    if (wSel.length && !wSel.includes(r.width)) return false;
+    if (lSel.length && !lSel.includes(r.length)) return false;
+    if (skuSel.length && !skuSel.includes(r.sku)) return false;
+    if (statusSel.length && !statusSel.includes(r.status)) return false;
+    if (!matchesCrossFilters(r)) return false;
+    return true;
+  });
+}
+
+// =================== KPIs ===================
+function renderKPIs(rows) {
+  const uniqueCustomers = new Set(rows.map(r => r.customerKey));
+  const uniqueOrders = new Set(rows.map(r => r.orderId));
+  const detailIds = new Set(rows.map(r => r.detailId));
+  const sumQty = rows.reduce((s, r) => s + r.qty, 0);
+  const sumDelivered = rows.reduce((s, r) => s + r.deliveredQty, 0);
+  const sumPending = rows.reduce((s, r) => s + r.pendingQty, 0);
+  const sumAmount = rows.reduce((s, r) => s + r.amount, 0);
+
+  document.getElementById('kpiUniqueCustomers').textContent = fmt(uniqueCustomers.size);
+  document.getElementById('kpiUniqueOrders').textContent = fmt(uniqueOrders.size);
+  document.getElementById('kpiCountDetailId').textContent = fmt(detailIds.size || rows.length);
+  document.getElementById('kpiSumQty').textContent = fmt(sumQty, 2);
+  document.getElementById('kpiSumDelivered').textContent = fmt(sumDelivered, 2);
+  document.getElementById('kpiSumPending').textContent = fmt(sumPending, 2);
+  document.getElementById('kpiSumAmount').textContent = `₹${fmt(sumAmount, 2)}`;
+
+  document.getElementById('footerStatsText').textContent =
+    `${fmt(uniqueCustomers.size)} Customers • ${fmt(uniqueOrders.size)} SalesOrders • ${fmt(rows.length)} Line Items • Qty: ${fmt(sumQty, 2)} • Delivered: ${fmt(sumDelivered, 2)} • Pending: ${fmt(sumPending, 2)}`;
+}
+
+// =================== CHARTS ===================
+const STATUS_PALETTE = {
+  'FULLY DISPATCHED': '#15803D',
+  'PARTIALLY DISPATCHED': '#2563EB',
+  'PENDING': '#D97706',
+  'CANCELLED': '#DC2626',
+  'SHORT CLOSED': '#64748B'
+};
+
+const READABLE_DATALABEL = {
+  color: '#ffffff',
+  backgroundColor: 'rgba(15, 23, 42, 0.86)',
+  borderRadius: 4,
+  padding: { top: 2, bottom: 2, left: 4, right: 4 },
+  font: { weight: 'bold', size: 9 },
+  clip: false,
+  formatter: (val) => val > 0 ? (val >= 100 ? Math.round(val).toLocaleString('en-IN') : Number(val).toFixed(1)) : ''
+};
+
+function mountChart(key, canvasId, cfg) {
+  if (charts[key]) charts[key].destroy();
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  if (!cfg.options) cfg.options = {};
+  if (!cfg.options.plugins) cfg.options.plugins = {};
+  if (!cfg.options.plugins.datalabels) {
+    cfg.options.plugins.datalabels = { ...READABLE_DATALABEL };
+  }
+  charts[key] = new Chart(canvas.getContext('2d'), cfg);
+}
+
+function buildStatusStackedChart(chartKey, canvasId, rows, keyFn, crossDim, limit = 10, horizontal = false) {
+  const map = new Map();
+  const statusesSet = new Set(['PENDING', 'PARTIALLY DISPATCHED', 'FULLY DISPATCHED']);
+
+  rows.forEach(r => {
+    const k = keyFn(r) || 'UNSPECIFIED';
+    const st = r.status || 'PENDING';
+    statusesSet.add(st);
+    if (!map.has(k)) map.set(k, { total: 0, bySt: {} });
+    const entry = map.get(k);
+    entry.total += r.qty;
+    entry.bySt[st] = (entry.bySt[st] || 0) + r.qty;
+  });
+
+  const sorted = [...map.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, limit);
+  const labels = sorted.map(([k]) => k);
+  const statuses = [...statusesSet];
+
+  const datasets = statuses.map(st => ({
+    label: st,
+    data: sorted.map(([, v]) => +(v.bySt[st] || 0).toFixed(2)),
+    backgroundColor: STATUS_PALETTE[st] || '#475569'
+  }));
+
+  mountChart(chartKey, canvasId, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      indexAxis: horizontal ? 'y' : 'x',
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_evt, elements) => {
+        if (!elements || !elements.length || !crossDim) return;
+        const idx = elements[0].index;
+        if (labels[idx]) toggleCrossFilter(crossDim, labels[idx]);
+      },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+        datalabels: READABLE_DATALABEL
+      },
+      scales: horizontal
+        ? { x: { stacked: true, beginAtZero: true }, y: { stacked: true } }
+        : { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+    }
+  });
+}
+
+function renderCharts(rows) {
+  buildStatusStackedChart('topCust', 'chartTopCustStatus', rows, r => r.customer, 'customer', 10, true);
+  buildStatusStackedChart('execSt', 'chartExecStatus', rows, r => r.salesExec, 'salesExec', 12, false);
+
+  // Status by Percentage (Qty)
+  const stTotals = new Map();
+  rows.forEach(r => {
+    const st = r.status || 'PENDING';
+    stTotals.set(st, (stTotals.get(st) || 0) + r.qty);
+  });
+  const stEntries = [...stTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const stLabels = stEntries.map(([k]) => k);
+  mountChart('statusPct', 'chartStatusPct', {
+    type: 'doughnut',
+    data: {
+      labels: stLabels,
+      datasets: [{
+        data: stEntries.map(([, v]) => +v.toFixed(2)),
+        backgroundColor: stLabels.map(l => STATUS_PALETTE[l] || '#475569')
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_evt, elements) => {
+        if (!elements || !elements.length) return;
+        const lbl = stLabels[elements[0].index];
+        if (lbl) toggleCrossFilter('status', lbl);
+      },
+      plugins: {
+        datalabels: {
+          color: '#ffffff',
+          formatter: (val, ctx) => {
+            const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+            return sum > 0 ? `${Math.round((val / sum) * 100)}%` : '0%';
+          }
+        }
+      }
+    }
+  });
+
+  buildStatusStackedChart('catSt', 'chartCategoryStatus', rows, r => r.category, 'category', 10, false);
+  buildStatusStackedChart('gradeSt', 'chartGradeStatus', rows, r => r.grade, 'grade', 10, false);
+  buildStatusStackedChart('thkSt', 'chartThicknessStatus', rows, r => r.thickness, 'thickness', 10, false);
+  buildStatusStackedChart('widthSt', 'chartWidthStatus', rows, r => r.width, 'width', 10, false);
+  buildStatusStackedChart('lengthSt', 'chartLengthStatus', rows, r => r.length, 'length', 10, false);
+
+  // Date of Month on Qty Basis
+  const dayMap = new Map();
+  rows.forEach(r => {
+    if (!r.soDate) return;
+    const day = parseInt(r.soDate.split('-')[2], 10);
+    if (!Number.isNaN(day)) {
+      dayMap.set(day, (dayMap.get(day) || 0) + r.qty);
+    }
+  });
+  const daySorted = [...dayMap.entries()].sort((a, b) => a[0] - b[0]);
+  const dayLabels = daySorted.map(([d]) => String(d));
+  mountChart('dayOfMonth', 'chartDayOfMonth', {
+    type: 'line',
+    data: {
+      labels: dayLabels,
+      datasets: [{
+        label: 'Qty',
+        data: daySorted.map(([, v]) => +v.toFixed(2)),
+        borderColor: '#0284C7',
+        backgroundColor: '#0284C7',
+        tension: 0.3,
+        fill: false,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_evt, elements) => {
+        if (!elements || !elements.length) return;
+        const lbl = dayLabels[elements[0].index];
+        if (lbl) toggleCrossFilter('dayOfMonth', lbl);
+      },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          ...READABLE_DATALABEL,
+          align: 'top',
+          anchor: 'end',
+          formatter: (val) => val > 0 ? Math.round(val).toLocaleString('en-IN') : ''
+        }
+      },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+// =================== SORTING, PAGINATION & CSV ===================
+const PAGE_SIZE = 100;
+const tableState = {
+  lostCust: { sortKey: 'days', sortDir: 'desc', data: [] },
+  inactiveCust: { sortKey: 'days', sortDir: 'desc', data: [] },
+  freqCust: { sortKey: 'orders60', sortDir: 'asc', data: [] },
+  desiredQty: { sortKey: 'qty', sortDir: 'desc', data: [] },
+  nway: { page: 1, sortKey: 'qty', sortDir: 'desc', data: [] },
+  ci: { page: 1, sortKey: 'qty', sortDir: 'desc', data: [] },
+  execPerf: { page: 1, sortKey: 'qty', sortDir: 'desc', data: [] },
+  execRate: { page: 1, sortKey: 'material', sortDir: 'asc', data: [], execs: [] },
+  salesOrder: { page: 1, sortKey: 'qty', sortDir: 'desc', data: [] },
+  pendingDispatch: { page: 1, sortKey: 'pendingQty', sortDir: 'desc', data: [] }
+};
+
+function compareVals(a, b, dir = 'asc') {
+  const mult = dir === 'asc' ? 1 : -1;
+  if (a === b) return 0;
+  if (a === null || a === undefined || a === '' || a === '-') return 1 * mult;
+  if (b === null || b === undefined || b === '' || b === '-') return -1 * mult;
+  if (typeof a === 'number' && typeof b === 'number') return (a - b) * mult;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * mult;
+}
+
+function updateSortIndicators(theadId, sortKey, sortDir) {
+  document.querySelectorAll(`#${theadId} th[data-sort]`).forEach(th => {
+    const k = th.getAttribute('data-sort');
+    const ind = th.querySelector('.sort-ind');
+    if (!ind) return;
+    if (k === sortKey) {
+      ind.textContent = sortDir === 'asc' ? '▲ Asc' : '▼ Desc';
+      ind.className = 'sort-ind ml-1 text-[10px] font-bold text-amber-300';
+    } else {
+      ind.textContent = '⇅';
+      ind.className = 'sort-ind ml-1 text-[10px] font-normal opacity-60';
+    }
+  });
+}
+
+function renderPagination(containerId, stateKey, onPageChange) {
+  const st = tableState[stateKey];
+  const total = st.data.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (st.page > totalPages) st.page = totalPages;
+  if (st.page < 1) st.page = 1;
+
+  const start = (st.page - 1) * PAGE_SIZE;
+  const end = Math.min(total, start + PAGE_SIZE);
+  const el = document.getElementById(containerId);
+  if (!el) return;
+
+  if (!total) {
+    el.innerHTML = `<span>Showing 0 records</span><span>Page 0 of 0</span>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <div>Showing <span class="font-semibold text-slate-900">${fmt(start + 1)}–${fmt(end)}</span> of <span class="font-semibold text-slate-900">${fmt(total)}</span> records</div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" data-p="1" ${st.page <= 1 ? 'disabled' : ''} class="pg-btn px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">First</button>
+      <button type="button" data-p="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} class="pg-btn px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">Prev</button>
+      <span class="px-2 font-semibold text-slate-800">Page ${fmt(st.page)} / ${fmt(totalPages)}</span>
+      <button type="button" data-p="${st.page + 1}" ${st.page >= totalPages ? 'disabled' : ''} class="pg-btn px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">Next</button>
+      <button type="button" data-p="${totalPages}" ${st.page >= totalPages ? 'disabled' : ''} class="pg-btn px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">Last</button>
+    </div>
+  `;
+
+  el.querySelectorAll('.pg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = parseInt(btn.getAttribute('data-p'), 10);
+      if (!Number.isNaN(p) && p >= 1 && p <= totalPages) {
+        st.page = p;
+        onPageChange();
+      }
+    });
+  });
+}
+
+function downloadCsv(filename, headers, rowsArray) {
+  const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [headers.map(escCsv).join(',')];
+  rowsArray.forEach(r => lines.push(r.map(escCsv).join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// =================== WATCHLISTS & DESIRED QTY ===================
+function renderWatchlistsAndDesiredQty(rows) {
+  const allDates = joinedRecords
+    .map(r => r.invoiceDate || r.soDate)
+    .filter(Boolean)
+    .sort();
+  const refIso = allDates[allDates.length - 1] || new Date().toISOString().slice(0, 10);
+  const refMs = parseIsoDayUtcMs(refIso);
+  const sixtyDaysAgoMs = Number.isFinite(refMs) ? (refMs - 60 * 86400000) : NaN;
+
+  const maxFreq60 = Math.max(1, parseInt(document.getElementById('freqMaxSelect').value, 10) || 2);
+  const desiredQty = Math.max(0, parseFloat(document.getElementById('desiredQtyInput').value) || 0);
+
+  document.getElementById('freqSubtitleText').textContent =
+    `60DaysOrder \u2264 ${maxFreq60} (ref ${fmtDateDMY(refIso)}) • TotalOrder, TotalItems & Qty.`;
+  document.getElementById('desiredQtySubtitleText').textContent =
+    desiredQty > 0
+      ? `Customers where Sum of Qty \u2265 ${fmt(desiredQty, 2)}.`
+      : `All customers in view (Sum of Qty \u2265 0.00). Enter Desired Qty to filter.`;
+
+  const lastDispatchByCust = new Map();
+  joinedRecords.forEach(r => {
+    const d = r.invoiceDate || (r.deliveredQty > 0 ? r.soDate : '');
+    if (d && (!lastDispatchByCust.has(r.customerKey) || d > lastDispatchByCust.get(r.customerKey))) {
+      lastDispatchByCust.set(r.customerKey, d);
+    }
+  });
+
+  const custMap = new Map();
+  rows.forEach(r => {
+    if (!custMap.has(r.customerKey)) {
+      custMap.set(r.customerKey, {
+        name: r.customer,
+        qty: 0,
+        deliveredQty: 0,
+        pendingQty: 0,
+        totalItems: 0,
+        orderIds: new Set(),
+        orderDates60: new Set()
+      });
+    }
+    const c = custMap.get(r.customerKey);
+    c.qty += r.qty;
+    c.deliveredQty += r.deliveredQty;
+    c.pendingQty += r.pendingQty;
+    c.totalItems += 1;
+    if (r.orderId) c.orderIds.add(r.orderId);
+    if (r.soDate && Number.isFinite(refMs) && Number.isFinite(sixtyDaysAgoMs)) {
+      const oMs = parseIsoDayUtcMs(r.soDate);
+      if (Number.isFinite(oMs) && oMs >= sixtyDaysAgoMs && oMs <= refMs) {
+        c.orderDates60.add(r.orderId || r.soDate);
+      }
+    }
+  });
+
+  const lost = [];
+  const inactive = [];
+  const lowFreq = [];
+  const desired = [];
+
+  custMap.forEach((c, key) => {
+    const lastDisp = lastDispatchByCust.get(key) || '';
+    const lastMs = parseIsoDayUtcMs(lastDisp);
+    const daysSinceDispatch = (Number.isFinite(refMs) && Number.isFinite(lastMs))
+      ? Math.max(0, Math.round((refMs - lastMs) / 86400000))
+      : 999;
+
+    if (daysSinceDispatch > 90) {
+      lost.push({ name: c.name, days: daysSinceDispatch, qty: c.qty });
+    } else if (daysSinceDispatch >= 30 && daysSinceDispatch <= 90) {
+      inactive.push({ name: c.name, days: daysSinceDispatch, qty: c.qty });
+    }
+
+    const orders60 = c.orderDates60.size;
+    if (orders60 <= maxFreq60) {
+      lowFreq.push({
+        name: c.name,
+        orders60,
+        totalOrders: c.orderIds.size,
+        totalItems: c.totalItems,
+        qty: c.qty
+      });
+    }
+
+    if (c.qty >= desiredQty) {
+      desired.push({
+        name: c.name,
+        qty: c.qty,
+        deliveredQty: c.deliveredQty,
+        pendingQty: c.pendingQty,
+        ordersCount: c.orderIds.size
+      });
+    }
+  });
+
+  tableState.lostCust.data = lost;
+  tableState.inactiveCust.data = inactive;
+  tableState.freqCust.data = lowFreq;
+  tableState.desiredQty.data = desired;
+
+  document.getElementById('lostCustCountBadge').textContent = fmt(lost.length);
+  document.getElementById('inactiveCustCountBadge').textContent = fmt(inactive.length);
+  document.getElementById('freqCustCountBadge').textContent = fmt(lowFreq.length);
+  document.getElementById('desiredQtyCountBadge').textContent = fmt(desired.length);
+
+  renderLostCustTable();
+  renderInactiveCustTable();
+  renderFreqCustTable();
+  renderDesiredQtyTable();
+}
+
+function renderLostCustTable() {
+  const st = tableState.lostCust;
+  updateSortIndicators('lostCustThead', st.sortKey, st.sortDir);
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const tbody = document.getElementById('lostCustTbody');
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No lost customers (&gt; 90 days) in selection.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sorted.map(r => {
+    const active = hasActiveCrossFilter('customer', r.name);
+    return `<tr data-cf-val="${esc(r.name)}" class="cf-cust-row cursor-pointer transition ${active ? 'bg-rose-100/90 font-bold' : 'hover:bg-rose-50/40'}">
+      <td class="py-1.5 px-2.5 text-slate-900">${esc(r.name)}</td>
+      <td class="py-1.5 px-2.5 text-right font-bold text-rose-700">${fmt(r.days)}d</td>
+      <td class="py-1.5 px-2.5 text-right">${fmt(r.qty, 2)}</td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('.cf-cust-row').forEach(tr => tr.addEventListener('click', () => toggleCrossFilter('customer', tr.getAttribute('data-cf-val'))));
+}
+
+function renderInactiveCustTable() {
+  const st = tableState.inactiveCust;
+  updateSortIndicators('inactiveCustThead', st.sortKey, st.sortDir);
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const tbody = document.getElementById('inactiveCustTbody');
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No inactive customers (30–90 days) in selection.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sorted.map(r => {
+    const active = hasActiveCrossFilter('customer', r.name);
+    return `<tr data-cf-val="${esc(r.name)}" class="cf-cust-row cursor-pointer transition ${active ? 'bg-amber-100/90 font-bold' : 'hover:bg-amber-50/40'}">
+      <td class="py-1.5 px-2.5 text-slate-900">${esc(r.name)}</td>
+      <td class="py-1.5 px-2.5 text-right font-bold text-amber-800">${fmt(r.days)}d</td>
+      <td class="py-1.5 px-2.5 text-right">${fmt(r.qty, 2)}</td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('.cf-cust-row').forEach(tr => tr.addEventListener('click', () => toggleCrossFilter('customer', tr.getAttribute('data-cf-val'))));
+}
+
+function renderFreqCustTable() {
+  const st = tableState.freqCust;
+  updateSortIndicators('freqCustThead', st.sortKey, st.sortDir);
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const tbody = document.getElementById('freqCustTbody');
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No customers match frequency criteria.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sorted.map(r => {
+    const active = hasActiveCrossFilter('customer', r.name);
+    return `<tr data-cf-val="${esc(r.name)}" class="cf-cust-row cursor-pointer transition ${active ? 'bg-indigo-100/90 font-bold' : 'hover:bg-indigo-50/40'}">
+      <td class="py-1.5 px-2.5 text-slate-900">${esc(r.name)}</td>
+      <td class="py-1.5 px-2.5 text-right font-bold text-indigo-800">${fmt(r.orders60)}</td>
+      <td class="py-1.5 px-2.5 text-right">${fmt(r.totalOrders)}</td>
+      <td class="py-1.5 px-2.5 text-right">${fmt(r.totalItems)}</td>
+      <td class="py-1.5 px-2.5 text-right">${fmt(r.qty, 2)}</td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('.cf-cust-row').forEach(tr => tr.addEventListener('click', () => toggleCrossFilter('customer', tr.getAttribute('data-cf-val'))));
+}
+
+function renderDesiredQtyTable() {
+  const st = tableState.desiredQty;
+  updateSortIndicators('desiredQtyThead', st.sortKey, st.sortDir);
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const tbody = document.getElementById('desiredQtyTbody');
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No customers meet Desired Qty threshold.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sorted.map(r => {
+    const active = hasActiveCrossFilter('customer', r.name);
+    return `<tr data-cf-val="${esc(r.name)}" class="cf-cust-row cursor-pointer transition ${active ? 'bg-blue-100/90 font-bold' : 'hover:bg-blue-50/40'}">
+      <td class="py-2 px-3 text-slate-900">${esc(r.name)}</td>
+      <td class="py-2 px-3 text-right font-bold text-blue-950">${fmt(r.qty, 2)}</td>
+      <td class="py-2 px-3 text-right font-semibold text-emerald-700">${fmt(r.deliveredQty, 2)}</td>
+      <td class="py-2 px-3 text-right font-semibold text-amber-700">${fmt(r.pendingQty, 2)}</td>
+      <td class="py-2 px-3 text-right">${fmt(r.ordersCount)}</td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('.cf-cust-row').forEach(tr => tr.addEventListener('click', () => toggleCrossFilter('customer', tr.getAttribute('data-cf-val'))));
+}
+
+// =================== N-WAY BUILDER (UP TO 7 DIMENSIONS) ===================
+const NWAY_DIMS = [
+  { key: 'customer', label: 'CustomerName' },
+  { key: 'salesExec', label: 'SalesExecutive' },
+  { key: 'dispatchType', label: 'DispatchType' },
+  { key: 'state', label: 'State' },
+  { key: 'city', label: 'City' },
+  { key: 'agent', label: 'Agent' },
+  { key: 'category', label: 'Category' },
+  { key: 'grade', label: 'Grade' },
+  { key: 'thickness', label: 'Thickness' },
+  { key: 'width', label: 'Width' },
+  { key: 'length', label: 'Length' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'status', label: 'ItemStatus' }
+];
+
+function initNWay() {
+  const defaults = ['customer', 'salesExec', 'category', 'grade', 'thickness', 'width', 'length'];
+  for (let i = 1; i <= 7; i++) {
+    const sel = document.getElementById(`nwayDim${i}`);
+    sel.innerHTML = (i > 1 ? '<option value="">-- None --</option>' : '') +
+      NWAY_DIMS.map(d => `<option value="${d.key}">${d.label}</option>`).join('');
+    sel.value = defaults[i - 1] || '';
+  }
+}
+
+function getNWayDims() {
+  const out = [];
+  for (let i = 1; i <= 7; i++) {
+    const v = document.getElementById(`nwayDim${i}`).value;
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+function renderNWayPage() {
+  const st = tableState.nway;
+  const dims = getNWayDims();
+  const tbody = document.getElementById('nwayTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="${dims.length + 5}" class="py-6 text-center text-slate-400">No records match active filters.</td></tr>`;
+    renderPagination('nwayPagination', 'nway', renderNWayPage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => {
+    if (st.sortKey.startsWith('dim_')) {
+      const idx = parseInt(st.sortKey.split('_')[1], 10);
+      return compareVals(a.tuple[idx], b.tuple[idx], st.sortDir);
+    }
+    return compareVals(a[st.sortKey], b[st.sortKey], st.sortDir);
+  });
+
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageRows = sorted.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = pageRows.map(it => `
+    <tr class="hover:bg-blue-50/60">
+      ${it.tuple.map((v, j) => {
+        const dimKey = dims[j];
+        const isCf = CROSS_FILTER_LABELS[dimKey] !== undefined;
+        const active = isCf && hasActiveCrossFilter(dimKey, v);
+        return `<td ${isCf ? `data-cf-dim="${esc(dimKey)}" data-cf-val="${esc(v)}"` : ''} class="py-2 px-3 ${j === 0 ? 'font-semibold text-slate-900' : 'text-slate-700'} ${isCf ? 'cursor-pointer hover:underline decoration-blue-600' : ''} ${active ? 'bg-blue-100/80 font-bold text-blue-950' : ''}">${esc(v)}</td>`;
+      }).join('')}
+      <td class="py-2 px-3 text-right font-semibold text-indigo-900">${fmt(it.orderCount)}</td>
+      <td class="py-2 px-3 text-right font-bold">${fmt(it.qty, 2)}</td>
+      <td class="py-2 px-3 text-right text-emerald-700 font-semibold">${fmt(it.deliveredQty, 2)}</td>
+      <td class="py-2 px-3 text-right text-amber-700 font-semibold">${fmt(it.pendingQty, 2)}</td>
+      <td class="py-2 px-3 text-right font-semibold text-violet-900">₹${fmt(it.amount, 2)}</td>
+    </tr>
+  `).join('');
+
+  tbody.querySelectorAll('[data-cf-dim]').forEach(td => {
+    td.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCrossFilter(td.getAttribute('data-cf-dim'), td.getAttribute('data-cf-val'));
+    });
+  });
+
+  renderPagination('nwayPagination', 'nway', renderNWayPage);
+}
+
+function renderNWay(rows, resetPage = true) {
+  const dims = getNWayDims();
+  const labels = dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label);
+  const st = tableState.nway;
+  if (resetPage) st.page = 1;
+
+  const mkTh = (key, label, extraCls = '') => {
+    const active = st.sortKey === key;
+    const ind = active ? (st.sortDir === 'asc' ? '▲ Asc' : '▼ Desc') : '⇅';
+    return `<th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-800 ${extraCls}" data-sort="${key}">${esc(label)} <span class="ml-1 text-[10px] ${active ? 'text-amber-300 font-bold' : 'text-slate-400'}">${ind}</span></th>`;
+  };
+
+  document.getElementById('nwayThead').innerHTML = `<tr>
+    ${labels.map((lbl, idx) => mkTh(`dim_${idx}`, lbl)).join('')}
+    ${mkTh('orderCount', 'Orders', 'text-right')}
+    ${mkTh('qty', 'Qty', 'text-right')}
+    ${mkTh('deliveredQty', 'Delivered', 'text-right text-emerald-300')}
+    ${mkTh('pendingQty', 'Pending', 'text-right text-amber-300')}
+    ${mkTh('amount', 'Amount', 'text-right')}
+  </tr>`;
+
+  document.querySelectorAll('#nwayThead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const k = th.getAttribute('data-sort');
+      if (st.sortKey === k) st.sortDir = st.sortDir === 'asc' ? 'desc' : 'asc';
+      else { st.sortKey = k; st.sortDir = k.startsWith('dim_') ? 'asc' : 'desc'; }
+      st.page = 1;
+      renderNWay(rows, false);
+    });
+  });
+
+  const groups = new Map();
+  rows.forEach(r => {
+    const tuple = dims.map(d => r[d] ?? '-');
+    const key = tuple.join('||');
+    if (!groups.has(key)) {
+      groups.set(key, { tuple, orderIds: new Set(), qty: 0, deliveredQty: 0, pendingQty: 0, amount: 0 });
+    }
+    const g = groups.get(key);
+    if (r.orderId) g.orderIds.add(r.orderId);
+    g.qty += r.qty;
+    g.deliveredQty += r.deliveredQty;
+    g.pendingQty += r.pendingQty;
+    g.amount += r.amount;
+  });
+
+  st.data = [...groups.values()].map(g => ({
+    tuple: g.tuple,
+    orderCount: g.orderIds.size,
+    qty: g.qty,
+    deliveredQty: g.deliveredQty,
+    pendingQty: g.pendingQty,
+    amount: g.amount
+  }));
+
+  renderNWayPage();
+}
+
+// =================== CUSTOMER INTELLIGENCE ===================
+function renderCustomerIntelPage() {
+  const st = tableState.ci;
+  const tbody = document.getElementById('customerIntelTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">No customers match criteria.</td></tr>`;
+    renderPagination('ciPagination', 'ci', renderCustomerIntelPage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageList = sorted.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = pageList.map(c => {
+    const isExp = expandedCustomers.has(c.name);
+    const ordersMap = new Map();
+    c.items.forEach(it => {
+      if (!ordersMap.has(it.orderId)) {
+        ordersMap.set(it.orderId, { orderId: it.orderId, soDate: it.soDate, items: [], qty: 0 });
+      }
+      const om = ordersMap.get(it.orderId);
+      om.items.push(it);
+      om.qty += it.qty;
+    });
+
+    const cardsHtml = [...ordersMap.values()].map(om => {
+      const linesHtml = om.items.map(it => `
+        <div class="py-1.5 px-2.5 rounded-md bg-slate-50 border border-slate-200/70 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-bold text-slate-800">${esc(it.detailId)} &bull; ${esc(it.sku)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-900">${esc(it.status)}</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-800">${esc(it.itemName)} (${esc(it.category)} | ${esc(it.grade)} | ${esc(it.thickness)})</div>
+          <div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-600 tabular-nums">
+            <span>Qty: <b>${fmt(it.qty, 2)}</b></span>
+            <span class="text-emerald-700">Del: <b>${fmt(it.deliveredQty, 2)}</b></span>
+            <span class="text-amber-700">Pend: <b>${fmt(it.pendingQty, 2)}</b></span>
+            <span>Inv: <b>${esc(it.invoiceNo)}</b></span>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs space-y-2">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+            <span class="font-mono text-[11px] font-extrabold text-blue-900">${esc(om.orderId)} (${esc(fmtDateDMY(om.soDate))})</span>
+            <span class="text-xs font-extrabold text-slate-900 tabular-nums">Order Qty: ${fmt(om.qty, 2)}</span>
+          </div>
+          <div class="space-y-1.5">${linesHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    const custActive = hasActiveCrossFilter('customer', c.name);
+    return `
+      <tr class="cursor-pointer ci-row ${custActive ? 'bg-blue-100/70' : 'hover:bg-blue-50/50'}" data-cust="${esc(c.name)}">
+        <td class="py-2.5 px-3 font-semibold text-slate-900 flex items-center gap-2">
+          <span class="text-blue-600 font-bold toggle-icon w-4 text-center text-base">${isExp ? '−' : '+'}</span>
+          <span>${esc(c.name)}</span>
+          <button type="button" data-cf-val="${esc(c.name)}" class="ci-cf-btn ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${custActive ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-blue-100 hover:text-blue-900'}">${custActive ? 'Filtered ✓' : 'Filter'}</button>
+        </td>
+        <td class="py-2.5 px-3 text-right font-bold text-indigo-900">${fmt(c.orderCount)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold">${fmt(c.itemCount)}</td>
+        <td class="py-2.5 px-3 text-right font-bold">${fmt(c.qty, 2)}</td>
+        <td class="py-2.5 px-3 text-right text-emerald-700 font-semibold">${fmt(c.deliveredQty, 2)}</td>
+        <td class="py-2.5 px-3 text-right text-amber-700 font-semibold">${fmt(c.pendingQty, 2)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold text-violet-900">₹${fmt(c.amount, 2)}</td>
+        <td class="py-2.5 px-3 text-xs text-slate-600">${esc(c.topSpec)}</td>
+        <td class="py-2.5 px-3">${esc(fmtDateDMY(c.lastDispatch))}</td>
+        <td class="py-2.5 px-3 text-right font-semibold ${c.days > 90 ? 'text-rose-700' : c.days >= 30 ? 'text-amber-700' : 'text-slate-700'}">${fmt(c.days)}d</td>
+      </tr>
+      <tr class="bg-slate-50/80 border-l-4 border-blue-500 detail-row ${isExp ? '' : 'hidden'}" data-detail="${esc(c.name)}">
+        <td colspan="10" class="py-4 px-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${cardsHtml}</div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.ci-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const cust = row.getAttribute('data-cust');
+      if (expandedCustomers.has(cust)) expandedCustomers.delete(cust);
+      else expandedCustomers.add(cust);
+      const icon = row.querySelector('.toggle-icon');
+      const detail = tbody.querySelector(`[data-detail="${CSS.escape(cust)}"]`);
+      const open = expandedCustomers.has(cust);
+      if (icon) icon.textContent = open ? '−' : '+';
+      if (detail) detail.classList.toggle('hidden', !open);
+    });
+  });
+
+  tbody.querySelectorAll('.ci-cf-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCrossFilter('customer', btn.getAttribute('data-cf-val'));
+    });
+  });
+
+  renderPagination('ciPagination', 'ci', renderCustomerIntelPage);
+}
+
+function renderCustomerIntel(rows) {
+  const statusFilter = document.getElementById('ciStatusFilter').value;
+  const scoped = statusFilter === 'ALL' ? rows : rows.filter(r => r.status === statusFilter);
+
+  const allDates = joinedRecords.map(r => r.invoiceDate || r.soDate).filter(Boolean).sort();
+  const refMs = parseIsoDayUtcMs(allDates[allDates.length - 1] || '');
+
+  const map = new Map();
+  scoped.forEach(r => {
+    if (!map.has(r.customerKey)) {
+      map.set(r.customerKey, {
+        name: r.customer,
+        orderIds: new Set(),
+        itemCount: 0,
+        qty: 0,
+        deliveredQty: 0,
+        pendingQty: 0,
+        amount: 0,
+        lastDispatch: '',
+        specs: new Map(),
+        items: []
+      });
+    }
+    const c = map.get(r.customerKey);
+    if (r.orderId) c.orderIds.add(r.orderId);
+    c.itemCount += 1;
+    c.qty += r.qty;
+    c.deliveredQty += r.deliveredQty;
+    c.pendingQty += r.pendingQty;
+    c.amount += r.amount;
+    const dispD = r.invoiceDate || (r.deliveredQty > 0 ? r.soDate : '');
+    if (dispD && (!c.lastDispatch || dispD > c.lastDispatch)) c.lastDispatch = dispD;
+    const spec = `${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
+    c.specs.set(spec, (c.specs.get(spec) || 0) + r.qty);
+    c.items.push(r);
+  });
+
+  tableState.ci.data = [...map.values()].map(c => {
+    let topSpec = '-';
+    let maxQ = -1;
+    c.specs.forEach((q, s) => { if (q > maxQ) { maxQ = q; topSpec = s; } });
+    const lMs = parseIsoDayUtcMs(c.lastDispatch);
+    const days = (Number.isFinite(refMs) && Number.isFinite(lMs))
+      ? Math.max(0, Math.round((refMs - lMs) / 86400000))
+      : 999;
+    return {
+      name: c.name,
+      orderCount: c.orderIds.size,
+      itemCount: c.itemCount,
+      qty: c.qty,
+      deliveredQty: c.deliveredQty,
+      pendingQty: c.pendingQty,
+      amount: c.amount,
+      topSpec,
+      lastDispatch: c.lastDispatch || '-',
+      days,
+      items: c.items
+    };
+  });
+
+  tableState.ci.page = 1;
+  updateSortIndicators('customerIntelThead', tableState.ci.sortKey, tableState.ci.sortDir);
+  renderCustomerIntelPage();
+}
+
+// =================== EXECUTIVE PERFORMANCE & SAME MATERIAL RATE COMPARISON ===================
+function renderExecPerfPage() {
+  const st = tableState.execPerf;
+  const tbody = document.getElementById('execPerfTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="py-5 text-center text-slate-400">No executive data in selection.</td></tr>`;
+    renderPagination('execPerfPagination', 'execPerf', renderExecPerfPage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageRows = sorted.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = pageRows.map(e => {
+    const active = hasActiveCrossFilter('salesExec', e.name);
+    return `
+      <tr data-cf-val="${esc(e.name)}" class="exec-cf-row cursor-pointer transition ${active ? 'bg-blue-100/70' : 'hover:bg-slate-50'}">
+        <td class="py-2.5 px-3 font-semibold text-slate-900">${esc(e.name)}${active ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-blue-900 text-white text-[10px] font-bold">Filtered ✓</span>' : ''}</td>
+        <td class="py-2.5 px-3 text-right font-bold text-indigo-900">${fmt(e.orderCount)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold">${fmt(e.itemCount)}</td>
+        <td class="py-2.5 px-3 text-right font-bold">${fmt(e.qty, 2)}</td>
+        <td class="py-2.5 px-3 text-right text-emerald-700 font-semibold">${fmt(e.deliveredQty, 2)}</td>
+        <td class="py-2.5 px-3 text-right text-amber-700 font-semibold">${fmt(e.pendingQty, 2)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold text-violet-900">₹${fmt(e.amount, 2)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold text-blue-900">${e.dispatchPct.toFixed(1)}%</td>
+        <td class="py-2.5 px-3 text-xs text-slate-600">${esc(e.topSpec)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.exec-cf-row').forEach(tr => tr.addEventListener('click', () => toggleCrossFilter('salesExec', tr.getAttribute('data-cf-val'))));
+  renderPagination('execPerfPagination', 'execPerf', renderExecPerfPage);
+}
+
+function renderExecRatePage() {
+  const st = tableState.execRate;
+  const execs = st.execs || [];
+  const tbody = document.getElementById('execRateTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="${execs.length + 1}" class="py-5 text-center text-slate-400">No rates recorded.</td></tr>`;
+    renderPagination('execRatePagination', 'execRate', renderExecRatePage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageRows = sorted.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = pageRows.map(row => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-2 px-3 font-medium text-slate-900">${esc(row.material)}</td>
+      ${execs.map(ex => {
+        const val = row[`exec_${ex}`];
+        if (val === null || val === undefined) return '<td class="py-2 px-3 text-right text-slate-300">-</td>';
+        return `<td class="py-2 px-3 text-right font-semibold text-slate-800">₹${fmt(val, 2)}</td>`;
+      }).join('')}
+    </tr>
+  `).join('');
+
+  renderPagination('execRatePagination', 'execRate', renderExecRatePage);
+}
+
+function renderExecPerfAndRates(rows) {
+  const map = new Map();
+  rows.forEach(r => {
+    if (!map.has(r.salesExec)) {
+      map.set(r.salesExec, {
+        name: r.salesExec,
+        orderIds: new Set(),
+        itemCount: 0,
+        qty: 0,
+        deliveredQty: 0,
+        pendingQty: 0,
+        amount: 0,
+        specs: new Map()
+      });
+    }
+    const e = map.get(r.salesExec);
+    if (r.orderId) e.orderIds.add(r.orderId);
+    e.itemCount += 1;
+    e.qty += r.qty;
+    e.deliveredQty += r.deliveredQty;
+    e.pendingQty += r.pendingQty;
+    e.amount += r.amount;
+    const spec = `${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
+    e.specs.set(spec, (e.specs.get(spec) || 0) + r.qty);
+  });
+
+  tableState.execPerf.data = [...map.values()].map(e => {
+    let topSpec = '-';
+    let maxQ = -1;
+    e.specs.forEach((q, s) => { if (q > maxQ) { maxQ = q; topSpec = s; } });
+    return {
+      name: e.name,
+      orderCount: e.orderIds.size,
+      itemCount: e.itemCount,
+      qty: e.qty,
+      deliveredQty: e.deliveredQty,
+      pendingQty: e.pendingQty,
+      amount: e.amount,
+      dispatchPct: e.qty > 0 ? (e.deliveredQty / e.qty) * 100 : 0,
+      topSpec
+    };
+  });
+
+  tableState.execPerf.page = 1;
+  updateSortIndicators('execPerfThead', tableState.execPerf.sortKey, tableState.execPerf.sortDir);
+  renderExecPerfPage();
+
+  // Same Material Rate Comparison (Average Rate)
+  const execs = [...new Set(rows.map(r => r.salesExec))].sort();
+  const matMap = new Map();
+  rows.forEach(r => {
+    if (!r.rate || r.rate <= 0) return;
+    const matKey = `${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length} (${r.sku})`;
+    if (!matMap.has(matKey)) matMap.set(matKey, new Map());
+    const em = matMap.get(matKey);
+    if (!em.has(r.salesExec)) em.set(r.salesExec, []);
+    em.get(r.salesExec).push(r.rate);
+  });
+
+  const rSt = tableState.execRate;
+  rSt.execs = execs;
+  const mkRateTh = (key, label, extraCls = '') => {
+    const active = rSt.sortKey === key;
+    const ind = active ? (rSt.sortDir === 'asc' ? '▲ Asc' : '▼ Desc') : '⇅';
+    return `<th class="py-2.5 px-3 cursor-pointer select-none hover:bg-slate-700 ${extraCls}" data-sort="${esc(key)}">${esc(label)} <span class="ml-1 text-[10px] ${active ? 'text-amber-300 font-bold' : 'text-slate-300'}">${ind}</span></th>`;
+  };
+
+  const renderRateHead = () => {
+    document.getElementById('execRateThead').innerHTML = `<tr>${mkRateTh('material', 'Material')}${execs.map(ex => mkRateTh(`exec_${ex}`, ex, 'text-right')).join('')}</tr>`;
+    document.querySelectorAll('#execRateThead th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.getAttribute('data-sort');
+        if (rSt.sortKey === k) rSt.sortDir = rSt.sortDir === 'asc' ? 'desc' : 'asc';
+        else { rSt.sortKey = k; rSt.sortDir = k === 'material' ? 'asc' : 'desc'; }
+        rSt.page = 1;
+        renderRateHead();
+        renderExecRatePage();
+      });
+    });
+  };
+  renderRateHead();
+
+  rSt.data = [...matMap.entries()].map(([mat, em]) => {
+    const obj = { material: mat };
+    execs.forEach(ex => {
+      const arr = em.get(ex);
+      obj[`exec_${ex}`] = (arr && arr.length) ? (arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+    });
+    return obj;
+  });
+  rSt.page = 1;
+  renderExecRatePage();
+}
+
+// =================== SALES ORDER TABLE & DEDICATED PENDING DISPATCH TABLE ===================
+function renderDispatchRowsHtml(pageRows, activeStatusHighlight = false) {
+  return pageRows.map(r => {
+    const badgeCls = r.status === 'FULLY DISPATCHED'
+      ? 'bg-emerald-100 text-emerald-800'
+      : r.status === 'PARTIALLY DISPATCHED'
+        ? 'bg-blue-100 text-blue-900'
+        : r.status === 'PENDING'
+          ? 'bg-amber-100 text-amber-900'
+          : 'bg-rose-100 text-rose-800';
+
+    return `
+      <tr class="hover:bg-blue-50/50">
+        <td data-cf-dim="customer" data-cf-val="${esc(r.customer)}" class="py-2 px-2.5 font-semibold text-slate-900 cursor-pointer hover:underline">${esc(r.customer)}</td>
+        <td class="py-2 px-2.5 whitespace-nowrap">${esc(fmtDateDMY(r.soDate))}</td>
+        <td class="py-2 px-2.5 font-medium text-slate-800">${esc(r.itemName)}</td>
+        <td data-cf-dim="category" data-cf-val="${esc(r.category)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.category)}</td>
+        <td data-cf-dim="grade" data-cf-val="${esc(r.grade)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.grade)}</td>
+        <td data-cf-dim="thickness" data-cf-val="${esc(r.thickness)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.thickness)}</td>
+        <td data-cf-dim="width" data-cf-val="${esc(r.width)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.width)}</td>
+        <td data-cf-dim="length" data-cf-val="${esc(r.length)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.length)}</td>
+        <td data-cf-dim="sku" data-cf-val="${esc(r.sku)}" class="py-2 px-2.5 font-mono text-[11px] font-semibold whitespace-nowrap cursor-pointer hover:underline">${esc(r.sku)}</td>
+        <td class="py-2 px-2.5 text-right">${r.rate > 0 ? '₹' + fmt(r.rate, 2) : '-'}</td>
+        <td data-cf-dim="dispatchType" data-cf-val="${esc(r.dispatchType)}" class="py-2 px-2.5 whitespace-nowrap cursor-pointer hover:underline">${esc(r.dispatchType)}</td>
+        <td class="py-2 px-2.5 font-mono text-[11px] whitespace-nowrap">${esc(r.invoiceNo)}</td>
+        <td class="py-2 px-2.5 whitespace-nowrap">${esc(fmtDateDMY(r.invoiceDate))}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-slate-900">${fmt(r.qty, 2)}</td>
+        <td class="py-2 px-2.5 text-right font-semibold text-emerald-700">${fmt(r.deliveredQty, 2)}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-amber-800">${fmt(r.pendingQty, 2)}</td>
+        <td class="py-2 px-2.5 whitespace-nowrap">
+          <span data-cf-dim="status" data-cf-val="${esc(r.status)}" class="cursor-pointer px-2 py-0.5 rounded text-[10px] font-bold ${badgeCls} ${activeStatusHighlight ? 'ring-1 ring-amber-500' : ''}">${esc(r.status)}</span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderSalesOrderPage() {
+  const st = tableState.salesOrder;
+  const tbody = document.getElementById('salesOrderTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="17" class="py-6 text-center text-slate-400">No SalesOrder line items match active filters.</td></tr>`;
+    renderPagination('salesOrderPagination', 'salesOrder', renderSalesOrderPage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageRows = sorted.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = renderDispatchRowsHtml(pageRows, false);
+
+  tbody.querySelectorAll('[data-cf-dim]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCrossFilter(el.getAttribute('data-cf-dim'), el.getAttribute('data-cf-val'));
+    });
+  });
+
+  renderPagination('salesOrderPagination', 'salesOrder', renderSalesOrderPage);
+}
+
+function renderPendingDispatchPage() {
+  const st = tableState.pendingDispatch;
+  const tbody = document.getElementById('pendingDispatchTbody');
+  if (!st.data.length) {
+    tbody.innerHTML = `<tr><td colspan="17" class="py-6 text-center text-slate-400">No Pending or Partially Dispatched items in active selection.</td></tr>`;
+    renderPagination('pendingDispatchPagination', 'pendingDispatch', renderPendingDispatchPage);
+    return;
+  }
+
+  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
+  const start = (st.page - 1) * PAGE_SIZE;
+  const pageRows = sorted.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = renderDispatchRowsHtml(pageRows, true);
+
+  tbody.querySelectorAll('[data-cf-dim]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCrossFilter(el.getAttribute('data-cf-dim'), el.getAttribute('data-cf-val'));
+    });
+  });
+
+  renderPagination('pendingDispatchPagination', 'pendingDispatch', renderPendingDispatchPage);
+}
+
+function renderSalesOrderAndPendingTables(rows) {
+  tableState.salesOrder.data = rows;
+  tableState.salesOrder.page = 1;
+  updateSortIndicators('salesOrderThead', tableState.salesOrder.sortKey, tableState.salesOrder.sortDir);
+  renderSalesOrderPage();
+
+  const pendingRows = rows.filter(r => r.status === 'PENDING' || r.status === 'PARTIALLY DISPATCHED');
+  tableState.pendingDispatch.data = pendingRows;
+  tableState.pendingDispatch.page = 1;
+  document.getElementById('pendingDispatchBadge').textContent = fmt(pendingRows.length);
+  updateSortIndicators('pendingDispatchThead', tableState.pendingDispatch.sortKey, tableState.pendingDispatch.sortDir);
+  renderPendingDispatchPage();
+}
+
+// =================== MASTER RENDER & EVENT BINDINGS ===================
+function recomputeAndRender() {
+  if (!joinedRecords.length) return;
+  renderCrossFilterBar();
+  const rows = getFilteredRecords();
+  renderKPIs(rows);
+  renderCharts(rows);
+  renderWatchlistsAndDesiredQty(rows);
+  renderNWay(rows);
+  renderCustomerIntel(rows);
+  renderExecPerfAndRates(rows);
+  renderSalesOrderAndPendingTables(rows);
+}
+
+function initTableHeaderSorts() {
+  const bindSort = (theadId, stateKey, onAfterSort, defaultAscKeys = []) => {
+    const st = tableState[stateKey];
+    document.querySelectorAll(`#${theadId} th[data-sort]`).forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.getAttribute('data-sort');
+        if (st.sortKey === k) {
+          st.sortDir = st.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          st.sortKey = k;
+          st.sortDir = defaultAscKeys.includes(k) ? 'asc' : 'desc';
+        }
+        st.page = 1;
+        updateSortIndicators(theadId, st.sortKey, st.sortDir);
+        onAfterSort();
+      });
+    });
+  };
+
+  bindSort('lostCustThead', 'lostCust', renderLostCustTable, ['name']);
+  bindSort('inactiveCustThead', 'inactiveCust', renderInactiveCustTable, ['name']);
+  bindSort('freqCustThead', 'freqCust', renderFreqCustTable, ['name', 'orders60']);
+  bindSort('desiredQtyThead', 'desiredQty', renderDesiredQtyTable, ['name']);
+  bindSort('customerIntelThead', 'ci', renderCustomerIntelPage, ['name', 'topSpec', 'lastDispatch']);
+  bindSort('execPerfThead', 'execPerf', renderExecPerfPage, ['name', 'topSpec']);
+  bindSort('salesOrderThead', 'salesOrder', renderSalesOrderPage, ['customer', 'soDate', 'itemName', 'category', 'grade', 'thickness', 'width', 'length', 'sku', 'dispatchType', 'invoiceNo', 'invoiceDate', 'status']);
+  bindSort('pendingDispatchThead', 'pendingDispatch', renderPendingDispatchPage, ['customer', 'soDate', 'itemName', 'category', 'grade', 'thickness', 'width', 'length', 'sku', 'dispatchType', 'invoiceNo', 'invoiceDate', 'status']);
+}
+
+document.getElementById('syncDataBtn').addEventListener('click', () => syncOrderDispatchData());
+document.getElementById('resetFiltersBtn').addEventListener('click', () => resetFilters(true));
+document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
+document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
+document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => {
+  crossFilters.clear();
+  recomputeAndRender();
+});
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  if (e.target.files && e.target.files[0]) handleLocalFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+bindDualDateInput('filterDateFrom', () => recomputeAndRender());
+bindDualDateInput('filterDateTo', () => recomputeAndRender());
+
+document.getElementById('freqMaxSelect').addEventListener('change', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
+document.getElementById('desiredQtyInput').addEventListener('input', () => renderWatchlistsAndDesiredQty(getFilteredRecords()));
+document.getElementById('ciStatusFilter').addEventListener('change', () => renderCustomerIntel(getFilteredRecords()));
+
+for (let i = 1; i <= 7; i++) {
+  document.getElementById(`nwayDim${i}`).addEventListener('change', () => renderNWay(getFilteredRecords()));
+}
+
+document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+  const g = document.getElementById('filterGrid');
+  const hidden = g.classList.contains('hidden');
+  g.classList.toggle('hidden', !hidden);
+  document.getElementById('toggleFiltersLabel').textContent = hidden ? 'Hide Filters' : 'Show Filters';
+});
+
+const dateTag = () => fmtDateDMY(new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
+
+document.getElementById('downloadLostCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.lostCust.data].sort((a, b) => compareVals(a[tableState.lostCust.sortKey], b[tableState.lostCust.sortKey], tableState.lostCust.sortDir));
+  downloadCsv(`Lost_Customers_90d_${dateTag()}.csv`, ['CustomerName', 'Days', 'Qty'], rows.map(r => [r.name, r.days, r.qty.toFixed(2)]));
+});
+
+document.getElementById('downloadInactiveCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.inactiveCust.data].sort((a, b) => compareVals(a[tableState.inactiveCust.sortKey], b[tableState.inactiveCust.sortKey], tableState.inactiveCust.sortDir));
+  downloadCsv(`Inactive_Customers_30_90d_${dateTag()}.csv`, ['CustomerName', 'Days', 'Qty'], rows.map(r => [r.name, r.days, r.qty.toFixed(2)]));
+});
+
+document.getElementById('downloadFreqCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.freqCust.data].sort((a, b) => compareVals(a[tableState.freqCust.sortKey], b[tableState.freqCust.sortKey], tableState.freqCust.sortDir));
+  downloadCsv(`Low_Order_Frequency_${dateTag()}.csv`, ['CustomerName', '60DaysOrder', 'TotalOrder', 'TotalItems', 'Qty'], rows.map(r => [r.name, r.orders60, r.totalOrders, r.totalItems, r.qty.toFixed(2)]));
+});
+
+document.getElementById('downloadDesiredQtyCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.desiredQty.data].sort((a, b) => compareVals(a[tableState.desiredQty.sortKey], b[tableState.desiredQty.sortKey], tableState.desiredQty.sortDir));
+  downloadCsv(`Desired_Qty_Customers_${dateTag()}.csv`, ['CustomerName', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Orders'], rows.map(r => [r.name, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.ordersCount]));
+});
+
+document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
+  const dims = getNWayDims();
+  const labels = dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label);
+  const rows = [...tableState.nway.data].sort((a, b) => {
+    if (tableState.nway.sortKey.startsWith('dim_')) {
+      const idx = parseInt(tableState.nway.sortKey.split('_')[1], 10);
+      return compareVals(a.tuple[idx], b.tuple[idx], tableState.nway.sortDir);
+    }
+    return compareVals(a[tableState.nway.sortKey], b[tableState.nway.sortKey], tableState.nway.sortDir);
+  });
+  downloadCsv(`NWay_Order_Dispatch_${dateTag()}.csv`, [...labels, 'Orders', 'Qty', 'DeliveredQty', 'PendingQty', 'Amount'], rows.map(r => [...r.tuple, r.orderCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2)]));
+});
+
+document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.ci.data].sort((a, b) => compareVals(a[tableState.ci.sortKey], b[tableState.ci.sortKey], tableState.ci.sortDir));
+  downloadCsv(`Customer_Intelligence_${dateTag()}.csv`, ['CustomerName', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Amount', 'TopSpec', 'LastDispatchDate', 'DaysSinceDispatch'], rows.map(r => [r.name, r.orderCount, r.itemCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2), r.topSpec, fmtDateDMY(r.lastDispatch), r.days]));
+});
+
+document.getElementById('downloadExecPerfCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.execPerf.data].sort((a, b) => compareVals(a[tableState.execPerf.sortKey], b[tableState.execPerf.sortKey], tableState.execPerf.sortDir));
+  downloadCsv(`Sales_Executive_Performance_${dateTag()}.csv`, ['SalesExecutive', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'Amount', 'DispatchPct', 'TopSpec'], rows.map(r => [r.name, r.orderCount, r.itemCount, r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.amount.toFixed(2), r.dispatchPct.toFixed(1), r.topSpec]));
+});
+
+document.getElementById('downloadExecRateCsvBtn').addEventListener('click', () => {
+  const execs = tableState.execRate.execs || [];
+  const rows = [...tableState.execRate.data].sort((a, b) => compareVals(a[tableState.execRate.sortKey], b[tableState.execRate.sortKey], tableState.execRate.sortDir));
+  downloadCsv(`Same_Material_Avg_Rate_${dateTag()}.csv`, ['Material', ...execs], rows.map(r => [r.material, ...execs.map(ex => r[`exec_${ex}`] != null ? r[`exec_${ex}`].toFixed(2) : '')]));
+});
+
+const dispatchCsvHeaders = ['CustomerName', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'InvoiceNo', 'VehicleInDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
+const mapDispatchCsvRow = r => [r.customer, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness, r.width, r.length, r.sku, r.rate.toFixed(2), r.dispatchType, r.invoiceNo, fmtDateDMY(r.invoiceDate), r.qty.toFixed(2), r.deliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.status];
+
+document.getElementById('downloadSalesOrderCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.salesOrder.data].sort((a, b) => compareVals(a[tableState.salesOrder.sortKey], b[tableState.salesOrder.sortKey], tableState.salesOrder.sortDir));
+  downloadCsv(`SalesOrder_Dispatch_Detail_${dateTag()}.csv`, dispatchCsvHeaders, rows.map(mapDispatchCsvRow));
+});
+
+document.getElementById('downloadPendingDispatchCsvBtn').addEventListener('click', () => {
+  const rows = [...tableState.pendingDispatch.data].sort((a, b) => compareVals(a[tableState.pendingDispatch.sortKey], b[tableState.pendingDispatch.sortKey], tableState.pendingDispatch.sortDir));
+  downloadCsv(`PendingDispatch_Queue_${dateTag()}.csv`, dispatchCsvHeaders, rows.map(mapDispatchCsvRow));
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  initNWay();
+  initTableHeaderSorts();
+  syncOrderDispatchData();
+});
+</script>
+</body>
+</html>
