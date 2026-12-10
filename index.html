@@ -1263,6 +1263,11 @@
     let iraVoiceActive = false;
     let iraSpeechRec = null;
     let iraActiveAudio = null;
+    const IN_OUT_MANUAL_GID = '1020572540';
+    const ENQUIRY_MASTER_GID = '';
+    const INVOICES_GID = '';
+    const RECEIPTS_GID = '';
+    const FOLLOWUP_GID = '';
 
     function parseNumFast(v) {
       if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -1342,11 +1347,25 @@
         if (row.some((c) => c !== '')) rows.push(row);
       }
       if (rows.length < 2) return [];
-      const headers = rows[0].map((h, idx) => h || `Col_${idx}`);
-      return rows.slice(1).map((r) => {
-        const obj = {};
-        headers.forEach((h, idx) => {
-          obj[h] = r[idx] !== undefined ? r[idx] : '';
+
+      // Locate the actual header row (skipping title banners if present)
+      let headerIdx = 0;
+      for (let r = 0; r < Math.min(8, rows.length); r++) {
+        const nonEmpty = rows[r].filter((c) => c !== '').length;
+        if (nonEmpty >= 2) {
+          headerIdx = r;
+          break;
+        }
+      }
+
+      const rawHeaders = rows[headerIdx].map((h, idx) => h || `Col_${idx}`);
+      return rows.slice(headerIdx + 1).map((r) => {
+        const obj = { __rawArray: r };
+        rawHeaders.forEach((h, idx) => {
+          if (!(h in obj)) {
+            obj[h] = r[idx] !== undefined ? r[idx] : '';
+          }
+          obj[`__col_${idx}`] = r[idx] !== undefined ? r[idx] : '';
         });
         return obj;
       });
@@ -1400,7 +1419,7 @@
       } catch (_e) {}
     }
 
-    function getFieldFast(row, keys) {
+    function getFieldFast(row, keys, fallbackIdx = null) {
       if (!row || typeof row !== 'object') return '';
       for (const k of keys) {
         if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
@@ -1409,6 +1428,7 @@
       }
       const normMap = {};
       for (const rawKey of Object.keys(row)) {
+        if (rawKey === '__rawArray') continue;
         const cleanKey = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
         if (!(cleanKey in normMap)) {
           normMap[cleanKey] = row[rawKey];
@@ -1419,6 +1439,9 @@
         if (normMap[nk] !== undefined && normMap[nk] !== null && String(normMap[nk]).trim() !== '') {
           return normMap[nk];
         }
+      }
+      if (fallbackIdx !== null && Array.isArray(row.__rawArray) && row.__rawArray[fallbackIdx] !== undefined) {
+        return row.__rawArray[fallbackIdx];
       }
       return '';
     }
@@ -1437,10 +1460,10 @@
     }
 
     async function refreshAllDatabaseCaches(force = false) {
-      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS) {
+      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS && (dbCache.ims.items.length > 0 || dbCache.receivable.invoices.length > 0)) {
         return dbCache;
       }
-      if (!force && restoreSessionCacheIfFresh()) {
+      if (!force && restoreSessionCacheIfFresh() && (dbCache.ims.items.length > 0 || dbCache.receivable.invoices.length > 0)) {
         return dbCache;
       }
       if (dbCache.loadingPromise && !force) {
@@ -1450,29 +1473,35 @@
       dbCache.loadingPromise = (async () => {
         try {
           const [invRows, recRows, fupRows, imsRows, ioRows, enqRows] = await Promise.all([
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices'),
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts'),
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices', INVOICES_GID),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts', RECEIPTS_GID),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord', FOLLOWUP_GID),
             fetchCsvTabFast(DB_SOURCES.imsSheetId, 'IMS', '1105757494'),
-            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)'),
-            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster')
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)', IN_OUT_MANUAL_GID),
+            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster', ENQUIRY_MASTER_GID)
           ]);
 
-          const hasValidStock = imsRows.some((r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty'])) !== 0);
+          const hasValidStock = imsRows.some((r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty', '__col_11'], 11)) !== 0);
           if (invRows.length || recRows.length || fupRows.length) {
-            dbCache.receivable = { invoices: invRows, receipts: recRows, followups: fupRows };
+            dbCache.receivable = {
+              invoices: invRows.length ? invRows : dbCache.receivable.invoices,
+              receipts: recRows.length ? recRows : dbCache.receivable.receipts,
+              followups: fupRows.length ? fupRows : dbCache.receivable.followups
+            };
           }
           if ((imsRows.length && hasValidStock) || ioRows.length) {
             dbCache.ims = {
-              items: imsRows.length ? imsRows : dbCache.ims.items,
+              items: (imsRows.length && hasValidStock) ? imsRows : dbCache.ims.items,
               movements: ioRows.length ? ioRows : dbCache.ims.movements
             };
           }
           if (enqRows.length) {
             dbCache.enquiry = { rows: enqRows };
           }
-          dbCache.fetchedAt = Date.now();
-          persistSessionCache();
+          if (dbCache.ims.items.length || dbCache.receivable.invoices.length || dbCache.enquiry.rows.length) {
+            dbCache.fetchedAt = Date.now();
+            persistSessionCache();
+          }
           return dbCache;
         } catch (_err) {
           return dbCache;
@@ -1491,27 +1520,40 @@
       const latestBySku = new Map();
       const metaBySku = new Map();
       imsItems.forEach((r, idx) => {
-        const sku = String(getFieldFast(r, ['SKU', 'Sku', 'sku', 'Item Code']) || `SKU_${idx}`).trim().toUpperCase();
-        const name = String(getFieldFast(r, ['Item Name', 'ItemName', 'item_name', 'Description']) || sku).trim();
-        const latestQty = parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Closing', 'Stock', 'Qty']));
+        const sku = String(getFieldFast(r, ['SKU', 'Sku', 'sku', 'Item Code', '__col_0'], 0) || `SKU_${idx}`).trim().toUpperCase();
+        const name = String(getFieldFast(r, ['Item Name', 'ItemName', 'item_name', 'Description', '__col_1'], 1) || sku).trim();
+        const latestQty = parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Closing', 'Stock', 'Qty', '__col_11'], 11));
         latestBySku.set(sku, (latestBySku.get(sku) || 0) + latestQty);
         if (!metaBySku.has(sku)) metaBySku.set(sku, name);
       });
 
       const postDeltaBySku = new Map();
+      const postInBySku = new Map();
+      const postOutBySku = new Map();
+      let postInTotal = 0;
+      let postOutTotal = 0;
+
       if (cutoffDateISO) {
         imsMoves.forEach((m) => {
-          const d = parseDateISOFromAny(getFieldFast(m, ['Date', 'date', 'Entry Date']));
+          const d = parseDateISOFromAny(getFieldFast(m, ['Date', 'date', 'Entry Date', '__col_0'], 0)) ||
+            parseDateISOFromAny(getFieldFast(m, ['__col_3'], 3));
           if (!d || d <= cutoffDateISO) return;
-          const sku = String(getFieldFast(m, ['SKU', 'Sku', 'sku', 'Item Code']) || '').trim().toUpperCase();
+          const sku = String(getFieldFast(m, ['SKU', 'Sku', 'sku', 'Item Code', '__col_1'], 1) || '').trim().toUpperCase();
           if (!sku) return;
-          const io = String(getFieldFast(m, ['In/Out', 'In / Out', 'IN/OUT', 'Type', 'Movement']) || '').trim().toUpperCase();
-          const qty = Math.abs(parseNumFast(getFieldFast(m, ['Quantity', 'Qty', 'QTY', 'quantity'])));
+          const io = String(getFieldFast(m, ['In/Out', 'In / Out', 'IN/OUT', 'Type', 'Movement', '__col_2'], 2) || '').trim().toUpperCase();
+          const qty = Math.abs(parseNumFast(getFieldFast(m, ['Quantity', 'Qty', 'QTY', 'quantity', '__col_4'], 4)));
           const isIn = /\bIN\b/.test(io) && !/\bOUT\b/.test(io);
           const isOut = /\bOUT\b/.test(io);
           if (!isIn && !isOut) return;
           const sign = isIn ? 1 : -1;
           postDeltaBySku.set(sku, (postDeltaBySku.get(sku) || 0) + sign * qty);
+          if (isIn) {
+            postInBySku.set(sku, (postInBySku.get(sku) || 0) + qty);
+            postInTotal += qty;
+          } else {
+            postOutBySku.set(sku, (postOutBySku.get(sku) || 0) + qty);
+            postOutTotal += qty;
+          }
         });
       }
 
@@ -1530,7 +1572,9 @@
           sku,
           name: metaBySku.get(sku) || sku,
           latestQty,
-          stockAtDate
+          stockAtDate,
+          postIn: postInBySku.get(sku) || 0,
+          postOut: postOutBySku.get(sku) || 0
         });
       });
 
@@ -1538,6 +1582,8 @@
         skuCount: skus.size,
         latestTotal,
         cutoffTotal,
+        postInTotal,
+        postOutTotal,
         cutoffDateISO,
         perSku
       };
@@ -1940,10 +1986,10 @@
     };
 
     async function fetchAndHydrateDatabases(force = false) {
-      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS) {
+      if (!force && dbCache.fetchedAt && (Date.now() - dbCache.fetchedAt) < DB_CACHE_TTL_MS && (dbCache.ims.items.length > 0 || dbCache.receivable.invoices.length > 0)) {
         return dbCache;
       }
-      if (!force && restoreSessionCacheIfFresh()) {
+      if (!force && restoreSessionCacheIfFresh() && (dbCache.ims.items.length > 0 || dbCache.receivable.invoices.length > 0)) {
         return dbCache;
       }
       if (dbCache.loadingPromise && !force) {
@@ -1953,17 +1999,15 @@
       dbCache.loadingPromise = (async () => {
         try {
           const [invRows, recRows, fupRows, imsRows, ioRows, enqRows] = await Promise.all([
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices'),
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts'),
-            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord'),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Invoices', INVOICES_GID),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'Receipts', RECEIPTS_GID),
+            fetchCsvTabFast(DB_SOURCES.receivableSheetId, 'FollowUpRecord', FOLLOWUP_GID),
             fetchCsvTabFast(DB_SOURCES.imsSheetId, 'IMS', '1105757494'),
-            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)'),
-            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster')
+            fetchCsvTabFast(DB_SOURCES.imsSheetId, 'In/Out (Manual)', IN_OUT_MANUAL_GID),
+            fetchCsvTabFast(DB_SOURCES.enquirySheetId, 'EnquiryMaster', ENQUIRY_MASTER_GID)
           ]);
 
-          const hasValidStock = imsRows.some(
-            (r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty'])) !== 0
-          );
+          const hasValidStock = imsRows.some((r) => parseNumFast(getFieldFast(r, ['CLOSING STOCK', 'Closing Stock', 'closing_stock', 'Stock', 'Qty', '__col_11'], 11)) !== 0);
           if (invRows.length || recRows.length || fupRows.length) {
             dbCache.receivable = {
               invoices: invRows.length ? invRows : dbCache.receivable.invoices,
@@ -1980,8 +2024,10 @@
           if (enqRows.length) {
             dbCache.enquiry = { rows: enqRows };
           }
-          dbCache.fetchedAt = Date.now();
-          persistSessionCache();
+          if (dbCache.ims.items.length || dbCache.receivable.invoices.length || dbCache.enquiry.rows.length) {
+            dbCache.fetchedAt = Date.now();
+            persistSessionCache();
+          }
           return dbCache;
         } catch (_err) {
           return dbCache;
