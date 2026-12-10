@@ -349,7 +349,6 @@
       flex-direction: column;
       gap: 6px;
       flex: 1;
-      overflow-y: auto;
     }
 
     .nav-item {
@@ -876,7 +875,7 @@
       border-radius: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
       border: 1px solid #e2e8f0;
-      max-width: 980px;
+      max-width: 1020px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -909,7 +908,7 @@
 
     .quick-cards {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 14px;
       margin-top: 32px;
       width: 100%;
@@ -952,11 +951,11 @@
     }
 
     @media (max-width: 1100px) {
-      .quick-cards { grid-template-columns: repeat(3, 1fr); }
+      .quick-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     @media (max-width: 900px) {
-      .quick-cards { grid-template-columns: repeat(2, 1fr); }
+      .quick-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 768px) {
@@ -1061,19 +1060,6 @@
           </a>
         </li>
 
-        <li id="navLiOrderToDispatch">
-          <a class="nav-item" data-type="module" data-module="orderToDispatch" data-src="order_to_dispatch.html" data-title="Order to Dispatch">
-            <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
-                <rect x="9" y="3" width="6" height="4" rx="1"></rect>
-                <path d="M9 14l2 2 4-4"></path>
-              </svg>
-            </span>
-            <span class="nav-label">Order to Dispatch</span>
-          </a>
-        </li>
-
         <li id="navLiReceivable">
           <a class="nav-item" data-type="module" data-module="receivables" data-src="receivable.html" data-title="Accounts Receivable">
             <span class="nav-icon">
@@ -1097,6 +1083,20 @@
               </svg>
             </span>
             <span class="nav-label">Gatepass</span>
+          </a>
+        </li>
+
+        <li id="navLiOrderToDispatch">
+          <a class="nav-item" data-type="module" data-module="orderToDispatch" data-src="sales_order_to_dispatch_executive_dashboard.html" data-title="Order to Dispatch">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                <path d="M9 12h6"></path>
+                <path d="M9 16h6"></path>
+              </svg>
+            </span>
+            <span class="nav-label">OrderToDispatch</span>
           </a>
         </li>
 
@@ -1155,10 +1155,6 @@
                 <div class="quick-card-title">📊 Enquiry</div>
                 <div class="quick-card-desc">Sales pipeline &amp; conversion</div>
               </div>
-              <div class="quick-card" id="cardOrderToDispatch" onclick="navigateTo('order_to_dispatch.html')">
-                <div class="quick-card-title">📋 Order to Dispatch</div>
-                <div class="quick-card-desc">Orders, dispatches &amp; pending</div>
-              </div>
               <div class="quick-card" id="cardReceivable" onclick="navigateTo('receivable.html')">
                 <div class="quick-card-title">💰 Receivable</div>
                 <div class="quick-card-desc">Outstanding &amp; aging tracker</div>
@@ -1166,6 +1162,10 @@
               <div class="quick-card" id="cardGatepass" onclick="navigateTo('gatepass.html')">
                 <div class="quick-card-title">🚚 Gatepass</div>
                 <div class="quick-card-desc">Vehicle movement &amp; logs</div>
+              </div>
+              <div class="quick-card" id="cardOrderToDispatch" onclick="navigateTo('sales_order_to_dispatch_executive_dashboard.html')">
+                <div class="quick-card-title">📋 OrderToDispatch</div>
+                <div class="quick-card-desc">Orders, dispatch &amp; pending</div>
               </div>
               <div class="quick-card" id="cardIms" onclick="navigateTo('ironmart_inventory_dashboard_html.html')">
                 <div class="quick-card-title">📦 IMS</div>
@@ -1202,7 +1202,7 @@
             <span>■</span>
             <span>Stop</span>
           </button>
-          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Order to Dispatch, Receivable & IMS databases">
+          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable & IMS databases">
             <span>⚡</span>
             <span>Sync DB</span>
           </button>
@@ -1229,7 +1229,8 @@
         </div>
         <div class="voice-quick-chips">
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('What is the total IMS closing stock?')">Total IMS Stock</button>
-          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Order to Dispatch')">Order to Dispatch</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Closing Stock For CO10BR050R')">SKU Stock</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Order to Dispatch')">Open OrderToDispatch</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open IMS')">Open IMS</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Reset filters on the current dashboard')">Reset Filters</button>
         </div>
@@ -1238,7 +1239,7 @@
       <div id="voiceTranscriptBox" class="voice-transcript-box">
         <div class="voice-msg agent">
           <div class="voice-msg-role">IRA</div>
-          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Closing Stock For CO10BR050R</strong> or <strong>Open Order to Dispatch</strong>). No API key is required for live IMS &amp; dashboard controller queries.
+          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Closing Stock For CO10BR050R</strong> or <strong>Closing Stock for 09/12/2026</strong>). No API key is required for live IMS &amp; dashboard controller queries.
         </div>
       </div>
 
@@ -1293,8 +1294,8 @@
         WHAT: 1, WHEN: 1, WHERE: 1, WHICH: 1, CLOSING: 1, STOCK: 1, TOTAL: 1,
         DATE: 1, FROM: 1, WITH: 1, FOR: 1, THE: 1, AND: 1, SHOW: 1, GET: 1,
         IMS: 1, IN: 1, OUT: 1, MANUAL: 1, FORM: 1, SHEET: 1, REORDER: 1,
-        RECEIVABLE: 1, ENQUIRY: 1, DISPATCH: 1, ORDER: 1, OPEN: 1, FILTER: 1,
-        RESET: 1, DASHBOARD: 1
+        RECEIVABLE: 1, ENQUIRY: 1, OPEN: 1, FILTER: 1, RESET: 1, DASHBOARD: 1,
+        ORDER: 1, DISPATCH: 1, ORDERTODISPATCH: 1
       };
       for (let i = 0; i < matches.length; i++) {
         if (!stopWords[matches[i]]) return matches[i];
@@ -1342,12 +1343,12 @@
       const q = String(question || '').toLowerCase();
       if (/\bopen\s+receivable\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('receivable.html');
-      } else if (/\bopen\s+(order\s*to\s*dispatch|dispatch|sales\s*order)\b/.test(q) && typeof window.navigateTo === 'function') {
-        window.navigateTo('order_to_dispatch.html');
       } else if (/\bopen\s+ims\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('ironmart_inventory_dashboard_html.html');
       } else if (/\bopen\s+enquiry\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('enquiry.html');
+      } else if (/\bopen\s+(order\s*to\s*dispatch|ordertodispatch|sales\s*order|dispatch)\b/.test(q) && typeof window.navigateTo === 'function') {
+        window.navigateTo('sales_order_to_dispatch_executive_dashboard.html');
       } else if (/\breset\s+filters?\b/.test(q)) {
         const frame = document.getElementById('moduleFrame');
         try {
@@ -1715,16 +1716,13 @@
         ? (rawVoiceCell === '' ? true : parseBool(rawVoiceCell))
         : parseBool(rawVoiceCell);
 
-      const rawOtdCell = String(
+      const rawOrderDispatchCell = String(
         getColumnValue(row, 'order_to_dispatch') ||
         getColumnValue(row, 'ordertodispatch') ||
-        getColumnValue(row, 'dispatch') ||
+        getColumnValue(row, 'orderdispatch') ||
         getColumnValue(row, 'sales_order') ||
         ''
-      ).trim().toLowerCase();
-      const orderToDispatchAllowed = isFullAccess
-        ? (rawOtdCell === '' ? true : parseBool(rawOtdCell))
-        : (rawOtdCell === '' ? false : parseBool(rawOtdCell));
+      ).trim();
 
       return {
         userId: String(getColumnValue(row, 'user_id') || '').trim(),
@@ -1735,9 +1733,9 @@
         loginId: String(getColumnValue(row, 'login_id') || '').trim(),
         permissions: {
           enquiry: isFullAccess || parseBool(getColumnValue(row, 'enquiry')),
-          orderToDispatch: orderToDispatchAllowed,
           receivables: isFullAccess || parseBool(getColumnValue(row, 'receivables')),
           gatepass: isFullAccess || parseBool(getColumnValue(row, 'gatepass')),
+          orderToDispatch: isFullAccess || (rawOrderDispatchCell === '' ? (parseBool(getColumnValue(row, 'enquiry')) || parseBool(getColumnValue(row, 'gatepass'))) : parseBool(rawOrderDispatchCell)),
           ims: isFullAccess || parseBool(getColumnValue(row, 'ims')),
           voiceAgent: voiceAllowed
         }
@@ -1752,15 +1750,15 @@
       const perms = session.permissions;
 
       document.getElementById('navLiEnquiry').style.display = perms.enquiry ? '' : 'none';
-      document.getElementById('navLiOrderToDispatch').style.display = perms.orderToDispatch ? '' : 'none';
       document.getElementById('navLiReceivable').style.display = perms.receivables ? '' : 'none';
       document.getElementById('navLiGatepass').style.display = perms.gatepass ? '' : 'none';
+      document.getElementById('navLiOrderToDispatch').style.display = perms.orderToDispatch ? '' : 'none';
       document.getElementById('navLiIms').style.display = perms.ims ? '' : 'none';
 
       document.getElementById('cardEnquiry').style.display = perms.enquiry ? '' : 'none';
-      document.getElementById('cardOrderToDispatch').style.display = perms.orderToDispatch ? '' : 'none';
       document.getElementById('cardReceivable').style.display = perms.receivables ? '' : 'none';
       document.getElementById('cardGatepass').style.display = perms.gatepass ? '' : 'none';
+      document.getElementById('cardOrderToDispatch').style.display = perms.orderToDispatch ? '' : 'none';
       document.getElementById('cardIms').style.display = perms.ims ? '' : 'none';
 
       const voiceBtn = document.getElementById('voiceAgentBtn');
@@ -1817,12 +1815,11 @@
       const cleanHash = (preferredHash || window.location.hash.replace('#', '') || '').toLowerCase();
       const moduleMap = {
         enquiry: { key: 'enquiry', src: 'enquiry.html' },
-        order_to_dispatch: { key: 'orderToDispatch', src: 'order_to_dispatch.html' },
-        ordertodispatch: { key: 'orderToDispatch', src: 'order_to_dispatch.html' },
-        dispatch: { key: 'orderToDispatch', src: 'order_to_dispatch.html' },
         receivable: { key: 'receivables', src: 'receivable.html' },
         receivables: { key: 'receivables', src: 'receivable.html' },
         gatepass: { key: 'gatepass', src: 'gatepass.html' },
+        ordertodispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
+        order_to_dispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
         ims: { key: 'ims', src: 'ironmart_inventory_dashboard_html.html' }
       };
 
@@ -1885,7 +1882,7 @@
         }
 
         const session = buildSessionFromRow(match);
-        const anyPageAllowed = session.permissions.enquiry || session.permissions.orderToDispatch || session.permissions.receivables || session.permissions.gatepass || session.permissions.ims;
+        const anyPageAllowed = session.permissions.enquiry || session.permissions.receivables || session.permissions.gatepass || session.permissions.orderToDispatch || session.permissions.ims;
         if (!anyPageAllowed) {
           showLoginError(`No page access enabled for role "${session.role}". Please contact your administrator.`);
           return;
@@ -1933,7 +1930,7 @@
             moduleFrame.style.display = 'block';
             moduleFrame.src = src;
           }
-          window.location.hash = src.replace('.html', '');
+          window.location.hash = moduleKey === 'orderToDispatch' ? 'ordertodispatch' : src.replace('.html', '');
         }
       });
     });
@@ -1944,10 +1941,6 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.permissions) {
-            if (typeof parsed.permissions.orderToDispatch !== 'boolean') {
-              const roleNorm = String(parsed.role || '').toLowerCase().replace(/[\s_-]/g, '');
-              parsed.permissions.orderToDispatch = roleNorm === 'superadmin' || roleNorm === 'admin';
-            }
             activatePortal(parsed);
           }
         }
