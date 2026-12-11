@@ -507,7 +507,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3">
       <div>
         <h2 class="text-base font-bold text-slate-900">N-Way Builder (Order &amp; Line Item Qty Basis — Up to 7 Dimensions)</h2>
-        <p class="text-xs text-slate-500">Adjust up to 7 dimensions across SalesOrder, Enquiry Ref &amp; OrderDetails line items. Click column headers to sort Asc/Desc.</p>
+        <p class="text-xs text-slate-500">Adjust up to 7 dimensions across SalesOrder, OrderID &amp; OrderDetails line items. Click column headers to sort Asc/Desc.</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <select id="nwayDim1" class="rounded-lg border border-blue-300 bg-blue-50/40 px-2 py-1.5 text-xs font-semibold text-slate-900"></select>
@@ -623,7 +623,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
       <div>
         <h2 class="text-base font-bold text-slate-900">SalesOrder Line Items</h2>
-        <p class="text-xs text-slate-500">CustomerName, EnquiryRef, SoDate, ItemName, Category, Grade, Thickness, Width, Length, SKU, Rate, DispatchType (DispatchHeader), InvoiceNo (DispatchHeader), VehicleInDate as Invoice Date, Qty, TotalDeliveredQty, PendingQty, Status.</p>
+        <p class="text-xs text-slate-500">CustomerName, OrderID, SoDate, ItemName, Category, Grade, Thickness, Width, Length, SKU, Rate, DispatchType (DispatchHeader), Agent, InvoiceNo (DispatchHeader), VehicleInDate as Invoice Date, Qty, TotalDeliveredQty, PendingQty, Status.</p>
       </div>
       <button id="downloadSalesOrderCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white self-start sm:self-auto no-print">CSV</button>
     </div>
@@ -632,7 +632,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         <thead id="salesOrderThead" class="bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider sticky top-0 z-10">
           <tr>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="customer">CustomerName <span class="sort-ind">⇅</span></th>
-            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="enquiryRef">EnquiryRef <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="orderId">OrderID <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="soDate">SoDate <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="itemName">ItemName <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="category">Category <span class="sort-ind">⇅</span></th>
@@ -643,6 +643,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="sku">SKU <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="rate">Rate <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="dispatchTypeHeader">DispatchType <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="agent">Agent <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="invoiceNo">InvoiceNo <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-slate-100" data-sort="invoiceDate">Invoice Date <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="qty">Qty <span class="sort-ind">▼</span></th>
@@ -674,7 +675,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         <thead id="pendingDispatchThead" class="bg-amber-50 text-amber-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
           <tr>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="customer">CustomerName <span class="sort-ind">⇅</span></th>
-            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="enquiryRef">EnquiryRef <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="orderId">OrderID <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="soDate">SoDate <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="itemName">ItemName <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="category">Category <span class="sort-ind">⇅</span></th>
@@ -685,6 +686,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="sku">SKU <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="rate">Rate <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="dispatchTypeHeader">DispatchType <span class="sort-ind">⇅</span></th>
+            <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="agent">Agent <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="invoiceNo">InvoiceNo <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 cursor-pointer select-none hover:bg-amber-100" data-sort="invoiceDate">Invoice Date <span class="sort-ind">⇅</span></th>
             <th class="py-2.5 px-2 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
@@ -1076,6 +1078,7 @@ const expandedCustomers = new Set();
 const crossFilters = new Map();
 const CROSS_FILTER_LABELS = {
   customer: 'CustomerName',
+  orderId: 'OrderID',
   enquiryRef: 'EnquiryRef',
   salesExec: 'SalesExecutive',
   dispatchType: 'DispatchType',
@@ -2298,7 +2301,7 @@ function initWatchlistSorts() {
 // =================== N-WAY BUILDER (UP TO 7 DIMENSIONS, ORDER & LINE ITEM QTY BASIS) ===================
 const NWAY_DIMS = [
   { key: 'customer', label: 'CustomerName' },
-  { key: 'enquiryRef', label: 'EnquiryRef' },
+  { key: 'orderId', label: 'OrderID' },
   { key: 'salesExec', label: 'SalesExecutive' },
   { key: 'dispatchType', label: 'DispatchType' },
   { key: 'state', label: 'State' },
@@ -2315,7 +2318,7 @@ const NWAY_DIMS = [
 ];
 
 function initNWay() {
-  const defaults = ['customer', 'enquiryRef', 'salesExec', 'category', 'grade', 'thickness', 'width'];
+  const defaults = ['customer', 'orderId', 'salesExec', 'category', 'grade', 'thickness', 'width'];
   for (let i = 1; i <= 7; i++) {
     const el = document.getElementById(`nwayDim${i}`);
     el.innerHTML = (i > 1 ? '<option value="">-- None --</option>' : '') + NWAY_DIMS.map(d => `<option value="${d.key}">${d.label}</option>`).join('');
@@ -2815,7 +2818,7 @@ function statusBadgeHtml(st) {
 function renderItemRowHtml(r) {
   return `<tr class="hover:bg-slate-50">
     <td data-cf-dim="customer" data-cf-val="${esc(r.customer)}" class="py-2 px-2 font-semibold text-slate-900 cursor-pointer hover:underline ${hasActiveCrossFilter('customer', r.customer) ? 'bg-blue-100/70' : ''}">${esc(r.customer)}</td>
-    <td data-cf-dim="enquiryRef" data-cf-val="${esc(r.enquiryRef)}" class="py-2 px-2 font-mono text-[11px] font-semibold text-indigo-800 cursor-pointer hover:underline ${hasActiveCrossFilter('enquiryRef', r.enquiryRef) ? 'bg-indigo-100/70' : ''}">${esc(r.enquiryRef)}</td>
+    <td data-cf-dim="orderId" data-cf-val="${esc(r.orderId)}" class="py-2 px-2 font-mono text-[11px] font-semibold text-indigo-800 cursor-pointer hover:underline ${hasActiveCrossFilter('orderId', r.orderId) ? 'bg-indigo-100/70' : ''}">${esc(r.orderId)}</td>
     <td class="py-2 px-2 whitespace-nowrap">${esc(fmtDateDMY(r.soDate))}</td>
     <td class="py-2 px-2 font-medium text-slate-800">${esc(r.itemName)}</td>
     <td data-cf-dim="category" data-cf-val="${esc(r.category)}" class="py-2 px-2 cursor-pointer hover:underline">${esc(r.category)}</td>
@@ -2826,6 +2829,7 @@ function renderItemRowHtml(r) {
     <td data-cf-dim="sku" data-cf-val="${esc(r.sku)}" class="py-2 px-2 font-mono text-[11px] cursor-pointer hover:underline">${esc(r.sku)}</td>
     <td class="py-2 px-2 text-right">${r.rate > 0 ? '₹' + fmt(r.rate, 2) : '-'}</td>
     <td data-cf-dim="dispatchType" data-cf-val="${esc(r.dispatchType)}" class="py-2 px-2 cursor-pointer hover:underline">${esc(r.dispatchTypeHeader)}</td>
+    <td data-cf-dim="agent" data-cf-val="${esc(r.agent)}" class="py-2 px-2 text-slate-800 cursor-pointer hover:underline ${hasActiveCrossFilter('agent', r.agent) ? 'bg-blue-100/70 font-bold' : ''}">${esc(r.agent)}</td>
     <td class="py-2 px-2 font-mono text-[11px]">${esc(r.invoiceNo)}</td>
     <td class="py-2 px-2 whitespace-nowrap">${esc(fmtDateDMY(r.invoiceDate))}</td>
     <td class="py-2 px-2 text-right font-bold text-slate-900">${fmt(r.qty, 2)}</td>
@@ -2839,7 +2843,7 @@ function renderSalesOrderPage() {
   const st = tableState.salesOrder;
   const tbody = document.getElementById('salesOrderTbody');
   if (!st.data.length) {
-    tbody.innerHTML = `<tr><td colspan="18" class="py-6 text-center text-slate-400">No SalesOrder rows match filters.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="19" class="py-6 text-center text-slate-400">No SalesOrder rows match filters.</td></tr>`;
     renderPaginationBar('salesOrderPagination', 'salesOrder', renderSalesOrderPage);
     return;
   }
@@ -2859,7 +2863,7 @@ function renderPendingDispatchPage() {
   const st = tableState.pendingDispatch;
   const tbody = document.getElementById('pendingDispatchTbody');
   if (!st.data.length) {
-    tbody.innerHTML = `<tr><td colspan="18" class="py-6 text-center text-slate-400">No Pending or Partially Dispatched items in selection.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="19" class="py-6 text-center text-slate-400">No Pending or Partially Dispatched items in selection.</td></tr>`;
     renderPaginationBar('pendingDispatchPagination', 'pendingDispatch', renderPendingDispatchPage);
     return;
   }
@@ -2981,13 +2985,13 @@ document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
 const dateStamp = () => fmtDateDMY(new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
 
 function itemCsvHeaders() {
-  return ['CustomerName', 'EnquiryRef', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'InvoiceNo', 'InvoiceDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
+  return ['CustomerName', 'OrderID', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'Agent', 'InvoiceNo', 'InvoiceDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
 }
 
 function itemToCsvRow(r) {
   return [
-    r.customer, r.enquiryRef, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness,
-    r.width, r.length, r.sku, r.rate.toFixed(2), r.dispatchTypeHeader, r.invoiceNo,
+    r.customer, r.orderId, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness,
+    r.width, r.length, r.sku, r.rate.toFixed(2), r.dispatchTypeHeader, r.agent, r.invoiceNo,
     fmtDateDMY(r.invoiceDate), r.qty.toFixed(2), r.totalDeliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.itemStatus
   ];
 }
