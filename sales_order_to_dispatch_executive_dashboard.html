@@ -56,7 +56,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         <div class="h-9 w-px bg-slate-200 shrink-0"></div>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500">SalesOrder &bull; OrderDetails &bull; DispatchHeader &bull; DispatchItems &bull;</span>
+            <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500">SalesOrder &bull; OrderDetails &bull; DispatchHeader &bull; DispatchItems &bull; Enquiry</span>
             <span class="text-slate-300 hidden sm:inline">|</span>
             <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[280px] sm:max-w-none">
               Ready to Sync Data
@@ -997,7 +997,8 @@ function getWorkspacePreviewTables() {
       { OrderID: '459f3042', EnquiryRef: 'ENQ-204', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
       { OrderID: '74d65345', EnquiryRef: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Durg', Agent: 'DIRECT' },
       { OrderID: 'b36dc22d', EnquiryRef: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', State: 'Madhya Pradesh', City: 'Indore', Agent: 'DIRECT' },
-      { OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' }
+      { OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
+      { OrderID: '0d738494', EnquiryRef: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' }
     ],
     orderDetails: [
       { DetailID: 'd78aacaf', OrderID: '03c22386', EnquiryRef: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM E250BR 1500X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: 2500, SKU: 'HR05BR0508', Qty: 5.65, Pcs: 2, Rate: 57354, Amount: 324050.1, TotalDeliveredQty: 5, PendingQty: 0.65, ItemStatus: 'Short Closed' },
@@ -1020,7 +1021,10 @@ function getWorkspacePreviewTables() {
       { DetailID: '63243d0e', OrderID: 'b36dc22d', EnquiryRef: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: '2432/5343', SKU: 'HR05BR0R0R', Qty: 12, Pcs: 2, Rate: 57465, Amount: 689580, TotalDeliveredQty: 11.98, PendingQty: 0.02, ItemStatus: 'Partially Dispatched' },
       { DetailID: '04b1aa80', OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '08MM E250BR 1250X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 8, Width: 1250, Length: 2500, SKU: 'HR08BR0408', Qty: 1.178, Pcs: '', Rate: 61100, Amount: 71975.8, TotalDeliveredQty: 1.17, PendingQty: 0.008, ItemStatus: 'Short Closed' },
       { DetailID: '0a9a2789', OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '16MM E250BR 1250X2500', Category: 'HR PLATE', Grade: 'E250BR', MM: 16, Width: 1250, Length: 2500, SKU: 'HR16BR0408', Qty: 1.57, Pcs: '', Rate: 62900, Amount: 98753, TotalDeliveredQty: 1.65, PendingQty: -0.08, ItemStatus: 'Fully Dispatched' },
-      { DetailID: 'f5042aeb', OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1500X5000', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1500, Length: 5000, SKU: 'HR10BR0516', Qty: 3, Pcs: '', Rate: 58676, Amount: 176028, TotalDeliveredQty: 3, PendingQty: 0, ItemStatus: 'Fully Dispatched' }
+      { DetailID: 'f5042aeb', OrderID: 'ab7b182e', EnquiryRef: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1500X5000', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1500, Length: 5000, SKU: 'HR10BR0516', Qty: 3, Pcs: '', Rate: 58676, Amount: 176028, TotalDeliveredQty: 3, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
+      { DetailID: '56cc8d88', OrderID: '0d738494', EnquiryRef: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '03MM E250BR 1250X6300', Category: 'HR SHEET', Grade: 'E250BR', MM: 3, Width: 1250, Length: 6300, SKU: 'HR03BR0421', Qty: 2.5, Pcs: '', Rate: 62075, Amount: 155187.5, TotalDeliveredQty: 0, PendingQty: 2.5, ItemStatus: 'Pending' },
+      { DetailID: 'bae54714', OrderID: '74d65345', EnquiryRef: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: 'COIL 05MM E250BR 1500', Category: 'COIL', Grade: 'E250BR', MM: 5, Width: 1500, Length: '', SKU: 'CO05BR050R', Qty: 20, Pcs: '', Rate: 62745, Amount: 1254900, TotalDeliveredQty: 0, PendingQty: 20, ItemStatus: 'Pending' },
+      { DetailID: '77ae81e8', OrderID: '0d738494', EnquiryRef: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '20MM E250BR 1500X6300', Category: 'HR PLATE', Grade: 'E250BR', MM: 20, Width: 1500, Length: 6300, SKU: 'HR20BR0521', Qty: 1.52, Pcs: '', Rate: 63575, Amount: 96634, TotalDeliveredQty: 0, PendingQty: 1.52, ItemStatus: 'Pending' }
     ],
     dispatchHeader: [
       { DispatchID: 'DH-1', OrderID: '03c22386', InvoiceNo: '101', VehicleInDate: '2026-12-09' },
@@ -1088,11 +1092,14 @@ function getCancelledQty(r) {
 }
 
 function getPartialQty(r) {
-  return r.itemStatus === 'PARTIALLY DISPATCHED' ? roundQty3(r.qty) : 0;
+  return r.itemStatus === 'PARTIALLY DISPATCHED' ? roundQty3(r.totalDeliveredQty) : 0;
 }
 
 function getFullQty(r) {
-  return r.itemStatus === 'FULLY DISPATCHED' ? roundQty3(r.qty) : 0;
+  if (r.itemStatus !== 'FULLY DISPATCHED') return 0;
+  const ordered = roundQty3(r.qty);
+  const delivered = roundQty3(r.totalDeliveredQty);
+  return ordered > 0 ? roundQty3(Math.min(ordered, delivered)) : delivered;
 }
 
 // =================== NORMALIZATION ENGINE ===================
