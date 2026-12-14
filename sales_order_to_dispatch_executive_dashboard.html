@@ -1220,7 +1220,14 @@ function renderCrossFilterBar() {
   });
 }
 
-Chart.register(ChartDataLabels);
+const HAS_DATALABELS = typeof window.ChartDataLabels !== 'undefined';
+if (HAS_DATALABELS) {
+  try {
+    Chart.register(window.ChartDataLabels);
+  } catch (_err) {
+    // Fallback to per-chart plugin registration if global registration is unavailable
+  }
+}
 Chart.defaults.font.family = "'Inter', sans-serif";
 
 // =================== RELATIONAL JOIN ENGINE ===================
@@ -1926,15 +1933,30 @@ const STATUS_BUCKETS = [
 ];
 
 function mountChart(id, canvasId, cfg) {
-  if (charts[id]) charts[id].destroy();
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || typeof Chart === 'undefined') return;
+  if (charts[id]) {
+    try { charts[id].destroy(); } catch (_err) {}
+    delete charts[id];
+  }
   if (!cfg.options) cfg.options = {};
   if (!cfg.options.plugins) cfg.options.plugins = {};
   cfg.options.plugins.datalabels = { ...DATALABEL_CFG, ...(cfg.options.plugins.datalabels || {}) };
+  if (HAS_DATALABELS) {
+    cfg.plugins = [window.ChartDataLabels];
+  }
   cfg.options.onHover = (event, elements) => {
     const target = event && event.native && event.native.target;
     if (target) target.style.cursor = elements && elements.length ? 'pointer' : 'default';
   };
-  charts[id] = new Chart(document.getElementById(canvasId).getContext('2d'), cfg);
+  try {
+    charts[id] = new Chart(canvas.getContext('2d'), cfg);
+  } catch (err) {
+    // Retry without datalabels plugin if a chart configuration triggers a plugin event error
+    cfg.options.plugins.datalabels = { display: false };
+    delete cfg.plugins;
+    charts[id] = new Chart(canvas.getContext('2d'), cfg);
+  }
 }
 
 function buildStatusStackedBar(chartId, canvasId, rows, keyFn, crossDim, limit = 10, horizontal = false) {
