@@ -1170,7 +1170,7 @@
         </li>
 
         <li id="navLiOrderToDispatch">
-          <a class="nav-item" data-type="module" data-module="orderToDispatch" data-src="order_to_dispatch.html" data-title="Order to Dispatch">
+          <a class="nav-item" data-type="module" data-module="orderToDispatch" data-src="sales_order_to_dispatch_executive_dashboard.html" data-title="Order to Dispatch">
             <span class="nav-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M9 11l3 3L22 4"></path>
@@ -1240,7 +1240,7 @@
                 <div class="quick-card-title">📦 IMS</div>
                 <div class="quick-card-desc">Stock &amp; reverse ledger</div>
               </div>
-              <div class="quick-card" id="cardOrderToDispatch" onclick="navigateTo('order_to_dispatch.html')">
+              <div class="quick-card" id="cardOrderToDispatch" onclick="navigateTo('sales_order_to_dispatch_executive_dashboard.html')">
                 <div class="quick-card-title">📋 Order to Dispatch</div>
                 <div class="quick-card-desc">Order fulfillment &amp; dispatch</div>
               </div>
@@ -1421,7 +1421,7 @@
     function runDirectIntentFromPrompt(question) {
       const q = String(question || '').toLowerCase();
       if (/\bopen\s+(order\s*to\s*dispatch|dispatch)\b/.test(q) && typeof window.navigateTo === 'function') {
-        window.navigateTo('order_to_dispatch.html');
+        window.navigateTo('sales_order_to_dispatch_executive_dashboard.html');
       } else if (/\bopen\s+receivable\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('receivable.html');
       } else if (/\bopen\s+ims\b/.test(q) && typeof window.navigateTo === 'function') {
@@ -1909,8 +1909,9 @@
         receivables: { key: 'receivables', src: 'receivable.html' },
         gatepass: { key: 'gatepass', src: 'gatepass.html' },
         ims: { key: 'ims', src: 'ironmart_inventory_dashboard_html.html' },
-        order_to_dispatch: { key: 'orderToDispatch', src: 'order_to_dispatch.html' },
-        ordertodispatch: { key: 'orderToDispatch', src: 'order_to_dispatch.html' }
+        order_to_dispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
+        ordertodispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
+        sales_order_to_dispatch_executive_dashboard: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' }
       };
 
       if (moduleMap[cleanHash] && hasModuleAccess(moduleMap[cleanHash].key)) {
