@@ -254,7 +254,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
 
 <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
 
-  <!-- TWO-DATE COMPARISON SUMMARY CARD (SHOWN WHEN COMPARE PERIOD IS ACTIVE) -->
+  <!-- TWO-DATE COMPARISON SUMMARY CARD -->
   <section id="comparisonSummarySection" class="hidden card-section bg-white rounded-xl border-2 border-indigo-200 p-4 shadow-2xs space-y-3">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-100 pb-2.5">
       <div>
@@ -266,7 +266,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div id="comparisonGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5"></div>
   </section>
 
-  <!-- KPI STRIP (11 KPIs WITH EXACT FORMULAS + COMPARISON VARIANCE) -->
+  <!-- KPI STRIP -->
   <section class="kpi-strip grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-11 gap-2">
     <div class="bg-white rounded-xl border border-slate-200 p-2.5 shadow-2xs">
       <div class="text-[10px] font-semibold uppercase text-slate-500">Unique Customers</div>
@@ -325,7 +325,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     </div>
   </section>
 
-  <!-- CHARTS GRID (9 CHARTS WITH DATALABELS & CROSS-FILTERING) -->
+  <!-- CHARTS GRID -->
   <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
     <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-2"><h2 class="text-sm font-bold text-slate-900">Top CustomerName Qty (ItemStatus Wise)</h2><span class="text-[10px] text-slate-400 font-semibold">Click to filter</span></div>
@@ -373,10 +373,9 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     </div>
   </section>
 
-  <!-- WATCHLIST TABLES: LOST CUSTOMERS (>90D), INACTIVE (30-90D), LOW ORDER FREQUENCY (60D), DESIRED QTY -->
+  <!-- WATCHLIST TABLES -->
   <section class="space-y-4">
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <!-- Lost Customers (> 90 Days) -->
       <div class="card-section bg-white rounded-xl border border-rose-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-rose-100 pb-2.5">
           <div>
@@ -403,7 +402,6 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         </div>
       </div>
 
-      <!-- Inactive Customers (30-90 Days) -->
       <div class="card-section bg-white rounded-xl border border-amber-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-amber-100 pb-2.5">
           <div>
@@ -430,7 +428,6 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
         </div>
       </div>
 
-      <!-- Low Order Frequency (60 Days) -->
       <div class="card-section bg-white rounded-xl border border-indigo-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-indigo-100 pb-2.5">
           <div class="min-w-0">
@@ -468,7 +465,6 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
       </div>
     </div>
 
-    <!-- Desired Qty Filter (Sum of Qty >= Desired Qty) -->
     <div class="card-section bg-white rounded-xl border border-blue-200 p-4 shadow-2xs flex flex-col space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
         <div>
@@ -504,7 +500,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     </div>
   </section>
 
-  <!-- N-WAY BUILDER (UP TO 7 DIMENSIONS, ORDER & LINE ITEM QTY BASIS) -->
+  <!-- N-WAY BUILDER -->
   <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3">
       <div>
@@ -531,7 +527,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div id="nwayPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
   </section>
 
-  <!-- CUSTOMER INTELLIGENCE (ENQUIRIES -> LINE ITEMS -> QTY) -->
+  <!-- CUSTOMER INTELLIGENCE -->
   <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
       <div>
@@ -663,7 +659,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div id="salesOrderPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
   </section>
 
-  <!-- DEDICATED PENDING DISPATCH TABLE (STATUS IS PENDING OR PARTIALLY DISPATCHED) -->
+  <!-- DEDICATED PENDING DISPATCH TABLE -->
   <section class="card-section bg-white rounded-xl border-2 border-amber-300 p-4 shadow-2xs space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-3">
       <div>
@@ -706,7 +702,7 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
     <div id="pendingDispatchPagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
   </section>
 
-  <!-- MONTH-WISE QTY DISPATCHED BY CUSTOMERNAME (SALESORDER) -->
+  <!-- MONTH-WISE QTY DISPATCHED BY CUSTOMERNAME -->
   <section class="card-section bg-white rounded-xl border border-emerald-200 p-4 shadow-2xs space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-100 pb-3">
       <div>
@@ -936,20 +932,17 @@ function normalizeItemStatus(rawStatus) {
   return 'PENDING';
 }
 
-// Active Pending Qty excludes Short Closed and Cancelled rows.
 function getActivePendingQty(r) {
   if (!r) return 0;
   if (r.itemStatus === 'SHORT CLOSED' || r.itemStatus === 'CANCELLED') return 0;
   return r.pendingQty || 0;
 }
 
-// Short Closed Qty uses pendingQty on SHORT CLOSED rows (matching KPI strip formula).
 function getShortClosedQty(r) {
   if (!r || r.itemStatus !== 'SHORT CLOSED') return 0;
   return r.pendingQty || 0;
 }
 
-// Cancelled Qty uses qty on CANCELLED rows (matching KPI strip formula).
 function getCancelledQty(r) {
   if (!r || r.itemStatus !== 'CANCELLED') return 0;
   return r.qty || 0;
@@ -1230,9 +1223,8 @@ function renderCrossFilterBar() {
 Chart.register(ChartDataLabels);
 Chart.defaults.font.family = "'Inter', sans-serif";
 
-// =================== RELATIONAL JOIN ENGINE (SalesOrder + OrderDetails + DispatchHeader + DispatchItems + Enquiry Ref) ===================
+// =================== RELATIONAL JOIN ENGINE ===================
 function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchHeaderRows, dispatchItemsRows, enquiryRows) {
-  // 0. Index Enquiry records by EnquiryCode / EnquiryNo / EnquiryID / OrderID / Customer+Date
   const enquiryByCode = new Map();
   const enquiryByOrderId = new Map();
   const enquiryByCustDate = new Map();
@@ -1257,19 +1249,14 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
       salesExec: exec
     };
 
-    if (enqCode) {
-      if (!enquiryByCode.has(enqCode.toUpperCase())) enquiryByCode.set(enqCode.toUpperCase(), enqObj);
-    }
-    if (ordId) {
-      if (!enquiryByOrderId.has(ordId)) enquiryByOrderId.set(ordId, enqObj);
-    }
+    if (enqCode && !enquiryByCode.has(enqCode.toUpperCase())) enquiryByCode.set(enqCode.toUpperCase(), enqObj);
+    if (ordId && !enquiryByOrderId.has(ordId)) enquiryByOrderId.set(ordId, enqObj);
     if (custKey && enqDate) {
       const cdKey = `${custKey}__${enqDate}`;
       if (!enquiryByCustDate.has(cdKey)) enquiryByCustDate.set(cdKey, enqObj);
     }
   });
 
-  // 1. Index SalesOrder by OrderID (Key) & capture Enquiry Ref from SalesOrder or Enquiry tab
   const orderById = new Map();
   salesOrderRows.forEach(so => {
     const orderId = String(getField(so, ['OrderID', 'OrderId', 'Order ID', 'order_id'])).trim();
@@ -1306,7 +1293,6 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
     });
   });
 
-  // 2. Index DispatchHeader by DispatchID (Key) & by OrderID (Ref) & by SelectedItems (DetailID)
   const dispatchHeaderById = new Map();
   const headersByOrderId = new Map();
   const headersByDetailId = new Map();
@@ -1319,14 +1305,7 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
     const invoiceNo = String(getField(dh, ['InvoiceNo', 'Invoice No', 'Invoice Number', 'invoice_no'], '')).trim();
     const selectedItemsRaw = String(getField(dh, ['SelectedItems', 'Selected Items', 'DetailID', 'DetailId', 'Detail ID', 'selected_items'], '')).trim();
 
-    const headerObj = {
-      dispatchId,
-      orderId,
-      vehicleInDate,
-      dispatchType,
-      invoiceNo,
-      selectedItemsRaw
-    };
+    const headerObj = { dispatchId, orderId, vehicleInDate, dispatchType, invoiceNo, selectedItemsRaw };
 
     if (dispatchId) dispatchHeaderById.set(dispatchId, headerObj);
     if (orderId) {
@@ -1341,7 +1320,6 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
     }
   });
 
-  // 3. Index DispatchItems by DetailID (Ref from OrderDetails) and DispatchID (Ref from DispatchHeader)
   const dispatchItemsByDetailId = new Map();
 
   dispatchItemsRows.forEach((di, idx) => {
@@ -1370,7 +1348,6 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
     }
   });
 
-  // 4. Build joined records from OrderDetails (DetailID is Key, OrderID is Ref from SalesOrder)
   const validDetails = orderDetailsRows.filter(od => {
     const detId = String(getField(od, ['DetailID', 'DetailId', 'Detail ID', 'detail_id'])).trim();
     const ordId = String(getField(od, ['OrderID', 'OrderId', 'Order ID', 'order_id'])).trim();
@@ -1391,7 +1368,6 @@ function buildOrderToDispatchRecords(salesOrderRows, orderDetailsRows, dispatchH
     const soDate = parseDateISO(getField(od, ['SODate', 'SoDate', 'SO Date', 'so_date'])) || (so ? so.soDate : '');
     if (soDate) allDates.push(soDate);
 
-    // Resolve Enquiry Code / Ref from OrderDetails, SalesOrder, or Enquiry tab
     const rawDetailEnqRef = String(getField(od, [
       'EnquiryCode', 'Enquiry Code', 'EnquiryRef', 'Enquiry Ref', 'EnquiryID', 'EnquiryId',
       'Enquiry ID', 'EnquiryNo', 'Enquiry No', 'EnqCode', 'EnqNo', 'RefNo', 'Ref No', 'Reference'
@@ -1777,7 +1753,7 @@ function getFilteredRows(options = {}) {
   });
 }
 
-// =================== KPI & COMPARISON COMPUTATION (EXACT SPECIFIED FORMULAS) ===================
+// =================== KPI & COMPARISON COMPUTATION ===================
 function computeKpiMetrics(rows) {
   const uniqueCust = new Set(rows.map(r => r.customerKey));
   const uniqueOrders = new Set(rows.map(r => r.orderId));
@@ -1930,7 +1906,7 @@ function renderKPIs(mA, mB) {
     `${fmt(mA.salesOrders)} Orders • ${fmt(mA.countDetailId)} DetailIDs • ${fmt(mA.uniqueCustomers)} Customers • Qty: ${fmt(mA.sumQty, 2)} • Delivered: ${fmt(mA.sumDelivered, 2)} • Pending: ${fmt(mA.sumPending, 2)}`;
 }
 
-// =================== CHARTS RENDERING (WITH DATALABELS & CROSS-FILTERING) ===================
+// =================== CHARTS RENDERING ===================
 const DATALABEL_CFG = {
   color: '#ffffff',
   backgroundColor: 'rgba(15, 23, 42, 0.86)',
@@ -2199,7 +2175,7 @@ function renderWatchlistTables(rows) {
 
   const globalCustDisp = new Map();
   activeRows.forEach(r => {
-    const prev = globalCustDisp.get(r.daysSinceDispatch);
+    const prev = globalCustDisp.get(r.customerKey);
     if (!globalCustDisp.has(r.customerKey)) {
       globalCustDisp.set(r.customerKey, r.daysSinceDispatch);
     } else if (prev !== undefined && r.daysSinceDispatch < prev) {
@@ -2250,15 +2226,9 @@ function renderWatchlistTables(rows) {
     const count60 = vc.orders60d.size;
     const totalItems = vc.items.size;
 
-    if (days > 90) {
-      lostList.push({ name: vc.name, days, qty: vc.qty });
-    }
-    if (days >= 30 && days <= 90) {
-      inactiveList.push({ name: vc.name, days, qty: vc.qty });
-    }
-    if (count60 <= maxFreq60) {
-      freqList.push({ name: vc.name, count60, totalOrder, totalItems, qty: vc.qty });
-    }
+    if (days > 90) lostList.push({ name: vc.name, days, qty: vc.qty });
+    if (days >= 30 && days <= 90) inactiveList.push({ name: vc.name, days, qty: vc.qty });
+    if (count60 <= maxFreq60) freqList.push({ name: vc.name, count60, totalOrder, totalItems, qty: vc.qty });
     if (vc.qty >= desiredQty) {
       desiredList.push({
         name: vc.name,
@@ -2359,10 +2329,11 @@ function initWatchlistSorts() {
   });
 }
 
-// =================== N-WAY BUILDER (UP TO 7 DIMENSIONS, ORDER & LINE ITEM QTY BASIS) ===================
+// =================== N-WAY BUILDER ===================
 const NWAY_DIMS = [
   { key: 'customer', label: 'CustomerName' },
   { key: 'orderId', label: 'OrderID' },
+  { key: 'enquiryRef', label: 'Enquiry Ref' },
   { key: 'salesExec', label: 'SalesExecutive' },
   { key: 'dispatchType', label: 'DispatchType' },
   { key: 'state', label: 'State' },
@@ -2499,7 +2470,7 @@ function renderNWay(rows, resetPage = true) {
   renderNWayPage();
 }
 
-// =================== TOP SPEC HELPER (RANKED STRICTLY BY SUM OF QTY) ===================
+// =================== TOP SPEC HELPER ===================
 function computeTopSpecByQty(specsMap) {
   let topSpec = '-';
   let maxQty = -1;
@@ -2515,7 +2486,7 @@ function computeTopSpecByQty(specsMap) {
   };
 }
 
-// =================== CUSTOMER INTELLIGENCE (ENQUIRIES -> LINE ITEMS -> QTY) ===================
+// =================== CUSTOMER INTELLIGENCE ===================
 function renderCustomerIntelPage() {
   const st = tableState.ci;
   const tbody = document.getElementById('customerIntelTbody');
@@ -2574,11 +2545,12 @@ function renderCustomerIntelPage() {
         </div>`;
       }).join('');
 
+      const enqActive = hasActiveCrossFilter('enquiryRef', og.enquiryRef);
       return `<div class="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono text-[11px] font-extrabold text-blue-900 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">${esc(og.orderId)} (${esc(fmtDateDMY(og.soDate))})</span>
-            <span class="font-mono text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">Enq Ref: ${esc(og.enquiryRef)}</span>
+            <span data-cf-dim="enquiryRef" data-cf-val="${esc(og.enquiryRef)}" title="Click to cross-filter by Enquiry Ref" class="cursor-pointer font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border transition ${enqActive ? 'bg-indigo-900 text-white border-indigo-900' : 'text-indigo-800 bg-indigo-50 border-indigo-200 hover:bg-indigo-100'}">Enq Ref: ${esc(og.enquiryRef)}</span>
           </div>
           <span class="text-xs font-extrabold text-slate-900 tabular-nums">Order Qty: ${fmt(og.totalQty, 2)} (${og.items.length} items)</span>
         </div>
@@ -3182,12 +3154,12 @@ document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
 const dateStamp = () => fmtDateDMY(new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
 
 function itemCsvHeaders() {
-  return ['CustomerName', 'OrderID', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'Agent', 'InvoiceNo', 'InvoiceDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
+  return ['CustomerName', 'OrderID', 'EnquiryRef', 'SoDate', 'ItemName', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'SKU', 'Rate', 'DispatchType', 'Agent', 'InvoiceNo', 'InvoiceDate', 'Qty', 'TotalDeliveredQty', 'PendingQty', 'Status'];
 }
 
 function itemToCsvRow(r) {
   return [
-    r.customer, r.orderId, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness,
+    r.customer, r.orderId, r.enquiryRef, fmtDateDMY(r.soDate), r.itemName, r.category, r.grade, r.thickness,
     r.width, r.length, r.sku, r.rate.toFixed(2), r.dispatchTypeHeader, r.agent, r.invoiceNo,
     fmtDateDMY(r.invoiceDate), r.qty.toFixed(2), r.totalDeliveredQty.toFixed(2), r.pendingQty.toFixed(2), r.itemStatus
   ];
@@ -3245,16 +3217,6 @@ document.getElementById('downloadExecPerfCsvBtn').addEventListener('click', () =
   triggerCsvDownload(`OrderToDispatch_Exec_Performance_${dateStamp()}.csv`,
     ['SalesExecutive', 'Orders', 'LineItems', 'OverallQty', 'Delivered', 'Pending', 'ShortClosed', 'Cancelled', 'DispatchPct', 'TopSpecHandledByQty'],
     sorted.map(e => [e.name, e.orderCount, e.itemCount, e.qty.toFixed(2), e.deliveredQty.toFixed(2), e.pendingQty.toFixed(2), e.shortClosedQty.toFixed(2), e.cancelledQty.toFixed(2), e.dispatchPct.toFixed(2), e.topSpec])
-  );
-});
-
-document.getElementById('downloadExecPerfCsvBtn').addEventListener('click', () => {
-  const st = tableState.execPerf;
-  if (!st.data.length) return;
-  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Exec_Performance_${dateStamp()}.csv`,
-    ['SalesExecutive', 'Orders', 'LineItems', 'OverallQty', 'Delivered', 'Pending', 'DispatchPct', 'TopSpecHandledByQty'],
-    sorted.map(e => [e.name, e.orderCount, e.itemCount, e.qty.toFixed(2), e.deliveredQty.toFixed(2), e.pendingQty.toFixed(2), e.dispatchPct.toFixed(2), e.topSpec])
   );
 });
 
