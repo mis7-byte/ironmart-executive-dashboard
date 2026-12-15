@@ -813,37 +813,88 @@ function hideBanner() {
   document.getElementById('statusBanner').classList.add('hidden');
 }
 
-// =================== DATE PARSING & FORMATTING (DD/MM/YYYY <-> YYYY-MM-DD) ===================
+// =================== DATE PARSING & FORMATTING (STRICT DD/MM/YYYY <-> YYYY-MM-DD) ===================
+function isValidCalendarYMD(y, m, d) {
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function toISODateStr(y, m, d) {
+  if (!isValidCalendarYMD(y, m, d)) return '';
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function excelSerialToISO(serial) {
+  const n = Number(serial);
+  if (!Number.isFinite(n) || n < 1 || n > 2958465) return '';
+  const utcMs = Date.UTC(1899, 11, 30) + Math.floor(n) * 86400000;
+  const dt = new Date(utcMs);
+  return toISODateStr(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
+
 function parseDateISO(val) {
-  if (!val) return '';
-  if (val instanceof Date && !isNaN(val.getTime())) {
-    const y = val.getFullYear();
-    const m = String(val.getMonth() + 1).padStart(2, '0');
-    const d = String(val.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+  if (val === null || val === undefined || val === '') return '';
+
+  if (typeof val === 'number') {
+    if (val >= 20000 && val <= 100000) return excelSerialToISO(val);
+    return '';
   }
+
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    return toISODateStr(val.getFullYear(), val.getMonth() + 1, val.getDate());
+  }
+
   const s = String(val).trim();
-  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!s || s === '-') return '';
+
+  const gvizMatch = s.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})(?:\s*,.*)?\)$/i);
+  if (gvizMatch) {
+    const y = parseInt(gvizMatch[1], 10);
+    const m = parseInt(gvizMatch[2], 10) + 1;
+    const d = parseInt(gvizMatch[3], 10);
+    return toISODateStr(y, m, d);
+  }
+
+  const datePart = s.split(/[T\s]+/)[0];
+
+  const isoMatch = datePart.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (isoMatch) {
-    return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+    return toISODateStr(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
   }
-  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+
+  // Strictly DD/MM/YYYY or DD-MM-YYYY (first part = day, second part = month)
+  const dmyMatch = datePart.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
   if (dmyMatch) {
-    const d = dmyMatch[1].padStart(2, '0');
-    const m = dmyMatch[2].padStart(2, '0');
-    let y = dmyMatch[3];
-    if (y.length === 2) y = (parseInt(y, 10) > 70 ? '19' : '20') + y;
-    return `${y}-${m}-${d}`;
+    const day = parseInt(dmyMatch[1], 10);
+    const month = parseInt(dmyMatch[2], 10);
+    let year = parseInt(dmyMatch[3], 10);
+    if (dmyMatch[3].length === 2) {
+      year = year > 70 ? 1900 + year : 2000 + year;
+    }
+    return toISODateStr(year, month, day);
   }
+
+  if (/^\d{5}(\.\d+)?$/.test(datePart)) {
+    return excelSerialToISO(parseFloat(datePart));
+  }
+
   const dt = new Date(s);
   if (!isNaN(dt.getTime())) {
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    return toISODateStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
   }
   return '';
 }
 
 function fmtDateDMY(iso) {
   if (!iso || iso === '-') return '-';
+  const parsed = parseDateISO(iso);
+  if (parsed) {
+    const m = parsed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  }
   const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
 }
@@ -854,10 +905,8 @@ function parseDMYToISO(txt) {
   const day = parseInt(m[1], 10);
   const mon = parseInt(m[2], 10);
   const yr = parseInt(m[3], 10);
-  if (mon < 1 || mon > 12 || day < 1 || day > 31 || yr < 1900 || yr > 2100) return null;
-  const dt = new Date(Date.UTC(yr, mon - 1, day));
-  if (dt.getUTCFullYear() !== yr || dt.getUTCMonth() !== mon - 1 || dt.getUTCDate() !== day) return null;
-  return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const iso = toISODateStr(yr, mon, day);
+  return iso || null;
 }
 
 function parseIsoDayUtcMs(iso) {
@@ -974,7 +1023,22 @@ function parseFeedResponse(txt) {
   return (json.table.rows || []).map(r => {
     const obj = {};
     (r.c || []).forEach((cell, i) => {
-      obj[cols[i]] = cell ? (cell.f !== undefined && cell.v instanceof Date ? cell.v : cell.v) : '';
+      if (!cell) {
+        obj[cols[i]] = '';
+        return;
+      }
+      const formattedStr = typeof cell.f === 'string' ? cell.f.trim() : '';
+      const rawVal = cell.v;
+      const isDateLike = rawVal instanceof Date || (typeof rawVal === 'string' && /^Date\(/i.test(rawVal.trim()));
+
+      if (isDateLike && formattedStr) {
+        const fromFormatted = parseDateISO(formattedStr);
+        obj[cols[i]] = fromFormatted || rawVal;
+      } else if (formattedStr && /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(formattedStr) && (rawVal === null || rawVal === undefined || typeof rawVal === 'number' || typeof rawVal === 'string')) {
+        obj[cols[i]] = parseDateISO(formattedStr) || rawVal;
+      } else {
+        obj[cols[i]] = rawVal !== undefined && rawVal !== null ? rawVal : formattedStr;
+      }
     });
     return obj;
   });
@@ -992,71 +1056,71 @@ async function fetchWorkbookTabRows(tabName) {
 function getWorkspacePreviewTables() {
   return {
     salesOrder: [
-      { OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
-      { OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
-      { OrderID: 'b1d24e25', EnquiryID: 'ENQ-203', CustomerName: 'MEENA METALLICS', SODate: '2026-12-07', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', State: 'Chhattisgarh', City: 'Bhilai', Agent: 'DIRECT' },
-      { OrderID: '459f3042', EnquiryID: 'ENQ-204', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
-      { OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Durg', Agent: 'DIRECT' },
-      { OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', State: 'Madhya Pradesh', City: 'Indore', Agent: 'DIRECT' },
-      { OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
-      { OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' }
+      { OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
+      { OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
+      { OrderID: 'b1d24e25', EnquiryID: 'ENQ-203', CustomerName: 'MEENA METALLICS', SODate: '07/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', State: 'Chhattisgarh', City: 'Bhilai', Agent: 'DIRECT' },
+      { OrderID: '459f3042', EnquiryID: 'ENQ-204', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
+      { OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', State: 'Chhattisgarh', City: 'Durg', Agent: 'DIRECT' },
+      { OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '12/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', State: 'Madhya Pradesh', City: 'Indore', Agent: 'DIRECT' },
+      { OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' },
+      { OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS INFRATECH PVT. LTD. (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', State: 'Chhattisgarh', City: 'Raipur', Agent: 'DIRECT' }
     ],
     orderDetails: [
-      { DetailID: 'd78aacaf', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM E250BR 1500X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: 2500, SKU: 'HR05BR0508', Qty: 5.65, Pcs: 2, Rate: 57354, Amount: 324050.1, TotalDeliveredQty: 5, PendingQty: 0.65, ItemStatus: 'Short Closed' },
-      { DetailID: 'c6e9c330', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: 2200, SKU: 'HR05BR0R0R', Qty: 7, Pcs: 2, Rate: 57354, Amount: 401478, TotalDeliveredQty: 6, PendingQty: 1, ItemStatus: 'Short Closed' },
-      { DetailID: 'd8624337', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: 'COIL 08MM E250BR 1830', Category: 'COIL', Grade: 'E250BR', MM: 8, Width: 1830, Length: '', SKU: 'CO08BR060R', Qty: 21, Pcs: 1, Rate: 62000, Amount: 1302000, TotalDeliveredQty: 21.1, PendingQty: -0.1, ItemStatus: 'Fully Dispatched' },
-      { DetailID: '139b6bf6', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '08MM E350BR 1500X5000', Category: 'HT PLATE', Grade: 'E350BR', MM: 8, Width: 1500, Length: 5000, SKU: 'HT08BR0516', Qty: 12, Pcs: 3, Rate: 63945, Amount: 767340, TotalDeliveredQty: 0, PendingQty: 12, ItemStatus: 'Cancelled' },
-      { DetailID: '314caf18', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 2500, Length: '1500/2000', SKU: 'HR05BR0R0R', Qty: 2.54, Pcs: 2, Rate: 56345, Amount: 143116.3, TotalDeliveredQty: 2, PendingQty: 0.54, ItemStatus: 'Partially Dispatched' },
-      { DetailID: 'ded95de0', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1250X6300', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1250, Length: 6300, SKU: 'HR10BR0421', Qty: 5, Pcs: '', Rate: 61075, Amount: 305375, TotalDeliveredQty: 5, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
-      { DetailID: 'c991b2bb', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '1.6M RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 1.6, Width: 1250, Length: '3566/5060', SKU: 'HR1.6BR0R0R', Qty: 6, Pcs: '', Rate: 62075, Amount: 372450, TotalDeliveredQty: 5.8, PendingQty: 0.2, ItemStatus: 'Short Closed' },
-      { DetailID: '1782152e', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: 'ANGLE 40X5MM', Category: 'ANGLE', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'AN400520', Qty: 0.67, Pcs: 6, Rate: 45675, Amount: 30602.25, TotalDeliveredQty: 0, PendingQty: 0.67, ItemStatus: 'Cancelled' },
-      { DetailID: 'e1444819', OrderID: 'b1d24e25', EnquiryID: 'ENQ-203', CustomerName: 'MEENA METALLICS', SODate: '2026-12-07', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: 'CR SHEET 02MMX1250X2500', Category: 'CR SHEET', Grade: 'E250BR', MM: 2, Width: 1250, Length: 2500, SKU: 'CR02BR0408', Qty: 5, Pcs: 2, Rate: 56453, Amount: 282265, TotalDeliveredQty: 4, PendingQty: 1, ItemStatus: 'Partially Dispatched' },
-      { DetailID: 'cd71a7b6', OrderID: '459f3042', EnquiryID: 'ENQ-204', CustomerName: 'A J INDUSTRIES', SODate: '2026-12-09', DispatchType: 'EX', SalesExecutive: 'DIPESH SAHU', ItemName: '12MM R260BQ 2000X6000', Category: 'BQ PLATE', Grade: 'R260', MM: 12, Width: 2000, Length: 6000, SKU: 'BQ12SQ0220', Qty: 3, Pcs: '', Rate: 57456, Amount: 172368, TotalDeliveredQty: 0, PendingQty: 3, ItemStatus: 'Pending' },
-      { DetailID: '03c3c206', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '05MM E250BR 1830X3050', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1830, Length: 3050, SKU: 'HR05BR0610', Qty: 30, Pcs: 47, Rate: 57456, Amount: 1723680, TotalDeliveredQty: 30.09, PendingQty: -0.09, ItemStatus: 'Fully Dispatched' },
-      { DetailID: 'c9f22880', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '14MM E250BR 2500X9000', Category: 'PM PLATE', Grade: 'E250BR', MM: 14, Width: 2500, Length: 9000, SKU: 'PM14BR2590', Qty: 20, Pcs: '', Rate: 59736, Amount: 1194720, TotalDeliveredQty: 17, PendingQty: 3, ItemStatus: 'Partially Dispatched' },
-      { DetailID: '43cbafc5', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: 'FLAT 40X5MM', Category: 'FLAT', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'FT400520', Qty: 0.5, Pcs: '', Rate: 62934, Amount: 31467, TotalDeliveredQty: 0, PendingQty: 0.5, ItemStatus: 'Pending' },
-      { DetailID: '6450ef8a', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '12MM E350BR 1500X2500', Category: 'HT PLATE', Grade: 'E350BR', MM: 12, Width: 1500, Length: 2500, SKU: 'HT12BR0508', Qty: 7, Pcs: '', Rate: 63745, Amount: 446215, TotalDeliveredQty: 5, PendingQty: 2, ItemStatus: 'Short Closed' },
-      { DetailID: 'e37d3775', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '28MM ROUNDS', Category: 'ROUND', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'ROUNDS28MM', Qty: 1.2, Pcs: '', Rate: 57354, Amount: 68824.8, TotalDeliveredQty: 0, PendingQty: 1.2, ItemStatus: 'Cancelled' },
-      { DetailID: '95b66ed1', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: '12MM E250BR 2500X10000', Category: 'PM PLATE', Grade: 'E250BR', MM: 12, Width: 2500, Length: 10000, SKU: 'PM12BR2510', Qty: 23, Pcs: 2, Rate: 65000, Amount: 1495000, TotalDeliveredQty: 23.09, PendingQty: -0.09, ItemStatus: 'Fully Dispatched' },
-      { DetailID: '15d4074e', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: 'CHQ 08MM E250BR 1250X12000', Category: 'CHQ PLATE', Grade: 'E250BR', MM: 8, Width: 1250, Length: 12000, SKU: 'CQ08BR0412', Qty: 11, Pcs: '', Rate: 59635, Amount: 655985, TotalDeliveredQty: 0, PendingQty: 11, ItemStatus: 'Pending' },
-      { DetailID: '63243d0e', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '2026-12-12', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: '2432/5343', SKU: 'HR05BR0R0R', Qty: 12, Pcs: 2, Rate: 57465, Amount: 689580, TotalDeliveredQty: 11.98, PendingQty: 0.02, ItemStatus: 'Partially Dispatched' },
-      { DetailID: '04b1aa80', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '08MM E250BR 1250X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 8, Width: 1250, Length: 2500, SKU: 'HR08BR0408', Qty: 1.178, Pcs: '', Rate: 61100, Amount: 71975.8, TotalDeliveredQty: 1.17, PendingQty: 0.008, ItemStatus: 'Short Closed' },
-      { DetailID: '0a9a2789', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '16MM E250BR 1250X2500', Category: 'HR PLATE', Grade: 'E250BR', MM: 16, Width: 1250, Length: 2500, SKU: 'HR16BR0408', Qty: 1.57, Pcs: '', Rate: 62900, Amount: 98753, TotalDeliveredQty: 1.65, PendingQty: -0.08, ItemStatus: 'Fully Dispatched' },
-      { DetailID: 'f5042aeb', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1500X5000', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1500, Length: 5000, SKU: 'HR10BR0516', Qty: 3, Pcs: '', Rate: 58676, Amount: 176028, TotalDeliveredQty: 3, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
-      { DetailID: '56cc8d88', OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '03MM E250BR 1250X6300', Category: 'HR SHEET', Grade: 'E250BR', MM: 3, Width: 1250, Length: 6300, SKU: 'HR03BR0421', Qty: 2.5, Pcs: '', Rate: 62075, Amount: 155187.5, TotalDeliveredQty: 0, PendingQty: 2.5, ItemStatus: 'Pending' },
-      { DetailID: 'bae54714', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '2026-12-10', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: 'COIL 05MM E250BR 1500', Category: 'COIL', Grade: 'E250BR', MM: 5, Width: 1500, Length: '', SKU: 'CO05BR050R', Qty: 20, Pcs: '', Rate: 62745, Amount: 1254900, TotalDeliveredQty: 0, PendingQty: 20, ItemStatus: 'Pending' },
-      { DetailID: '77ae81e8', OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS', SODate: '2026-12-14', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '20MM E250BR 1500X6300', Category: 'HR PLATE', Grade: 'E250BR', MM: 20, Width: 1500, Length: 6300, SKU: 'HR20BR0521', Qty: 1.52, Pcs: '', Rate: 63575, Amount: 96634, TotalDeliveredQty: 0, PendingQty: 1.52, ItemStatus: 'Pending' }
+      { DetailID: 'd78aacaf', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM E250BR 1500X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: 2500, SKU: 'HR05BR0508', Qty: 5.65, Pcs: 2, Rate: 57354, Amount: 324050.1, TotalDeliveredQty: 5, PendingQty: 0.65, ItemStatus: 'Short Closed' },
+      { DetailID: 'c6e9c330', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: 2200, SKU: 'HR05BR0R0R', Qty: 7, Pcs: 2, Rate: 57354, Amount: 401478, TotalDeliveredQty: 6, PendingQty: 1, ItemStatus: 'Short Closed' },
+      { DetailID: 'd8624337', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: 'COIL 08MM E250BR 1830', Category: 'COIL', Grade: 'E250BR', MM: 8, Width: 1830, Length: '', SKU: 'CO08BR060R', Qty: 21, Pcs: 1, Rate: 62000, Amount: 1302000, TotalDeliveredQty: 21.1, PendingQty: -0.1, ItemStatus: 'Fully Dispatched' },
+      { DetailID: '139b6bf6', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '08MM E350BR 1500X5000', Category: 'HT PLATE', Grade: 'E350BR', MM: 8, Width: 1500, Length: 5000, SKU: 'HT08BR0516', Qty: 12, Pcs: 3, Rate: 63945, Amount: 767340, TotalDeliveredQty: 0, PendingQty: 12, ItemStatus: 'Cancelled' },
+      { DetailID: '314caf18', OrderID: '03c22386', EnquiryID: 'ENQ-201', CustomerName: 'A K CONSTRUCTIONS', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 2500, Length: '1500/2000', SKU: 'HR05BR0R0R', Qty: 2.54, Pcs: 2, Rate: 56345, Amount: 143116.3, TotalDeliveredQty: 2, PendingQty: 0.54, ItemStatus: 'Partially Dispatched' },
+      { DetailID: 'ded95de0', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1250X6300', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1250, Length: 6300, SKU: 'HR10BR0421', Qty: 5, Pcs: '', Rate: 61075, Amount: 305375, TotalDeliveredQty: 5, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
+      { DetailID: 'c991b2bb', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '1.6M RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 1.6, Width: 1250, Length: '3566/5060', SKU: 'HR1.6BR0R0R', Qty: 6, Pcs: '', Rate: 62075, Amount: 372450, TotalDeliveredQty: 5.8, PendingQty: 0.2, ItemStatus: 'Short Closed' },
+      { DetailID: '1782152e', OrderID: '116bdcd7', EnquiryID: 'ENQ-202', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: 'ANGLE 40X5MM', Category: 'ANGLE', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'AN400520', Qty: 0.67, Pcs: 6, Rate: 45675, Amount: 30602.25, TotalDeliveredQty: 0, PendingQty: 0.67, ItemStatus: 'Cancelled' },
+      { DetailID: 'e1444819', OrderID: 'b1d24e25', EnquiryID: 'ENQ-203', CustomerName: 'MEENA METALLICS', SODate: '07/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: 'CR SHEET 02MMX1250X2500', Category: 'CR SHEET', Grade: 'E250BR', MM: 2, Width: 1250, Length: 2500, SKU: 'CR02BR0408', Qty: 5, Pcs: 2, Rate: 56453, Amount: 282265, TotalDeliveredQty: 4, PendingQty: 1, ItemStatus: 'Partially Dispatched' },
+      { DetailID: 'cd71a7b6', OrderID: '459f3042', EnquiryID: 'ENQ-204', CustomerName: 'A J INDUSTRIES', SODate: '09/12/2026', DispatchType: 'EX', SalesExecutive: 'DIPESH SAHU', ItemName: '12MM R260BQ 2000X6000', Category: 'BQ PLATE', Grade: 'R260', MM: 12, Width: 2000, Length: 6000, SKU: 'BQ12SQ0220', Qty: 3, Pcs: '', Rate: 57456, Amount: 172368, TotalDeliveredQty: 0, PendingQty: 3, ItemStatus: 'Pending' },
+      { DetailID: '03c3c206', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '05MM E250BR 1830X3050', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1830, Length: 3050, SKU: 'HR05BR0610', Qty: 30, Pcs: 47, Rate: 57456, Amount: 1723680, TotalDeliveredQty: 30.09, PendingQty: -0.09, ItemStatus: 'Fully Dispatched' },
+      { DetailID: 'c9f22880', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '14MM E250BR 2500X9000', Category: 'PM PLATE', Grade: 'E250BR', MM: 14, Width: 2500, Length: 9000, SKU: 'PM14BR2590', Qty: 20, Pcs: '', Rate: 59736, Amount: 1194720, TotalDeliveredQty: 17, PendingQty: 3, ItemStatus: 'Partially Dispatched' },
+      { DetailID: '43cbafc5', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: 'FLAT 40X5MM', Category: 'FLAT', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'FT400520', Qty: 0.5, Pcs: '', Rate: 62934, Amount: 31467, TotalDeliveredQty: 0, PendingQty: 0.5, ItemStatus: 'Pending' },
+      { DetailID: '6450ef8a', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '12MM E350BR 1500X2500', Category: 'HT PLATE', Grade: 'E350BR', MM: 12, Width: 1500, Length: 2500, SKU: 'HT12BR0508', Qty: 7, Pcs: '', Rate: 63745, Amount: 446215, TotalDeliveredQty: 5, PendingQty: 2, ItemStatus: 'Short Closed' },
+      { DetailID: 'e37d3775', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: '28MM ROUNDS', Category: 'ROUND', Grade: '.', MM: 0, Width: 0, Length: 0, SKU: 'ROUNDS28MM', Qty: 1.2, Pcs: '', Rate: 57354, Amount: 68824.8, TotalDeliveredQty: 0, PendingQty: 1.2, ItemStatus: 'Cancelled' },
+      { DetailID: '95b66ed1', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '12/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: '12MM E250BR 2500X10000', Category: 'PM PLATE', Grade: 'E250BR', MM: 12, Width: 2500, Length: 10000, SKU: 'PM12BR2510', Qty: 23, Pcs: 2, Rate: 65000, Amount: 1495000, TotalDeliveredQty: 23.09, PendingQty: -0.09, ItemStatus: 'Fully Dispatched' },
+      { DetailID: '15d4074e', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '12/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: 'CHQ 08MM E250BR 1250X12000', Category: 'CHQ PLATE', Grade: 'E250BR', MM: 8, Width: 1250, Length: 12000, SKU: 'CQ08BR0412', Qty: 11, Pcs: '', Rate: 59635, Amount: 655985, TotalDeliveredQty: 0, PendingQty: 11, ItemStatus: 'Pending' },
+      { DetailID: '63243d0e', OrderID: 'b36dc22d', EnquiryID: 'ENQ-206', CustomerName: 'PRATEEK TRADING', SODate: '12/12/2026', DispatchType: 'FOR', SalesExecutive: 'AKASH DEWAN', ItemName: '05MM RANDOM', Category: 'HR SHEET', Grade: 'E250BR', MM: 5, Width: 1500, Length: '2432/5343', SKU: 'HR05BR0R0R', Qty: 12, Pcs: 2, Rate: 57465, Amount: 689580, TotalDeliveredQty: 11.98, PendingQty: 0.02, ItemStatus: 'Partially Dispatched' },
+      { DetailID: '04b1aa80', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '08MM E250BR 1250X2500', Category: 'HR SHEET', Grade: 'E250BR', MM: 8, Width: 1250, Length: 2500, SKU: 'HR08BR0408', Qty: 1.178, Pcs: '', Rate: 61100, Amount: 71975.8, TotalDeliveredQty: 1.17, PendingQty: 0.008, ItemStatus: 'Short Closed' },
+      { DetailID: '0a9a2789', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '16MM E250BR 1250X2500', Category: 'HR PLATE', Grade: 'E250BR', MM: 16, Width: 1250, Length: 2500, SKU: 'HR16BR0408', Qty: 1.57, Pcs: '', Rate: 62900, Amount: 98753, TotalDeliveredQty: 1.65, PendingQty: -0.08, ItemStatus: 'Fully Dispatched' },
+      { DetailID: 'f5042aeb', OrderID: 'ab7b182e', EnquiryID: 'ENQ-207', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'SHESHMANI', ItemName: '10MM E250BR 1500X5000', Category: 'HR PLATE', Grade: 'E250BR', MM: 10, Width: 1500, Length: 5000, SKU: 'HR10BR0516', Qty: 3, Pcs: '', Rate: 58676, Amount: 176028, TotalDeliveredQty: 3, PendingQty: 0, ItemStatus: 'Fully Dispatched' },
+      { DetailID: '56cc8d88', OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS INFRATECH PVT. LTD. (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '03MM E250BR 1250X6300', Category: 'HR SHEET', Grade: 'E250BR', MM: 3, Width: 1250, Length: 6300, SKU: 'HR03BR0421', Qty: 2.5, Pcs: '', Rate: 62075, Amount: 155187.5, TotalDeliveredQty: 0, PendingQty: 2.5, ItemStatus: 'Pending' },
+      { DetailID: 'bae54714', OrderID: '74d65345', EnquiryID: 'ENQ-205', CustomerName: 'MANISH INDUSTRIES', SODate: '10/12/2026', DispatchType: 'FOR', SalesExecutive: 'DIPESH SAHU', ItemName: 'COIL 05MM E250BR 1500', Category: 'COIL', Grade: 'E250BR', MM: 5, Width: 1500, Length: '', SKU: 'CO05BR050R', Qty: 20, Pcs: '', Rate: 62745, Amount: 1254900, TotalDeliveredQty: 0, PendingQty: 20, ItemStatus: 'Pending' },
+      { DetailID: '77ae81e8', OrderID: '0d738494', EnquiryID: 'ENQ-208', CustomerName: 'VYJ JAINSONS INFRATECH PVT. LTD. (RAIPUR)', SODate: '14/12/2026', DispatchType: 'EX', SalesExecutive: 'DEEPANKER SAHU', ItemName: '20MM E250BR 1500X6300', Category: 'HR PLATE', Grade: 'E250BR', MM: 20, Width: 1500, Length: 6300, SKU: 'HR20BR0521', Qty: 1.52, Pcs: '', Rate: 63575, Amount: 96634, TotalDeliveredQty: 0, PendingQty: 1.52, ItemStatus: 'Pending' }
     ],
     dispatchHeader: [
-      { DispatchID: '5d137423', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '2026-12-09', SelectedItems: 'd78aacaf , c6e9c330', InvoiceNo: '' },
-      { DispatchID: '90323532', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '2026-12-09', SelectedItems: 'd8624337', InvoiceNo: '' },
-      { DispatchID: '334fa0a7', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '2026-12-09', SelectedItems: '314caf18', InvoiceNo: '' },
-      { DispatchID: '25fe10c1', OrderID: '116bdcd7', CustomerName: 'A J INDUSTRIES', VehicleInDate: '2026-12-09', SelectedItems: 'ded95de0 , c991b2bb', InvoiceNo: '' },
-      { DispatchID: '10ef10e9', OrderID: 'b1d24e25', CustomerName: 'MEENA METALLICS', VehicleInDate: '2026-12-10', SelectedItems: 'e1444819', InvoiceNo: 'inv5634' },
-      { DispatchID: '9fbb551f', OrderID: '74d65345', CustomerName: 'MANISH INDUSTRIES', VehicleInDate: '2026-12-11', SelectedItems: '03c3c206 , c9f22880', InvoiceNo: 'inv-26' },
-      { DispatchID: '3585e30d', OrderID: '74d65345', CustomerName: 'MANISH INDUSTRIES', VehicleInDate: '2026-12-11', SelectedItems: '6450ef8a', InvoiceNo: '756' },
-      { DispatchID: 'ae25582f', OrderID: 'b36dc22d', CustomerName: 'PRATEEK TRADING', VehicleInDate: '2026-12-12', SelectedItems: '95b66ed1', InvoiceNo: '63' },
-      { DispatchID: '2ce7ca49', OrderID: 'b36dc22d', CustomerName: 'PRATEEK TRADING', VehicleInDate: '2026-12-13', SelectedItems: '63243d0e', InvoiceNo: '788' },
-      { DispatchID: '182cd4cb', OrderID: 'ab7b182e', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', VehicleInDate: '2026-12-14', SelectedItems: '04b1aa80 , 0a9a2789', InvoiceNo: '67' },
-      { DispatchID: '02d631c9', OrderID: 'ab7b182e', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', VehicleInDate: '2026-12-14', SelectedItems: 'f5042aeb', InvoiceNo: '99' },
-      { DispatchID: '7c3da0ea', OrderID: '0d738494', CustomerName: 'VYJ JAINSONS', VehicleInDate: '2026-12-14', SelectedItems: '56cc8d88 , 77ae81e8', InvoiceNo: '5772' }
+      { DispatchID: '5d137423', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '09/12/2026', SelectedItems: 'd78aacaf , c6e9c330', InvoiceNo: '' },
+      { DispatchID: '90323532', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '09/12/2026', SelectedItems: 'd8624337', InvoiceNo: '' },
+      { DispatchID: '334fa0a7', OrderID: '03c22386', CustomerName: 'A K CONSTRUCTIONS', VehicleInDate: '09/12/2026', SelectedItems: '314caf18', InvoiceNo: '' },
+      { DispatchID: '25fe10c1', OrderID: '116bdcd7', CustomerName: 'A J INDUSTRIES', VehicleInDate: '09/12/2026', SelectedItems: 'ded95de0 , c991b2bb', InvoiceNo: '' },
+      { DispatchID: '10ef10e9', OrderID: 'b1d24e25', CustomerName: 'MEENA METALLICS', VehicleInDate: '10/12/2026', SelectedItems: 'e1444819', InvoiceNo: 'inv5634' },
+      { DispatchID: '9fbb551f', OrderID: '74d65345', CustomerName: 'MANISH INDUSTRIES', VehicleInDate: '11/12/2026', SelectedItems: '03c3c206 , c9f22880', InvoiceNo: 'inv-26' },
+      { DispatchID: '3585e30d', OrderID: '74d65345', CustomerName: 'MANISH INDUSTRIES', VehicleInDate: '11/12/2026', SelectedItems: '6450ef8a', InvoiceNo: '756' },
+      { DispatchID: 'ae25582f', OrderID: 'b36dc22d', CustomerName: 'PRATEEK TRADING', VehicleInDate: '12/12/2026', SelectedItems: '95b66ed1', InvoiceNo: '63' },
+      { DispatchID: '2ce7ca49', OrderID: 'b36dc22d', CustomerName: 'PRATEEK TRADING', VehicleInDate: '13/12/2026', SelectedItems: '63243d0e', InvoiceNo: '788' },
+      { DispatchID: '182cd4cb', OrderID: 'ab7b182e', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', VehicleInDate: '14/12/2026', SelectedItems: '04b1aa80 , 0a9a2789', InvoiceNo: '67' },
+      { DispatchID: '02d631c9', OrderID: 'ab7b182e', CustomerName: 'HARMET INDUSTRIES (RAIPUR)', VehicleInDate: '14/12/2026', SelectedItems: 'f5042aeb', InvoiceNo: '99' },
+      { DispatchID: '7c3da0ea', OrderID: '0d738494', CustomerName: 'VYJ JAINSONS INFRATECH PVT. LTD. (RAIPUR)', VehicleInDate: '14/12/2026', SelectedItems: '56cc8d88 , 77ae81e8', InvoiceNo: '5772' }
     ],
     dispatchItems: [
-      { DispatchItemID: 'DI-1', DispatchID: '5d137423', OrderID: '03c22386', DetailID: 'd78aacaf', VehicleInDate: '2026-12-09', DispatchedQty: 5 },
-      { DispatchItemID: 'DI-2', DispatchID: '5d137423', OrderID: '03c22386', DetailID: 'c6e9c330', VehicleInDate: '2026-12-09', DispatchedQty: 6 },
-      { DispatchItemID: 'DI-3', DispatchID: '90323532', OrderID: '03c22386', DetailID: 'd8624337', VehicleInDate: '2026-12-09', DispatchedQty: 21.1 },
-      { DispatchItemID: 'DI-4', DispatchID: '334fa0a7', OrderID: '03c22386', DetailID: '314caf18', VehicleInDate: '2026-12-09', DispatchedQty: 2 },
-      { DispatchItemID: 'DI-5', DispatchID: '25fe10c1', OrderID: '116bdcd7', DetailID: 'ded95de0', VehicleInDate: '2026-12-09', DispatchedQty: 5 },
-      { DispatchItemID: 'DI-6', DispatchID: '25fe10c1', OrderID: '116bdcd7', DetailID: 'c991b2bb', VehicleInDate: '2026-12-09', DispatchedQty: 5.8 },
-      { DispatchItemID: 'DI-7', DispatchID: '10ef10e9', OrderID: 'b1d24e25', DetailID: 'e1444819', VehicleInDate: '2026-12-10', DispatchedQty: 4 },
-      { DispatchItemID: 'DI-8', DispatchID: '9fbb551f', OrderID: '74d65345', DetailID: '03c3c206', VehicleInDate: '2026-12-11', DispatchedQty: 30.09 },
-      { DispatchItemID: 'DI-9', DispatchID: '9fbb551f', OrderID: '74d65345', DetailID: 'c9f22880', VehicleInDate: '2026-12-11', DispatchedQty: 17 },
-      { DispatchItemID: 'DI-10', DispatchID: '3585e30d', OrderID: '74d65345', DetailID: '6450ef8a', VehicleInDate: '2026-12-11', DispatchedQty: 5 },
-      { DispatchItemID: 'DI-11', DispatchID: 'ae25582f', OrderID: 'b36dc22d', DetailID: '95b66ed1', VehicleInDate: '2026-12-12', DispatchedQty: 23.09 },
-      { DispatchItemID: 'DI-12', DispatchID: '2ce7ca49', OrderID: 'b36dc22d', DetailID: '63243d0e', VehicleInDate: '2026-12-13', DispatchedQty: 11.98 },
-      { DispatchItemID: 'DI-13', DispatchID: '182cd4cb', OrderID: 'ab7b182e', DetailID: '04b1aa80', VehicleInDate: '2026-12-14', DispatchedQty: 1.17 },
-      { DispatchItemID: 'DI-14', DispatchID: '182cd4cb', OrderID: 'ab7b182e', DetailID: '0a9a2789', VehicleInDate: '2026-12-14', DispatchedQty: 1.65 },
-      { DispatchItemID: 'DI-15', DispatchID: '02d631c9', OrderID: 'ab7b182e', DetailID: 'f5042aeb', VehicleInDate: '2026-12-14', DispatchedQty: 3 }
+      { DispatchItemID: 'DI-1', DispatchID: '5d137423', OrderID: '03c22386', DetailID: 'd78aacaf', VehicleInDate: '09/12/2026', DispatchedQty: 5 },
+      { DispatchItemID: 'DI-2', DispatchID: '5d137423', OrderID: '03c22386', DetailID: 'c6e9c330', VehicleInDate: '09/12/2026', DispatchedQty: 6 },
+      { DispatchItemID: 'DI-3', DispatchID: '90323532', OrderID: '03c22386', DetailID: 'd8624337', VehicleInDate: '09/12/2026', DispatchedQty: 21.1 },
+      { DispatchItemID: 'DI-4', DispatchID: '334fa0a7', OrderID: '03c22386', DetailID: '314caf18', VehicleInDate: '09/12/2026', DispatchedQty: 2 },
+      { DispatchItemID: 'DI-5', DispatchID: '25fe10c1', OrderID: '116bdcd7', DetailID: 'ded95de0', VehicleInDate: '09/12/2026', DispatchedQty: 5 },
+      { DispatchItemID: 'DI-6', DispatchID: '25fe10c1', OrderID: '116bdcd7', DetailID: 'c991b2bb', VehicleInDate: '09/12/2026', DispatchedQty: 5.8 },
+      { DispatchItemID: 'DI-7', DispatchID: '10ef10e9', OrderID: 'b1d24e25', DetailID: 'e1444819', VehicleInDate: '10/12/2026', DispatchedQty: 4 },
+      { DispatchItemID: 'DI-8', DispatchID: '9fbb551f', OrderID: '74d65345', DetailID: '03c3c206', VehicleInDate: '11/12/2026', DispatchedQty: 30.09 },
+      { DispatchItemID: 'DI-9', DispatchID: '9fbb551f', OrderID: '74d65345', DetailID: 'c9f22880', VehicleInDate: '11/12/2026', DispatchedQty: 17 },
+      { DispatchItemID: 'DI-10', DispatchID: '3585e30d', OrderID: '74d65345', DetailID: '6450ef8a', VehicleInDate: '11/12/2026', DispatchedQty: 5 },
+      { DispatchItemID: 'DI-11', DispatchID: 'ae25582f', OrderID: 'b36dc22d', DetailID: '95b66ed1', VehicleInDate: '12/12/2026', DispatchedQty: 23.09 },
+      { DispatchItemID: 'DI-12', DispatchID: '2ce7ca49', OrderID: 'b36dc22d', DetailID: '63243d0e', VehicleInDate: '13/12/2026', DispatchedQty: 11.98 },
+      { DispatchItemID: 'DI-13', DispatchID: '182cd4cb', OrderID: 'ab7b182e', DetailID: '04b1aa80', VehicleInDate: '14/12/2026', DispatchedQty: 1.17 },
+      { DispatchItemID: 'DI-14', DispatchID: '182cd4cb', OrderID: 'ab7b182e', DetailID: '0a9a2789', VehicleInDate: '14/12/2026', DispatchedQty: 1.65 },
+      { DispatchItemID: 'DI-15', DispatchID: '02d631c9', OrderID: 'ab7b182e', DetailID: 'f5042aeb', VehicleInDate: '14/12/2026', DispatchedQty: 3 }
     ],
     enquiry: []
   };
@@ -1065,6 +1129,9 @@ function getWorkspacePreviewTables() {
 // =================== SELECTED ITEMS PARSER ===================
 function parseSelectedItemsList(rawSelected) {
   if (rawSelected === null || rawSelected === undefined) return [];
+  if (Array.isArray(rawSelected)) {
+    return rawSelected.flatMap(item => parseSelectedItemsList(item));
+  }
   return String(rawSelected)
     .split(/[,;|\r\n]+/)
     .map(tok => tok.trim())
@@ -1139,16 +1206,17 @@ function buildNormalizedDataset(tables) {
   });
 
   const dhByDispatchId = new Map();
-  // Map DetailID (case-insensitive normalized key) -> array of matching DispatchHeader entries
   const headersBySelectedDetailId = new Map();
 
   dispatchHeaderRows.forEach(r => {
     const did = String(getField(r, ['DispatchID', 'DispatchId', 'dispatch_id', 'ID'], '')).trim();
     if (did) dhByDispatchId.set(did, r);
 
-    const invNo = String(getField(r, ['InvoiceNo', 'Invoice No', 'BillNo'], '')).trim();
-    const vehInDate = parseDateISO(getField(r, ['VehicleInDate', 'Vehicle In Date', 'InvoiceDate', 'DispatchDate'], ''));
-    const selectedRaw = getField(r, ['SelectedItems', 'Selected Items', 'selected_items'], '');
+    const invNo = String(getField(r, ['InvoiceNo', 'Invoice No', 'BillNo', 'Invoice_No'], '')).trim();
+    const vehInDate = parseDateISO(
+      getField(r, ['VehicleInDate', 'Vehicle In Date', 'Vehicle_In_Date', 'InvoiceDate', 'Invoice Date', 'DispatchDate', 'Dispatch Date'], '')
+    );
+    const selectedRaw = getField(r, ['SelectedItems', 'Selected Items', 'selected_items', 'SelectedItemIDs'], '');
     const tokens = parseSelectedItemsList(selectedRaw);
 
     tokens.forEach(tok => {
@@ -1167,21 +1235,33 @@ function buildNormalizedDataset(tables) {
 
   const dispatchItemsByDetailId = new Map();
   dispatchItemsRows.forEach(di => {
-    const detailId = String(getField(di, ['DetailID', 'DetailId', 'detail_id', 'OrderDetailID'], '')).trim();
+    const detailId = String(getField(di, ['DetailID', 'DetailId', 'detail_id', 'OrderDetailID', 'Order_Detail_ID'], '')).trim();
     const did = String(getField(di, ['DispatchID', 'DispatchId', 'dispatch_id'], '')).trim();
     const dh = did ? dhByDispatchId.get(did) : null;
+    const dhVehDate = dh ? parseDateISO(getField(dh, ['VehicleInDate', 'Vehicle In Date', 'Vehicle_In_Date', 'InvoiceDate', 'Invoice Date', 'DispatchDate'], '')) : '';
+    const dhInvNo = dh ? String(getField(dh, ['InvoiceNo', 'Invoice No', 'BillNo', 'Invoice_No'], '')).trim() : '';
+
     const dispQty = roundQty3(num(getField(di, ['DispatchedQty', 'Dispatched Qty', 'DeliveredQty', 'Qty', 'dispatched_qty'], 0), 0) || 0);
-    const dispDate = parseDateISO(getField(di, ['VehicleInDate', 'Vehicle In Date', 'InvoiceDate', 'DispatchDate'], '')) || (dh ? parseDateISO(getField(dh, ['VehicleInDate', 'Vehicle In Date', 'InvoiceDate', 'DispatchDate'], '')) : '');
+    const dispDate = parseDateISO(
+      getField(di, ['VehicleInDate', 'Vehicle In Date', 'Vehicle_In_Date', 'InvoiceDate', 'Invoice Date', 'DispatchDate', 'Dispatch Date'], '')
+    ) || dhVehDate;
 
     if (detailId) {
       const normKey = detailId.toLowerCase();
       if (!dispatchItemsByDetailId.has(normKey)) dispatchItemsByDetailId.set(normKey, []);
-      dispatchItemsByDetailId.get(normKey).push({ dispatchedQty: dispQty, dispatchDate: dispDate, raw: di, header: dh });
+      dispatchItemsByDetailId.get(normKey).push({
+        dispatchId: did,
+        dispatchedQty: dispQty,
+        dispatchDate: dispDate,
+        invoiceNo: dhInvNo,
+        raw: di,
+        header: dh
+      });
     }
   });
 
   let maxDataDateIso = '';
-  const trackMaxDate = iso => { if (iso && iso > maxDataDateIso) maxDataDateIso = iso; };
+  const trackMaxDate = iso => { if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso > maxDataDateIso) maxDataDateIso = iso; };
 
   const records = orderDetailsRows.map((od, idx) => {
     const detailId = String(getField(od, ['DetailID', 'DetailId', 'detail_id', 'ID'], `ROW_${idx + 1}`)).trim();
@@ -1207,8 +1287,8 @@ function buildNormalizedDataset(tables) {
     const customerKey = customer.toLowerCase().replace(/\s+/g, ' ');
 
     const soDate = parseDateISO(
-      getField(so, ['SODate', 'SO Date', 'SoDate', 'OrderDate', 'Order Date', 'Date'], '') ||
-      getField(od, ['SODate', 'SO Date', 'SoDate', 'OrderDate', 'Date'], '')
+      getField(od, ['SODate', 'SO Date', 'SoDate', 'so_date', 'OrderDate', 'Order Date', 'CustomerPoDate', 'Timestamp', 'Date'], '') ||
+      getField(so, ['SODate', 'SO Date', 'SoDate', 'so_date', 'OrderDate', 'Order Date', 'CustomerPoDate', 'Timestamp', 'Date'], '')
     );
     trackMaxDate(soDate);
 
@@ -1287,22 +1367,31 @@ function buildNormalizedDataset(tables) {
       const seenDates = new Set();
 
       matchedHeaders.forEach(mh => {
-        if (mh.invoiceNo) {
-          const invKey = mh.invoiceNo.toLowerCase();
+        const invCandidate = mh.invoiceNo || (() => {
+          const linked = linkedDispatchItems.find(d => d.dispatchId && d.dispatchId === mh.dispatchId && d.invoiceNo);
+          return linked ? linked.invoiceNo : '';
+        })();
+        if (invCandidate) {
+          const invKey = invCandidate.toLowerCase();
           if (!seenInv.has(invKey)) {
             seenInv.add(invKey);
-            distinctInvoices.push(mh.invoiceNo);
+            distinctInvoices.push(invCandidate);
           }
         }
-        if (mh.vehicleInDate) {
-          if (!seenDates.has(mh.vehicleInDate)) {
-            seenDates.add(mh.vehicleInDate);
-            distinctDates.push(mh.vehicleInDate);
+
+        const dateCandidate = mh.vehicleInDate || (() => {
+          const linked = linkedDispatchItems.find(d => d.dispatchId && d.dispatchId === mh.dispatchId && d.dispatchDate);
+          return linked ? linked.dispatchDate : '';
+        })();
+        if (dateCandidate) {
+          if (!seenDates.has(dateCandidate)) {
+            seenDates.add(dateCandidate);
+            distinctDates.push(dateCandidate);
           }
-          if (!latestDispatchIsoForCust || mh.vehicleInDate > latestDispatchIsoForCust) {
-            latestDispatchIsoForCust = mh.vehicleInDate;
+          if (!latestDispatchIsoForCust || dateCandidate > latestDispatchIsoForCust) {
+            latestDispatchIsoForCust = dateCandidate;
           }
-          trackMaxDate(mh.vehicleInDate);
+          trackMaxDate(dateCandidate);
         }
       });
 
@@ -1311,9 +1400,9 @@ function buildNormalizedDataset(tables) {
       invoiceDate = distinctDates.length ? distinctDates[distinctDates.length - 1] : '-';
     }
 
-    if (!latestDispatchIsoForCust && linkedDispatchItems.length && totalDeliveredQty > 0) {
+    if (!latestDispatchIsoForCust && linkedDispatchItems.length) {
       linkedDispatchItems.forEach(di => {
-        if (di.dispatchDate) {
+        if (di.dispatchDate && (di.dispatchedQty > 0 || totalDeliveredQty > 0 || matchedHeaders.length > 0)) {
           trackMaxDate(di.dispatchDate);
           if (!latestDispatchIsoForCust || di.dispatchDate > latestDispatchIsoForCust) {
             latestDispatchIsoForCust = di.dispatchDate;
@@ -1332,14 +1421,28 @@ function buildNormalizedDataset(tables) {
     };
   });
 
-  // Track latest dispatch date per customer across all rows for customer inactivity/lost metrics
   const latestDispatchDateByCustomer = new Map();
   records.forEach(r => {
-    if (r._latestDispatchIsoForCust) {
+    const candidateDisp = r._latestDispatchIsoForCust || (r.invoiceDate !== '-' ? r.invoiceDate : '');
+    if (candidateDisp && /^\d{4}-\d{2}-\d{2}$/.test(candidateDisp)) {
       const prev = latestDispatchDateByCustomer.get(r.customerKey);
-      if (!prev || r._latestDispatchIsoForCust > prev) {
-        latestDispatchDateByCustomer.set(r.customerKey, r._latestDispatchIsoForCust);
+      if (!prev || candidateDisp > prev) {
+        latestDispatchDateByCustomer.set(r.customerKey, candidateDisp);
       }
+    }
+  });
+
+  const latestSoDateByCustomer = new Map();
+  records.forEach(r => {
+    if (r.soDate && /^\d{4}-\d{2}-\d{2}$/.test(r.soDate)) {
+      const prev = latestSoDateByCustomer.get(r.customerKey);
+      if (!prev || r.soDate > prev) latestSoDateByCustomer.set(r.customerKey, r.soDate);
+    }
+  });
+  records.forEach(r => {
+    if (!latestDispatchDateByCustomer.has(r.customerKey) && (r.totalDeliveredQty > 0 || r.itemStatus === 'FULLY DISPATCHED' || r.itemStatus === 'PARTIALLY DISPATCHED')) {
+      const fbSo = latestSoDateByCustomer.get(r.customerKey);
+      if (fbSo) latestDispatchDateByCustomer.set(r.customerKey, fbSo);
     }
   });
 
@@ -1350,7 +1453,7 @@ function buildNormalizedDataset(tables) {
     const lastDisp = latestDispatchDateByCustomer.get(r.customerKey);
     if (lastDisp && Number.isFinite(refMs)) {
       const dispMs = parseIsoDayUtcMs(lastDisp);
-      r.daysSinceDispatch = Number.isFinite(dispMs) ? Math.max(0, Math.floor((refMs - dispMs) / 86400000)) : 999;
+      r.daysSinceDispatch = Number.isFinite(dispMs) ? Math.max(0, Math.round((refMs - dispMs) / 86400000)) : 999;
     } else {
       r.daysSinceDispatch = 999;
     }
@@ -3231,100 +3334,86 @@ function itemToCsvRow(r) {
 
 document.getElementById('downloadLostCsvBtn').addEventListener('click', () => {
   const sorted = [...tableState.lostCust.data].sort((a, b) => compareVals(a[tableState.lostCust.sortKey], b[tableState.lostCust.sortKey], tableState.lostCust.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Lost_Customers_90d_${dateStamp()}.csv`, ['CustomerName', 'Days', 'Qty'], sorted.map(r => [r.name, r.days, r.qty.toFixed(3)]));
+  triggerCsvDownload(`lost_customers_gt_90d_${dateStamp()}.csv`, ['CustomerName', 'DaysSinceDispatch', 'Qty'], sorted.map(r => [r.name, r.days, r.qty.toFixed(3)]));
 });
 
 document.getElementById('downloadInactiveCsvBtn').addEventListener('click', () => {
   const sorted = [...tableState.inactiveCust.data].sort((a, b) => compareVals(a[tableState.inactiveCust.sortKey], b[tableState.inactiveCust.sortKey], tableState.inactiveCust.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Inactive_Customers_30_90d_${dateStamp()}.csv`, ['CustomerName', 'Days', 'Qty'], sorted.map(r => [r.name, r.days, r.qty.toFixed(3)]));
+  triggerCsvDownload(`inactive_customers_30_90d_${dateStamp()}.csv`, ['CustomerName', 'DaysSinceDispatch', 'Qty'], sorted.map(r => [r.name, r.days, r.qty.toFixed(3)]));
 });
 
 document.getElementById('downloadFreqCsvBtn').addEventListener('click', () => {
   const sorted = [...tableState.freqCust.data].sort((a, b) => compareVals(a[tableState.freqCust.sortKey], b[tableState.freqCust.sortKey], tableState.freqCust.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Low_Order_Frequency_60d_${dateStamp()}.csv`, ['CustomerName', '60DaysOrder', 'TotalOrder', 'TotalItems', 'Qty'], sorted.map(r => [r.name, r.count60, r.totalOrder, r.totalItems, r.qty.toFixed(3)]));
+  triggerCsvDownload(`low_order_frequency_60d_${dateStamp()}.csv`, ['CustomerName', '60DaysOrder', 'TotalOrder', 'TotalItems', 'Qty'], sorted.map(r => [r.name, r.count60, r.totalOrder, r.totalItems, r.qty.toFixed(3)]));
 });
 
 document.getElementById('downloadDesiredQtyCsvBtn').addEventListener('click', () => {
   const sorted = [...tableState.desiredQty.data].sort((a, b) => compareVals(a[tableState.desiredQty.sortKey], b[tableState.desiredQty.sortKey], tableState.desiredQty.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Desired_Qty_${dateStamp()}.csv`, ['CustomerName', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'ShortClosedQty', 'CancelledQty', 'Orders'], sorted.map(r => [r.name, r.qty.toFixed(3), r.deliveredQty.toFixed(3), r.pendingQty.toFixed(3), r.shortClosedQty.toFixed(3), r.cancelledQty.toFixed(3), r.orders]));
+  triggerCsvDownload(`desired_qty_customers_${dateStamp()}.csv`, ['CustomerName', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'ShortClosedQty', 'CancelledQty', 'Orders'], sorted.map(r => [r.name, r.qty.toFixed(3), r.deliveredQty.toFixed(3), r.pendingQty.toFixed(3), r.shortClosedQty.toFixed(3), r.cancelledQty.toFixed(3), r.orders]));
 });
 
 document.getElementById('downloadNWayCsvBtn').addEventListener('click', () => {
-  const st = tableState.nway;
-  if (!st.data.length) return;
   const dims = getNWayDims();
+  const labels = dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label);
+  const st = tableState.nway;
   const sorted = [...st.data].sort((a, b) => {
-    if (st.sortKey.startsWith('dim_')) return compareVals(a.tuple[parseInt(st.sortKey.split('_')[1], 10)], b.tuple[parseInt(st.sortKey.split('_')[1], 10)], st.sortDir);
+    if (st.sortKey.startsWith('dim_')) {
+      const idx = parseInt(st.sortKey.split('_')[1], 10);
+      return compareVals(a.tuple[idx], b.tuple[idx], st.sortDir);
+    }
     return compareVals(a[st.sortKey], b[st.sortKey], st.sortDir);
   });
-  const headers = [...dims.map(k => (NWAY_DIMS.find(d => d.key === k) || { label: k }).label), 'Orders', 'LineItems', 'Qty', 'DeliveredQty', 'ConversionPct'];
-  triggerCsvDownload(`OrderToDispatch_NWay_${dateStamp()}.csv`, headers, sorted.map(it => [
-    ...it.tuple.map((v, idx) => dims[idx] === 'soDate' ? fmtDateDMY(v) : v),
-    it.orderCount, it.lineItemCount, it.totalQty.toFixed(3), it.deliveredQty.toFixed(3), it.conversionPct.toFixed(2)
+  triggerCsvDownload(`nway_pivot_${dateStamp()}.csv`, [...labels, 'Orders', 'LineItems', 'Qty', 'DeliveredQty', 'ConversionPct'], sorted.map(it => [
+    ...it.tuple.map((v, j) => (dims[j] === 'soDate' ? fmtDateDMY(v) : v)),
+    it.orderCount, it.lineItemCount, it.totalQty.toFixed(3), it.deliveredQty.toFixed(3), it.conversionPct.toFixed(1)
   ]));
 });
 
 document.getElementById('downloadCiCsvBtn').addEventListener('click', () => {
-  const st = tableState.ci;
-  if (!st.data.length) return;
-  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Customer_Intelligence_${dateStamp()}.csv`,
-    ['CustomerName', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'ShortClosedQty', 'CancelledQty', 'Amount', 'TopSpecByQty', 'DaysSinceDispatch', 'LastOrderDate'],
-    sorted.map(c => [c.name, c.orderCount, c.itemCount, c.qty.toFixed(3), c.deliveredQty.toFixed(3), c.pendingQty.toFixed(3), c.shortClosedQty.toFixed(3), c.cancelledQty.toFixed(3), c.amount.toFixed(2), c.topSpec, c.days, fmtDateDMY(c.lastOrderDate)])
-  );
+  const sorted = [...tableState.ci.data].sort((a, b) => compareVals(a[tableState.ci.sortKey], b[tableState.ci.sortKey], tableState.ci.sortDir));
+  triggerCsvDownload(`customer_intelligence_${dateStamp()}.csv`, ['CustomerName', 'Orders', 'LineItems', 'SumOfQty', 'DeliveredQty', 'PendingQty', 'ShortClosedQty', 'CancelledQty', 'Amount', 'TopSpecByQty', 'DaysSinceDispatch', 'LastOrderDate'], sorted.map(c => [c.name, c.orderCount, c.itemCount, c.qty.toFixed(3), c.deliveredQty.toFixed(3), c.pendingQty.toFixed(3), c.shortClosedQty.toFixed(3), c.cancelledQty.toFixed(3), c.amount.toFixed(2), c.topSpec, c.days < 999 ? c.days : '', fmtDateDMY(c.lastOrderDate)]));
 });
 
 document.getElementById('downloadExecPerfCsvBtn').addEventListener('click', () => {
-  const st = tableState.execPerf;
-  if (!st.data.length) return;
-  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Exec_Performance_${dateStamp()}.csv`,
-    ['SalesExecutive', 'Orders', 'LineItems', 'OverallQty', 'Delivered', 'Pending', 'ShortClosed', 'Cancelled', 'DispatchPct', 'TopSpecByQty'],
-    sorted.map(e => [e.name, e.orderCount, e.itemCount, e.qty.toFixed(3), e.deliveredQty.toFixed(3), e.pendingQty.toFixed(3), e.shortClosedQty.toFixed(3), e.cancelledQty.toFixed(3), e.dispatchPct.toFixed(1), e.topSpec])
-  );
+  const sorted = [...tableState.execPerf.data].sort((a, b) => compareVals(a[tableState.execPerf.sortKey], b[tableState.execPerf.sortKey], tableState.execPerf.sortDir));
+  triggerCsvDownload(`sales_executive_performance_${dateStamp()}.csv`, ['SalesExecutive', 'Orders', 'LineItems', 'OverallQty', 'DeliveredQty', 'PendingQty', 'ShortClosedQty', 'CancelledQty', 'DispatchPct', 'TopSpecHandledByQty'], sorted.map(e => [e.name, e.orderCount, e.itemCount, e.qty.toFixed(3), e.deliveredQty.toFixed(3), e.pendingQty.toFixed(3), e.shortClosedQty.toFixed(3), e.cancelledQty.toFixed(3), e.dispatchPct.toFixed(1), e.topSpec]));
 });
 
 document.getElementById('downloadExecRateCsvBtn').addEventListener('click', () => {
-  const st = tableState.execRate;
-  if (!st.data.length) return;
-  const execs = st.execs || [];
-  const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Material_Rates_${dateStamp()}.csv`,
-    ['Material', ...execs],
-    sorted.map(row => [row.material, ...execs.map(x => row.ratesByExec[x] != null ? row.ratesByExec[x].toFixed(2) : '')])
-  );
+  const rSt = tableState.execRate;
+  const execs = rSt.execs || [];
+  const sorted = [...rSt.data].sort((a, b) => compareVals(a[rSt.sortKey], b[rSt.sortKey], rSt.sortDir));
+  triggerCsvDownload(`same_material_rate_comparison_${dateStamp()}.csv`, ['Material', ...execs], sorted.map(row => [row.material, ...execs.map(x => (row.ratesByExec[x] !== undefined && row.ratesByExec[x] !== null) ? row.ratesByExec[x].toFixed(2) : '')]));
 });
 
 document.getElementById('downloadSalesOrderCsvBtn').addEventListener('click', () => {
   const st = tableState.salesOrder;
   const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_SalesOrder_LineItems_${dateStamp()}.csv`, itemCsvHeaders(), sorted.map(itemToCsvRow));
+  triggerCsvDownload(`sales_order_line_items_${dateStamp()}.csv`, itemCsvHeaders(), sorted.map(itemToCsvRow));
 });
 
 document.getElementById('downloadPendingDispatchCsvBtn').addEventListener('click', () => {
   const st = tableState.pendingDispatch;
   const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  triggerCsvDownload(`OrderToDispatch_Pending_Dispatch_${dateStamp()}.csv`, itemCsvHeaders(), sorted.map(itemToCsvRow));
+  triggerCsvDownload(`pending_dispatch_items_${dateStamp()}.csv`, itemCsvHeaders(), sorted.map(itemToCsvRow));
 });
 
 document.getElementById('downloadMonthDispatchCsvBtn').addEventListener('click', () => {
   const st = tableState.monthDispatch;
-  if (!st.data.length) return;
   const months = st.months || [];
   const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
-  const headers = ['CustomerName', 'TotalDispatchedQty', ...months.map(ym => formatMonthKeyLabel(ym))];
-  triggerCsvDownload(`OrderToDispatch_MonthWise_Dispatch_${dateStamp()}.csv`, headers, sorted.map(row => [
-    row.customer,
-    row.totalDispatchedQty.toFixed(3),
-    ...months.map(ym => (row.monthMap[ym] || 0).toFixed(3))
-  ]));
+  triggerCsvDownload(
+    `month_wise_dispatched_qty_${dateStamp()}.csv`,
+    ['CustomerName', 'TotalDispatchedQty', ...months.map(formatMonthKeyLabel)],
+    sorted.map(row => [row.customer, row.totalDispatchedQty.toFixed(3), ...months.map(ym => (row.monthMap[ym] || 0).toFixed(3))])
+  );
 });
 
-// =================== INITIALIZE ===================
 initNWay();
 initWatchlistSorts();
 initCustomerIntelSort();
 initExecPerfSort();
+initItemTableSorts();
 syncAllData(false);
 </script>
 </body>
