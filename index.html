@@ -32,7 +32,7 @@
       color: var(--brand-dark);
     }
 
-    /* ================= LOGIN SCREEN (MATCHING REFERENCE DESIGN) ================= */
+    /* ================= LOGIN SCREEN ================= */
     .login-screen {
       position: fixed;
       inset: 0;
@@ -883,11 +883,11 @@
 
     .hero-logo-box {
       background: #ffffff;
-      padding: 44px 56px;
+      padding: 40px 48px;
       border-radius: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
       border: 1px solid #e2e8f0;
-      max-width: 1040px;
+      max-width: 1160px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -920,8 +920,8 @@
 
     .quick-cards {
       display: grid;
-      grid-template-columns: repeat(5, minmax(150px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(6, minmax(145px, 1fr));
+      gap: 14px;
       margin-top: 32px;
       width: 100%;
     }
@@ -962,7 +962,7 @@
       background: #ffffff;
     }
 
-    @media (max-width: 1050px) {
+    @media (max-width: 1200px) {
       .quick-cards { grid-template-columns: repeat(3, 1fr); }
     }
 
@@ -993,8 +993,7 @@
         </div>
         <script>
           /**
-           * Defined immediately after the first logo <img> so inline onerror handlers
-           * always find handleLogoFallback regardless of script block execution order.
+           * Inline SVG fallback if IronmartLogo1.png is unavailable.
            */
           window.handleLogoFallback = function handleLogoFallback(imgEl, variant) {
             if (!imgEl || !imgEl.parentNode || imgEl.dataset.fallbackApplied) return;
@@ -1180,6 +1179,21 @@
             <span class="nav-label">Order to Dispatch</span>
           </a>
         </li>
+
+        <li id="navLiInvoice">
+          <a class="nav-item" data-type="module" data-module="invoice" data-src="ERP Dashboard.html" data-title="ERP Sales Invoice Analytics">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </span>
+            <span class="nav-label">Invoice</span>
+          </a>
+        </li>
       </ul>
 
       <div class="sidebar-footer">
@@ -1244,6 +1258,10 @@
                 <div class="quick-card-title">📋 Order to Dispatch</div>
                 <div class="quick-card-desc">Order fulfillment &amp; dispatch</div>
               </div>
+              <div class="quick-card" id="cardInvoice" onclick="navigateTo('ERP Dashboard.html')">
+                <div class="quick-card-title">🧾 Invoice</div>
+                <div class="quick-card-desc">ERP sales invoice &amp; retention</div>
+              </div>
             </div>
           </div>
         </section>
@@ -1275,7 +1293,7 @@
             <span>■</span>
             <span>Stop</span>
           </button>
-          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable & IMS databases">
+          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable, IMS & ERP databases">
             <span>⚡</span>
             <span>Sync DB</span>
           </button>
@@ -1303,6 +1321,7 @@
         <div class="voice-quick-chips">
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('What is the total IMS closing stock?')">Total IMS Stock</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Closing Stock For CO10BR050R')">SKU Stock</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Invoice')">Open Invoice</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Order to Dispatch')">Open Dispatch</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open IMS')">Open IMS</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Reset filters on the current dashboard')">Reset Filters</button>
@@ -1312,7 +1331,7 @@
       <div id="voiceTranscriptBox" class="voice-transcript-box">
         <div class="voice-msg agent">
           <div class="voice-msg-role">IRA</div>
-          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Closing Stock For CO10BR050R</strong> or <strong>Open Order to Dispatch</strong>). No API key is required for live IMS &amp; dashboard controller queries.
+          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Open Invoice</strong>, <strong>Closing Stock For CO10BR050R</strong>, or <strong>Open Order to Dispatch</strong>). No API key is required for live IMS &amp; dashboard controller queries.
         </div>
       </div>
 
@@ -1340,6 +1359,18 @@
     window.ORDER_TO_DISPATCH_SHEET_ID = '14iNvUyFPKfEvZaLPnd1bYqDPeSgmVY686aWdcLCbWR8';
     window.ORDER_TO_DISPATCH_SHEET_GID = '0';
     window.ORDER_TO_DISPATCH_SHEET_URL = 'https://docs.google.com/spreadsheets/d/14iNvUyFPKfEvZaLPnd1bYqDPeSgmVY686aWdcLCbWR8/edit?gid=0#gid=0';
+
+    // Expose ERP Invoice Google Sheet configuration for child frames & controllers
+    window.ERP_INVOICE_SHEET_CONFIG = Object.freeze({
+      spreadsheetId: '12jThz1IKl4s6qBLcNG084fu811S6PnQx8qH2_L9H2Dw',
+      gid: 0,
+      sheetName: 'ERP',
+      moduleFile: 'ERP Dashboard.html',
+      sheetUrl: 'https://docs.google.com/spreadsheets/d/12jThz1IKl4s6qBLcNG084fu811S6PnQx8qH2_L9H2Dw/edit?gid=0#gid=0',
+      getCsvUrl() {
+        return `https://docs.google.com/spreadsheets/d/${this.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${this.gid}`;
+      }
+    });
 
     function fmtDateDMYFast(isoStr) {
       if (!isoStr || isoStr === '-') return isoStr || '-';
@@ -1374,7 +1405,7 @@
         DATE: 1, FROM: 1, WITH: 1, FOR: 1, THE: 1, AND: 1, SHOW: 1, GET: 1,
         IMS: 1, IN: 1, OUT: 1, MANUAL: 1, FORM: 1, SHEET: 1, REORDER: 1,
         RECEIVABLE: 1, ENQUIRY: 1, OPEN: 1, FILTER: 1, RESET: 1, DASHBOARD: 1,
-        ORDER: 1, DISPATCH: 1
+        ORDER: 1, DISPATCH: 1, INVOICE: 1, ERP: 1
       };
       for (let i = 0; i < matches.length; i++) {
         if (!stopWords[matches[i]]) return matches[i];
@@ -1420,7 +1451,9 @@
 
     function runDirectIntentFromPrompt(question) {
       const q = String(question || '').toLowerCase();
-      if (/\bopen\s+(order\s*to\s*dispatch|dispatch)\b/.test(q) && typeof window.navigateTo === 'function') {
+      if (/\bopen\s+(invoice|erp(\s+dashboard)?|sales\s+invoice)\b/.test(q) && typeof window.navigateTo === 'function') {
+        window.navigateTo('ERP Dashboard.html');
+      } else if (/\bopen\s+(order\s*to\s*dispatch|dispatch)\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('sales_order_to_dispatch_executive_dashboard.html');
       } else if (/\bopen\s+receivable\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('receivable.html');
@@ -1428,6 +1461,8 @@
         window.navigateTo('ironmart_inventory_dashboard_html.html');
       } else if (/\bopen\s+enquiry\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('enquiry.html');
+      } else if (/\bopen\s+gatepass\b/.test(q) && typeof window.navigateTo === 'function') {
+        window.navigateTo('gatepass.html');
       } else if (/\breset\s+filters?\b/.test(q)) {
         const frame = document.getElementById('moduleFrame');
         try {
@@ -1510,9 +1545,13 @@
       runDirectIntentFromPrompt(question);
 
       const apiKey = getConfiguredApiKey();
+      const qLower = String(question || '').toLowerCase();
+      const isInvoiceNav = /\bopen\s+(invoice|erp(\s+dashboard)?|sales\s+invoice)\b/.test(qLower);
       const baseAnswer = snap && snap.answer
         ? snap.answer
-        : 'Unable to reach the Dashboard Controller Web App right now. Please check your deployment URL and sheet permissions.';
+        : (isInvoiceNav
+            ? 'Opening ERP Sales Invoice Analytics (ERP Dashboard.html, Sheet: ERP).'
+            : 'Unable to reach the Dashboard Controller Web App right now. Please check your deployment URL and sheet permissions.');
 
       if (!apiKey || !snap) {
         appendVoiceMessage('agent', baseAnswer);
@@ -1563,6 +1602,10 @@
 
     window.refreshAllDatabaseCaches = async function(announce = false) {
       const snap = await fetchControllerSnapshot('dashboard overview');
+      const frame = document.getElementById('moduleFrame');
+      try {
+        frame?.contentWindow?.document?.getElementById('syncSheetBtn')?.click();
+      } catch (_e) {}
       if (announce) {
         appendVoiceMessage('agent', snap && snap.ok ? 'Synced live data from Dashboard Controller.' : 'Could not sync Dashboard Controller.');
       }
@@ -1797,6 +1840,7 @@
         : parseBool(rawVoiceCell);
 
       const dispatchAllowed = isFullAccess || parseBool(getColumnValue(row, 'ordertodispatch'));
+      const invoiceAllowed = isFullAccess || parseBool(getColumnValue(row, 'invoice') || getColumnValue(row, 'erp'));
 
       return {
         userId: String(getColumnValue(row, 'user_id') || '').trim(),
@@ -1812,6 +1856,8 @@
           ims: isFullAccess || parseBool(getColumnValue(row, 'ims')),
           orderToDispatch: dispatchAllowed,
           ordertodispatch: dispatchAllowed,
+          invoice: invoiceAllowed,
+          erp: invoiceAllowed,
           voiceAgent: voiceAllowed
         }
       };
@@ -1824,18 +1870,21 @@
     function applyRoleVisibility(session) {
       const perms = session.permissions;
       const canDispatch = Boolean(perms.orderToDispatch || perms.ordertodispatch);
+      const canInvoice = Boolean(perms.invoice || perms.erp);
 
       document.getElementById('navLiEnquiry').style.display = perms.enquiry ? '' : 'none';
       document.getElementById('navLiReceivable').style.display = perms.receivables ? '' : 'none';
       document.getElementById('navLiGatepass').style.display = perms.gatepass ? '' : 'none';
       document.getElementById('navLiIms').style.display = perms.ims ? '' : 'none';
       document.getElementById('navLiOrderToDispatch').style.display = canDispatch ? '' : 'none';
+      document.getElementById('navLiInvoice').style.display = canInvoice ? '' : 'none';
 
       document.getElementById('cardEnquiry').style.display = perms.enquiry ? '' : 'none';
       document.getElementById('cardReceivable').style.display = perms.receivables ? '' : 'none';
       document.getElementById('cardGatepass').style.display = perms.gatepass ? '' : 'none';
       document.getElementById('cardIms').style.display = perms.ims ? '' : 'none';
       document.getElementById('cardOrderToDispatch').style.display = canDispatch ? '' : 'none';
+      document.getElementById('cardInvoice').style.display = canInvoice ? '' : 'none';
 
       const voiceBtn = document.getElementById('voiceAgentBtn');
       if (voiceBtn) {
@@ -1855,6 +1904,9 @@
       if (moduleKey === 'home') return true;
       if (moduleKey === 'orderToDispatch' || moduleKey === 'ordertodispatch') {
         return Boolean(currentSession.permissions.orderToDispatch || currentSession.permissions.ordertodispatch);
+      }
+      if (moduleKey === 'invoice' || moduleKey === 'erp') {
+        return Boolean(currentSession.permissions.invoice || currentSession.permissions.erp);
       }
       return Boolean(currentSession.permissions[moduleKey]);
     }
@@ -1911,7 +1963,11 @@
         ims: { key: 'ims', src: 'ironmart_inventory_dashboard_html.html' },
         order_to_dispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
         ordertodispatch: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
-        sales_order_to_dispatch_executive_dashboard: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' }
+        sales_order_to_dispatch_executive_dashboard: { key: 'orderToDispatch', src: 'sales_order_to_dispatch_executive_dashboard.html' },
+        invoice: { key: 'invoice', src: 'ERP Dashboard.html' },
+        erp: { key: 'invoice', src: 'ERP Dashboard.html' },
+        erp_dashboard: { key: 'invoice', src: 'ERP Dashboard.html' },
+        'erp dashboard': { key: 'invoice', src: 'ERP Dashboard.html' }
       };
 
       if (moduleMap[cleanHash] && hasModuleAccess(moduleMap[cleanHash].key)) {
@@ -1978,7 +2034,8 @@
           session.permissions.receivables ||
           session.permissions.gatepass ||
           session.permissions.ims ||
-          session.permissions.orderToDispatch;
+          session.permissions.orderToDispatch ||
+          session.permissions.invoice;
 
         if (!anyPageAllowed) {
           showLoginError(`No page access enabled for role "${session.role}". Please contact your administrator.`);
@@ -2030,7 +2087,8 @@
             moduleFrame.src = src;
           }
           try {
-            window.location.hash = src.replace('.html', '');
+            const hashSlug = src === 'ERP Dashboard.html' ? 'invoice' : src.replace('.html', '');
+            window.location.hash = hashSlug;
           } catch (_e) {}
         }
       });
@@ -2042,9 +2100,10 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.permissions) {
+            const roleNorm = String(parsed.role || '').toLowerCase().replace(/[\s_-]/g, '');
+            const full = roleNorm === 'superadmin' || roleNorm === 'admin';
+
             if (typeof parsed.permissions.orderToDispatch !== 'boolean' && typeof parsed.permissions.ordertodispatch !== 'boolean') {
-              const roleNorm = String(parsed.role || '').toLowerCase().replace(/[\s_-]/g, '');
-              const full = roleNorm === 'superadmin' || roleNorm === 'admin';
               parsed.permissions.orderToDispatch = full;
               parsed.permissions.ordertodispatch = full;
             } else {
@@ -2052,6 +2111,16 @@
               parsed.permissions.orderToDispatch = flag;
               parsed.permissions.ordertodispatch = flag;
             }
+
+            if (typeof parsed.permissions.invoice !== 'boolean' && typeof parsed.permissions.erp !== 'boolean') {
+              parsed.permissions.invoice = full;
+              parsed.permissions.erp = full;
+            } else {
+              const invFlag = Boolean(parsed.permissions.invoice ?? parsed.permissions.erp);
+              parsed.permissions.invoice = invFlag;
+              parsed.permissions.erp = invFlag;
+            }
+
             activatePortal(parsed);
           }
         }
