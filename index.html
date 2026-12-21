@@ -1216,7 +1216,7 @@
             <span id="userDisplayName">User</span>
             <span id="userRoleTag" class="user-role-tag">Role</span>
           </div>
-          <div class="status-pill">Executive Portal</div>
+          <div class="status-pill" id="accessModePill">Executive Portal</div>
           <button type="button" class="logout-btn" onclick="logoutUser()">Logout</button>
         </div>
       </header>
@@ -1769,6 +1769,11 @@
       return s === 'true' || s === 'yes' || s === '1';
     }
 
+    function isAdminOrSuperAdminRole(role) {
+      const roleNorm = String(role || '').toLowerCase().replace(/[\s_-]/g, '');
+      return roleNorm === 'superadmin' || roleNorm === 'admin';
+    }
+
     function getColumnValue(row, colName) {
       const target = colName.toLowerCase().replace(/[^a-z0-9]/g, '');
       for (const key of Object.keys(row)) {
@@ -1832,15 +1837,40 @@
 
     function buildSessionFromRow(row) {
       const role = String(getColumnValue(row, 'role') || '').trim();
-      const roleNorm = role.toLowerCase().replace(/[\s_-]/g, '');
-      const isFullAccess = roleNorm === 'superadmin' || roleNorm === 'admin';
-      const rawVoiceCell = String(getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice') || '').trim().toLowerCase();
-      const voiceAllowed = isFullAccess
-        ? (rawVoiceCell === '' ? true : parseBool(rawVoiceCell))
-        : parseBool(rawVoiceCell);
+      const isFullAccess = isAdminOrSuperAdminRole(role);
 
+      // For Admin / SuperAdmin: full access everywhere.
+      // For any other user/role: strictly view access only if the column in the users sheet is TRUE.
+      const enquiryAllowed = isFullAccess || parseBool(getColumnValue(row, 'enquiry'));
+      const receivablesAllowed = isFullAccess || parseBool(getColumnValue(row, 'receivables'));
+      const gatepassAllowed = isFullAccess || parseBool(getColumnValue(row, 'gatepass'));
+      const imsAllowed = isFullAccess || parseBool(getColumnValue(row, 'ims'));
       const dispatchAllowed = isFullAccess || parseBool(getColumnValue(row, 'ordertodispatch'));
       const invoiceAllowed = isFullAccess || parseBool(getColumnValue(row, 'invoice') || getColumnValue(row, 'erp'));
+      const rawVoiceCell = getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice');
+      const voiceAllowed = isFullAccess || parseBool(rawVoiceCell);
+
+      const permissions = {
+        enquiry: enquiryAllowed,
+        receivables: receivablesAllowed,
+        gatepass: gatepassAllowed,
+        ims: imsAllowed,
+        orderToDispatch: dispatchAllowed,
+        ordertodispatch: dispatchAllowed,
+        invoice: invoiceAllowed,
+        erp: invoiceAllowed,
+        voiceAgent: voiceAllowed
+      };
+
+      const accessLevels = {
+        enquiry: enquiryAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        receivables: receivablesAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        gatepass: gatepassAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        ims: imsAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        orderToDispatch: dispatchAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        invoice: invoiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        voiceAgent: voiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none'
+      };
 
       return {
         userId: String(getColumnValue(row, 'user_id') || '').trim(),
@@ -1849,16 +1879,49 @@
         contactNo: String(getColumnValue(row, 'contact_no') || '').trim(),
         role: role || 'User',
         loginId: String(getColumnValue(row, 'login_id') || '').trim(),
+        accessMode: isFullAccess ? 'full' : 'view',
+        readOnly: !isFullAccess,
+        permissions,
+        accessLevels
+      };
+    }
+
+    function normalizeStoredSession(rawSession) {
+      if (!rawSession || typeof rawSession !== 'object') return null;
+      const isFullAccess = isAdminOrSuperAdminRole(rawSession.role);
+      const perms = rawSession.permissions || {};
+
+      const enquiryAllowed = isFullAccess || parseBool(perms.enquiry);
+      const receivablesAllowed = isFullAccess || parseBool(perms.receivables);
+      const gatepassAllowed = isFullAccess || parseBool(perms.gatepass);
+      const imsAllowed = isFullAccess || parseBool(perms.ims);
+      const dispatchAllowed = isFullAccess || parseBool(perms.orderToDispatch ?? perms.ordertodispatch);
+      const invoiceAllowed = isFullAccess || parseBool(perms.invoice ?? perms.erp);
+      const voiceAllowed = isFullAccess || parseBool(perms.voiceAgent);
+
+      return {
+        ...rawSession,
+        accessMode: isFullAccess ? 'full' : 'view',
+        readOnly: !isFullAccess,
         permissions: {
-          enquiry: isFullAccess || parseBool(getColumnValue(row, 'enquiry')),
-          receivables: isFullAccess || parseBool(getColumnValue(row, 'receivables')),
-          gatepass: isFullAccess || parseBool(getColumnValue(row, 'gatepass')),
-          ims: isFullAccess || parseBool(getColumnValue(row, 'ims')),
+          enquiry: enquiryAllowed,
+          receivables: receivablesAllowed,
+          gatepass: gatepassAllowed,
+          ims: imsAllowed,
           orderToDispatch: dispatchAllowed,
           ordertodispatch: dispatchAllowed,
           invoice: invoiceAllowed,
           erp: invoiceAllowed,
           voiceAgent: voiceAllowed
+        },
+        accessLevels: {
+          enquiry: enquiryAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          receivables: receivablesAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          gatepass: gatepassAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          ims: imsAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          orderToDispatch: dispatchAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          invoice: invoiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          voiceAgent: voiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none'
         }
       };
     }
@@ -1866,6 +1929,22 @@
     window.hasVoiceAgentAccess = function() {
       return Boolean(currentSession && currentSession.permissions && currentSession.permissions.voiceAgent);
     };
+
+    function postSessionToModuleFrame() {
+      if (!currentSession || !moduleFrame || !moduleFrame.contentWindow) return;
+      try {
+        moduleFrame.contentWindow.postMessage({
+          type: 'PORTAL_SESSION',
+          session: currentSession
+        }, '*');
+      } catch (_e) {}
+    }
+
+    if (moduleFrame) {
+      moduleFrame.addEventListener('load', () => {
+        postSessionToModuleFrame();
+      });
+    }
 
     function applyRoleVisibility(session) {
       const perms = session.permissions;
@@ -1897,6 +1976,11 @@
 
       document.getElementById('userDisplayName').textContent = session.fullName || session.loginId || session.userId || 'User';
       document.getElementById('userRoleTag').textContent = session.role;
+
+      const modePill = document.getElementById('accessModePill');
+      if (modePill) {
+        modePill.textContent = session.accessMode === 'full' ? 'Full Access' : 'View Access';
+      }
     }
 
     function hasModuleAccess(moduleKey) {
@@ -1935,13 +2019,16 @@
     };
 
     function activatePortal(session, preferredHash = '') {
-      currentSession = session;
-      window.currentSession = session;
+      const normalized = normalizeStoredSession(session);
+      if (!normalized) return;
+
+      currentSession = normalized;
+      window.currentSession = normalized;
       try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(normalized));
       } catch (e) {}
 
-      applyRoleVisibility(session);
+      applyRoleVisibility(normalized);
       if (loginScreen) loginScreen.classList.add('hidden');
       if (portalShell) portalShell.classList.add('active');
 
@@ -2094,37 +2181,40 @@
       });
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      let cachedSession = null;
       try {
         const saved = sessionStorage.getItem(SESSION_KEY);
         if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.permissions) {
-            const roleNorm = String(parsed.role || '').toLowerCase().replace(/[\s_-]/g, '');
-            const full = roleNorm === 'superadmin' || roleNorm === 'admin';
-
-            if (typeof parsed.permissions.orderToDispatch !== 'boolean' && typeof parsed.permissions.ordertodispatch !== 'boolean') {
-              parsed.permissions.orderToDispatch = full;
-              parsed.permissions.ordertodispatch = full;
-            } else {
-              const flag = Boolean(parsed.permissions.orderToDispatch ?? parsed.permissions.ordertodispatch);
-              parsed.permissions.orderToDispatch = flag;
-              parsed.permissions.ordertodispatch = flag;
-            }
-
-            if (typeof parsed.permissions.invoice !== 'boolean' && typeof parsed.permissions.erp !== 'boolean') {
-              parsed.permissions.invoice = full;
-              parsed.permissions.erp = full;
-            } else {
-              const invFlag = Boolean(parsed.permissions.invoice ?? parsed.permissions.erp);
-              parsed.permissions.invoice = invFlag;
-              parsed.permissions.erp = invFlag;
-            }
-
-            activatePortal(parsed);
-          }
+          cachedSession = normalizeStoredSession(JSON.parse(saved));
         }
       } catch (e) {}
+
+      if (cachedSession && cachedSession.loginId) {
+        activatePortal(cachedSession);
+        // Re-validate permissions against the live users sheet in the background
+        try {
+          const rows = await fetchUsersSheet();
+          const match = rows.find(r => String(getColumnValue(r, 'login_id') || '').trim().toLowerCase() === cachedSession.loginId.toLowerCase());
+          if (match) {
+            const refreshed = buildSessionFromRow(match);
+            const anyPageAllowed =
+              refreshed.permissions.enquiry ||
+              refreshed.permissions.receivables ||
+              refreshed.permissions.gatepass ||
+              refreshed.permissions.ims ||
+              refreshed.permissions.orderToDispatch ||
+              refreshed.permissions.invoice;
+            if (!anyPageAllowed) {
+              window.logoutUser();
+              return;
+            }
+            const currentHash = (window.location.hash || '').replace('#', '');
+            activatePortal(refreshed, currentHash);
+            postSessionToModuleFrame();
+          }
+        } catch (_refreshErr) {}
+      }
     });
   </script>
 </body>
