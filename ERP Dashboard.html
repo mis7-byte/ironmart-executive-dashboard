@@ -4,46 +4,314 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ironmart ERP Sales Invoice Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    /* Embedded design system & fallback utility classes so layout stays crisp even offline */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+      -webkit-font-smoothing: antialiased;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    .min-h-screen { min-height: 100vh; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; }
+    .w-32 { width: 8rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .w-5 { width: 1.25rem; }
+    .w-8 { width: 2rem; }
+    .w-11 { width: 2.75rem; }
+    .w-12 { width: 3rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-4 { height: 1rem; }
+    .h-5 { height: 1.25rem; }
+    .h-8 { height: 2rem; }
+    .h-11 { height: 2.75rem; }
+    .h-12 { height: 3rem; }
+    .h-72 { height: 18rem; }
+    .max-h-60 { max-height: 15rem; }
+    .max-h-64 { max-height: 16rem; }
+    .max-h-72 { max-height: 18rem; }
+    .max-h-\[480px\] { max-height: 480px; }
+    .max-h-\[560px\] { max-height: 560px; }
+    .max-w-\[1800px\] { max-width: 1800px; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-8 { margin-top: 2rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .ml-1 { margin-left: 0.25rem; }
+    .ml-1\.5 { margin-left: 0.375rem; }
+    .mr-1 { margin-right: 0.25rem; }
+    .p-0\.5 { padding: 0.125rem; }
+    .p-1 { padding: 0.25rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+    .pl-2 { padding-left: 0.5rem; }
+    .pl-3 { padding-left: 0.75rem; }
+    .pr-1\.5 { padding-right: 0.375rem; }
+    .pr-7 { padding-right: 1.75rem; }
+    .pr-9 { padding-right: 2.25rem; }
+    .pb-1\.5 { padding-bottom: 0.375rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pt-0\.5 { padding-top: 0.125rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-3\.5 { gap: 0.875rem; }
+    .gap-4 { gap: 1rem; }
+    .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:right-auto { right: auto; }
+      .sm\:w-80 { width: 20rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
     }
-    .table-scroll::-webkit-scrollbar {
-      height: 8px;
-      width: 8px;
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
-    .table-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 9999px;
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .lg\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
     }
-    .table-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .xl\:grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .xl\:flex-row { flex-direction: row; }
+      .xl\:items-center { align-items: center; }
+      .xl\:justify-between { justify-content: space-between; }
     }
-    .table-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+
+    .bg-white { background-color: #ffffff; }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-emerald-50\/80 { background-color: rgba(236, 253, 245, 0.8); }
+    .bg-emerald-700 { background-color: #047857; }
+    .bg-emerald-700:hover { background-color: #065f46; }
+    .bg-amber-50 { background-color: #fffbeb; }
+    .bg-amber-50\/50 { background-color: rgba(255, 251, 235, 0.5); }
+    .bg-amber-50\/70 { background-color: rgba(255, 251, 235, 0.7); }
+    .bg-amber-50\/80 { background-color: rgba(255, 251, 235, 0.8); }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-amber-700 { background-color: #b45309; }
+    .bg-blue-50 { background-color: #eff6ff; }
+    .bg-blue-50\/40 { background-color: rgba(239, 246, 255, 0.4); }
+    .bg-blue-50\/50 { background-color: rgba(239, 246, 255, 0.5); }
+    .bg-blue-50\/80 { background-color: rgba(239, 246, 255, 0.8); }
+    .bg-blue-100 { background-color: #dbeafe; }
+    .bg-blue-800 { background-color: #1e40af; }
+    .bg-blue-900 { background-color: #1e3a8a; }
+    .bg-sky-50\/80 { background-color: rgba(240, 249, 255, 0.8); }
+    .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-indigo-50\/60 { background-color: rgba(238, 242, 255, 0.6); }
+    .bg-indigo-50\/80 { background-color: rgba(238, 242, 255, 0.8); }
+    .bg-indigo-700 { background-color: #4338ca; }
+    .bg-rose-50 { background-color: #fff1f2; }
+    .bg-rose-50\/80 { background-color: rgba(255, 241, 242, 0.8); }
+    .bg-rose-700 { background-color: #be123c; }
+    .bg-gradient-to-r.from-amber-500.to-orange-500 {
+      background: linear-gradient(90deg, #f59e0b 0%, #f97316 100%);
     }
+
+    .text-white { color: #ffffff; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-slate-950 { color: #020617; }
+    .text-orange-600 { color: #ea580c; }
+    .text-emerald-700 { color: #047857; }
+    .text-emerald-800 { color: #065f46; }
+    .text-emerald-900 { color: #064e3b; }
+    .text-emerald-950 { color: #022c22; }
+    .text-amber-700 { color: #b45309; }
+    .text-amber-800 { color: #92400e; }
+    .text-amber-900 { color: #78350f; }
+    .text-amber-950 { color: #451a03; }
+    .text-blue-700 { color: #1d4ed8; }
+    .text-blue-800 { color: #1e40af; }
+    .text-blue-900 { color: #1e3a8a; }
+    .text-blue-950 { color: #172554; }
+    .text-sky-800 { color: #075985; }
+    .text-sky-900 { color: #0c4a6e; }
+    .text-sky-950 { color: #082f49; }
+    .text-indigo-800 { color: #3730a3; }
+    .text-indigo-900 { color: #312e81; }
+    .text-indigo-950 { color: #1e1b4b; }
+    .text-rose-600 { color: #e11d48; }
+    .text-rose-700 { color: #be123c; }
+    .text-rose-900 { color: #881337; }
+    .text-rose-950 { color: #4c0519; }
+    .text-teal-900 { color: #134e4a; }
+
+    .border { border: 1px solid #e2e8f0; }
+    .border-t { border-top: 1px solid #e2e8f0; }
+    .border-b { border-bottom: 1px solid #e2e8f0; }
+    .border-l-4 { border-left: 4px solid #2563eb; }
+    .border-slate-100 { border-color: #f1f5f9; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-amber-200 { border-color: #fde68a; }
+    .border-amber-300 { border-color: #fcd34d; }
+    .border-blue-100 { border-color: #dbeafe; }
+    .border-blue-200 { border-color: #bfdbfe; }
+    .border-blue-300 { border-color: #93c5fd; }
+    .border-blue-600 { border-color: #2563eb; }
+    .border-sky-200 { border-color: #bae6fd; }
+    .border-indigo-100 { border-color: #e0e7ff; }
+    .border-indigo-200 { border-color: #c7d2fe; }
+    .border-indigo-300 { border-color: #a5b4fc; }
+    .border-rose-100 { border-color: #ffe4e6; }
+    .border-rose-200 { border-color: #fecdd3; }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .shadow-2xs { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .shadow-xs { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08); }
+
+    .text-\[10px\] { font-size: 10px; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-none { line-height: 1; }
+    .leading-tight { line-height: 1.25; }
+    .text-left { text-align: left; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .left-0 { left: 0; }
+    .right-0 { right: 0; }
+    .right-1\.5 { right: 0.375rem; }
+    .right-2 { right: 0.5rem; }
+    .z-10 { z-index: 10; }
+    .z-50 { z-index: 50; }
+    .cursor-pointer { cursor: pointer; }
+    .select-none { user-select: none; }
+    .pointer-events-none { pointer-events: none; }
+    .hidden { display: none !important; }
+    .inline-flex { display: inline-flex; }
+    .break-words { overflow-wrap: break-word; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .object-contain { object-fit: contain; }
+    .opacity-60 { opacity: 0.6; }
+    .opacity-75 { opacity: 0.75; }
+    .disabled\:opacity-40:disabled { opacity: 0.4; }
+    .transition { transition: all 150ms ease; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    button, a, input, select { font-family: inherit; }
+    button, label[for] { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    .divide-y > tr + tr { border-top: 1px solid #f1f5f9; }
+
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin { animation: spin 1s linear infinite; }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; font-size: 9.5pt; }
@@ -56,44 +324,97 @@
       .table-scroll { overflow: visible !important; max-height: none !important; }
     }
   </style>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+            }
+          }
+        }
+      };
+    }
+  </script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
+  <!-- TOP UTILITY BAR (MATCHING FULL-VIEW REFERENCE) -->
+  <div class="bg-white border-b border-slate-100 no-print">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-700 font-medium">
+        <span class="font-semibold text-slate-900">Ironmart Pvt. Ltd</span>
+        <span class="text-slate-300">/</span>
+        <span class="text-slate-600">ERP Sales Invoice Analytics</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="iraAssistantBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-2xs transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
+          </svg>
+          <span>IRA</span>
+        </button>
+
+        <div class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-2xs">
+          <span>Utkarsh Sharma</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wide">SUPERADMIN</span>
+        </div>
+
+        <a href="#executive-portal" id="execPortalLink" class="inline-flex items-center px-3 py-1 rounded-full border border-amber-300 bg-amber-50/70 text-amber-900 text-xs font-semibold transition">
+          Executive Portal
+        </a>
+
+        <button id="logoutBtn" type="button" class="inline-flex items-center px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-800 text-xs font-semibold transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- UNFROZEN TOP NAVIGATION & FILTER HEADER (NORMAL DOCUMENT FLOW) -->
   <header class="bg-white border-b border-slate-200 shadow-2xs">
-    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-3.5 space-y-3">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-4 space-y-3">
 
       <!-- Title & Actions Row -->
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-100">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="h-11 w-11 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0 shadow-xs">
-            IM
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="h-12 w-12 rounded-xl bg-slate-950 text-white flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0 shadow-xs overflow-hidden">
+            <img
+              src="IronmartLogo1.png"
+              alt="Ironmart Pvt. Ltd"
+              class="h-full w-full object-contain p-1"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+            />
+            <span class="hidden items-center justify-center w-full h-full">IM</span>
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Ironmart ERP &bull; Tab: ERP</span>
-              <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">IRONMART ERP &bull; TAB: ERP</span>
+              <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 truncate">
                 Initializing...
               </span>
               <span id="perfTimingBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-900 border border-blue-200 tabular-nums">
                 Load: 0.00s &bull; Render: 0.00s
               </span>
             </div>
-            <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 truncate">
+            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 leading-tight truncate">
               ERP Sales Invoice &amp; Dispatch Analytics
             </h1>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 no-print">
-          <button id="syncSheetBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-[0.98]">
+        <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+          <button id="syncSheetBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition whitespace-nowrap">
             <svg id="syncSpinner" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
             <span>Sync ERP Sheet</span>
           </button>
 
-          <label for="fileUploadInput" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-700 bg-white hover:bg-blue-50/40 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer transition active:scale-[0.98]">
+          <label for="fileUploadInput" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer transition whitespace-nowrap">
             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
             </svg>
@@ -101,11 +422,11 @@
             <input id="fileUploadInput" type="file" accept=".xlsx,.xls,.csv,.json" class="hidden" />
           </label>
 
-          <button id="resetFiltersBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition active:scale-[0.98]">
+          <button id="resetFiltersBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition whitespace-nowrap">
             Reset
           </button>
 
-          <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition active:scale-[0.98]">
+          <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
             Print / PDF
           </button>
         </div>
@@ -114,17 +435,17 @@
       <!-- Status / Notification Banner -->
       <div id="statusBanner" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 no-print">
         <span id="statusBannerText"></span>
-        <button id="closeBannerBtn" type="button" class="font-bold text-base leading-none px-1 opacity-75 hover:opacity-100">&times;</button>
+        <button id="closeBannerBtn" type="button" class="font-bold text-base leading-none px-1 opacity-75">&times;</button>
       </div>
 
-      <!-- Primary Filters: From Date, To Date,(Customer Name), Transporter, Status, Compare Period -->
+      <!-- Primary Filters: From Date, To Date, Customer Name, Transporter, Status, Compare Period -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 no-print">
         <div class="flex flex-col">
           <label for="filterFromDateText" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">From Date (Invoice Date)</label>
           <div class="relative flex items-center">
-            <input id="filterFromDateText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-2 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+            <input id="filterFromDateText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-2 text-xs sm:text-sm text-slate-800 tabular-nums" />
             <input id="filterFromDate" type="date" tabindex="-1" class="sr-only" />
-            <button type="button" data-picker-for="filterFromDate" title="Pick From Date" class="date-picker-btn absolute right-2 text-slate-400 hover:text-blue-800 p-1">
+            <button type="button" data-picker-for="filterFromDate" title="Pick From Date" class="date-picker-btn absolute right-2 text-slate-400 p-1">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </button>
           </div>
@@ -133,16 +454,16 @@
         <div class="flex flex-col">
           <label for="filterToDateText" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">To Date (Invoice Date)</label>
           <div class="relative flex items-center">
-            <input id="filterToDateText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-2 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+            <input id="filterToDateText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-9 py-2 text-xs sm:text-sm text-slate-800 tabular-nums" />
             <input id="filterToDate" type="date" tabindex="-1" class="sr-only" />
-            <button type="button" data-picker-for="filterToDate" title="Pick To Date" class="date-picker-btn absolute right-2 text-slate-400 hover:text-blue-800 p-1">
+            <button type="button" data-picker-for="filterToDate" title="Pick To Date" class="date-picker-btn absolute right-2 text-slate-400 p-1">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </button>
           </div>
         </div>
 
         <div class="flex flex-col">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1"> Customer Name</label>
+          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Customer Name</label>
           <div id="filterVendorMs" class="relative"></div>
         </div>
 
@@ -157,8 +478,8 @@
         </div>
 
         <div class="flex flex-col justify-end">
-          <button id="compareToggleBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold transition">
-            <input type="checkbox" id="filterCompare" class="w-3.5 h-3.5 text-amber-700 rounded border-amber-400 focus:ring-amber-600 pointer-events-none" />
+          <button id="compareToggleBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs sm:text-sm font-bold transition">
+            <input type="checkbox" id="filterCompare" class="w-3.5 h-3.5 pointer-events-none" />
             <span>Compare Period</span>
           </button>
         </div>
@@ -200,9 +521,9 @@
         <div class="flex flex-col">
           <label class="text-[10px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Compare From Date</label>
           <div class="relative flex items-center">
-            <input id="compareDateFromText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-32 rounded-lg border border-amber-300 bg-white pl-2 pr-7 py-1 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            <input id="compareDateFromText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-32 rounded-lg border border-amber-300 bg-white pl-2 pr-7 py-1 text-xs sm:text-sm text-slate-800 tabular-nums" />
             <input id="compareDateFrom" type="date" tabindex="-1" class="sr-only" />
-            <button type="button" data-picker-for="compareDateFrom" title="Pick Compare From Date" class="date-picker-btn absolute right-1.5 text-amber-700 hover:text-amber-900 p-0.5">
+            <button type="button" data-picker-for="compareDateFrom" title="Pick Compare From Date" class="date-picker-btn absolute right-1.5 text-amber-700 p-0.5">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </button>
           </div>
@@ -210,9 +531,9 @@
         <div class="flex flex-col">
           <label class="text-[10px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Compare To Date</label>
           <div class="relative flex items-center">
-            <input id="compareDateToText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-32 rounded-lg border border-amber-300 bg-white pl-2 pr-7 py-1 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            <input id="compareDateToText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-32 rounded-lg border border-amber-300 bg-white pl-2 pr-7 py-1 text-xs sm:text-sm text-slate-800 tabular-nums" />
             <input id="compareDateTo" type="date" tabindex="-1" class="sr-only" />
-            <button type="button" data-picker-for="compareDateTo" title="Pick Compare To Date" class="date-picker-btn absolute right-1.5 text-amber-700 hover:text-amber-900 p-0.5">
+            <button type="button" data-picker-for="compareDateTo" title="Pick Compare To Date" class="date-picker-btn absolute right-1.5 text-amber-700 p-0.5">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </button>
           </div>
@@ -226,7 +547,7 @@
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 mr-1">Active Chart Cross-Filters:</span>
           <div id="crossFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
-        <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold transition">
+        <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-900 text-white text-xs font-semibold transition">
           Clear Cross-Filters
         </button>
       </div>
@@ -263,28 +584,28 @@
         <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Freight Amount</div>
         <div id="kpiFreightAmount" class="mt-1.5 text-base sm:text-lg font-extrabold text-amber-950 tabular-nums break-words">₹0.00</div>
         <div id="kpiFreightAmountDelta" class="mt-1 text-[11px] font-bold tabular-nums hidden"></div>
-        <div class="mt-1 text-[11px] text-amber-700/90">MT: Qty&times;Rate | TRIP: Rate</div>
+        <div class="mt-1 text-[11px] text-amber-700">MT: Qty&times;Rate | TRIP: Rate</div>
       </div>
 
       <div class="bg-emerald-50/80 rounded-xl border border-emerald-200 p-3.5 shadow-2xs min-w-0 overflow-hidden">
         <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Dispatched Qty (P Qty)</div>
         <div id="kpiDispatchedQty" class="mt-1.5 text-lg sm:text-xl font-extrabold text-emerald-950 tabular-nums break-words">0.00</div>
         <div id="kpiDispatchedQtyDelta" class="mt-1 text-[11px] font-bold tabular-nums hidden"></div>
-        <div class="mt-1 text-[11px] text-emerald-700/90">Sum of P QUANTITY</div>
+        <div class="mt-1 text-[11px] text-emerald-700">Sum of P QUANTITY</div>
       </div>
 
       <div class="bg-sky-50/80 rounded-xl border border-sky-200 p-3.5 shadow-2xs min-w-0 overflow-hidden">
         <div class="text-[10px] font-bold uppercase tracking-wider text-sky-800">Amount (Excl. Tax)</div>
         <div id="kpiBaseAmount" class="mt-1.5 text-base sm:text-lg font-extrabold text-sky-950 tabular-nums break-words">₹0.00</div>
         <div id="kpiBaseAmountDelta" class="mt-1 text-[11px] font-bold tabular-nums hidden"></div>
-        <div class="mt-1 text-[11px] text-sky-700/90">Sum of AMOUNT</div>
+        <div class="mt-1 text-[11px] text-sky-700">Sum of AMOUNT</div>
       </div>
 
       <div class="bg-indigo-50/80 rounded-xl border border-indigo-200 p-3.5 shadow-2xs min-w-0 overflow-hidden">
         <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-800">Total Amount (Incl. Tax)</div>
         <div id="kpiTotalAmount" class="mt-1.5 text-base sm:text-lg font-extrabold text-indigo-950 tabular-nums break-words">₹0.00</div>
         <div id="kpiTotalAmountDelta" class="mt-1 text-[11px] font-bold tabular-nums hidden"></div>
-        <div class="mt-1 text-[11px] text-indigo-700/90">Sum of TOTALAMOUNT</div>
+        <div class="mt-1 text-[11px] text-indigo-700">Sum of TOTALAMOUNT</div>
       </div>
     </section>
 
@@ -353,7 +674,6 @@
 
     <!-- CUSTOMER RETENTION & FREQUENCY TABLES -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <!-- Lost Customers (> 90 Days) -->
       <div class="card-section bg-white rounded-xl border border-rose-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-rose-100 pb-2.5">
           <div>
@@ -363,23 +683,22 @@
             </div>
             <p class="text-[11px] text-slate-500 mt-0.5">Not dispatched for last &gt; 90 days (Ref: <span class="ref-date-lbl font-semibold">-</span>)</p>
           </div>
-          <button id="exportLostCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-700 hover:bg-rose-800 text-white shrink-0 no-print">CSV</button>
+          <button id="exportLostCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-700 text-white shrink-0 no-print">CSV</button>
         </div>
         <div class="table-scroll overflow-x-auto max-h-64">
-          <table class="min-w-full text-left text-xs">
+          <table class="text-left text-xs">
             <thead id="lostCustThead" class="bg-rose-50/80 text-rose-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
               <tr>
-                <th class="py-2 px-2.5 cursor-pointer select-none hover:bg-rose-100" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
-                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-rose-100" data-sort="days">Days <span class="sort-ind">▼</span></th>
-                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-rose-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 cursor-pointer select-none" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none" data-sort="days">Days <span class="sort-ind">▼</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
               </tr>
             </thead>
-            <tbody id="lostCustTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+            <tbody id="lostCustTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Inactive Customers (30-90 Days) -->
       <div class="card-section bg-white rounded-xl border border-amber-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-amber-100 pb-2.5">
           <div>
@@ -389,23 +708,22 @@
             </div>
             <p class="text-[11px] text-slate-500 mt-0.5">Last invoice between 30 and 90 days ago.</p>
           </div>
-          <button id="exportInactiveCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-700 hover:bg-amber-800 text-white shrink-0 no-print">CSV</button>
+          <button id="exportInactiveCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-700 text-white shrink-0 no-print">CSV</button>
         </div>
         <div class="table-scroll overflow-x-auto max-h-64">
-          <table class="min-w-full text-left text-xs">
+          <table class="text-left text-xs">
             <thead id="inactiveCustThead" class="bg-amber-50/80 text-amber-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
               <tr>
-                <th class="py-2 px-2.5 cursor-pointer select-none hover:bg-amber-100" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
-                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="days">Days <span class="sort-ind">▼</span></th>
-                <th class="py-2 px-2.5 text-right cursor-pointer select-none hover:bg-amber-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 cursor-pointer select-none" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none" data-sort="days">Days <span class="sort-ind">▼</span></th>
+                <th class="py-2 px-2.5 text-right cursor-pointer select-none" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
               </tr>
             </thead>
-            <tbody id="inactiveCustTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+            <tbody id="inactiveCustTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Low Order Frequency (60 Days) -->
       <div class="card-section bg-white rounded-xl border border-indigo-200 p-4 shadow-2xs flex flex-col space-y-3">
         <div class="flex items-start justify-between gap-2 border-b border-indigo-100 pb-2.5">
           <div class="min-w-0">
@@ -416,33 +734,33 @@
             <p id="lowFreqSub" class="text-[11px] text-slate-500 mt-0.5">60DaysOrder &le; 2 in last 60 days.</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 no-print">
-            <select id="lowFreqMaxSelect" title="Max invoices in last 60 days" class="rounded-lg border border-indigo-300 bg-indigo-50/60 px-2 py-1 text-[11px] font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-700">
+            <select id="lowFreqMaxSelect" title="Max invoices in last 60 days" class="rounded-lg border border-indigo-300 bg-indigo-50/60 px-2 py-1 text-[11px] font-bold text-indigo-950">
               <option value="1">&le; 1</option>
               <option value="2" selected>&le; 2</option>
               <option value="3">&le; 3</option>
               <option value="5">&le; 5</option>
             </select>
-            <button id="exportLowFreqCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-700 hover:bg-indigo-800 text-white">CSV</button>
+            <button id="exportLowFreqCsvBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-700 text-white">CSV</button>
           </div>
         </div>
         <div class="table-scroll overflow-x-auto max-h-64">
-          <table class="min-w-full text-left text-xs">
+          <table class="text-left text-xs">
             <thead id="lowFreqThead" class="bg-indigo-50/80 text-indigo-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
               <tr>
-                <th class="py-2 px-2 cursor-pointer select-none hover:bg-indigo-100" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="orders60Days">60DaysOrder <span class="sort-ind">▲</span></th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="totalOrder">TotalOrder <span class="sort-ind">⇅</span></th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="totalItems">TotalItems <span class="sort-ind">⇅</span></th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none hover:bg-indigo-100" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2 cursor-pointer select-none" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none" data-sort="orders60Days">60DaysOrder <span class="sort-ind">▲</span></th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none" data-sort="totalOrder">TotalOrder <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none" data-sort="totalItems">TotalItems <span class="sort-ind">⇅</span></th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none" data-sort="qty">Qty <span class="sort-ind">⇅</span></th>
               </tr>
             </thead>
-            <tbody id="lowFreqTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+            <tbody id="lowFreqTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- DESIRED QTY FILTER TABLE (SUM OF QTY >= DESIRED QTY) -->
+    <!-- DESIRED QTY FILTER TABLE -->
     <section class="card-section bg-white rounded-xl border border-blue-200 p-4 shadow-2xs flex flex-col space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
         <div>
@@ -454,20 +772,20 @@
         </div>
         <div class="flex items-center gap-2 shrink-0 no-print">
           <label for="desiredQtyThresholdInput" class="text-xs font-bold text-blue-950">Desired Qty &ge;</label>
-          <input id="desiredQtyThresholdInput" type="number" min="0" step="any" placeholder="0" class="w-32 rounded-lg border border-blue-300 bg-blue-50/50 px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
-          <button id="exportDesiredQtyCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-800 hover:bg-blue-900 text-white">CSV</button>
+          <input id="desiredQtyThresholdInput" type="number" min="0" step="any" placeholder="0" class="w-32 rounded-lg border border-blue-300 bg-blue-50/50 px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums" />
+          <button id="exportDesiredQtyCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-800 text-white">CSV</button>
         </div>
       </div>
       <div class="table-scroll overflow-x-auto max-h-72">
-        <table class="min-w-full text-left text-xs">
+        <table class="text-left text-xs">
           <thead id="desiredQtyThead" class="bg-blue-50/80 text-blue-950 font-semibold uppercase tracking-wider sticky top-0 z-10">
             <tr>
-              <th class="py-2.5 px-3 cursor-pointer select-none hover:bg-blue-100" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-blue-100" data-sort="invoiceCount">No of Invoice <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-3 text-right cursor-pointer select-none hover:bg-blue-100" data-sort="qty">Qty <span class="sort-ind">▼</span></th>
+              <th class="py-2.5 px-3 cursor-pointer select-none" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-3 text-right cursor-pointer select-none" data-sort="invoiceCount">No of Invoice <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-3 text-right cursor-pointer select-none" data-sort="qty">Qty <span class="sort-ind">▼</span></th>
             </tr>
           </thead>
-          <tbody id="desiredQtyTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          <tbody id="desiredQtyTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
         </table>
       </div>
     </section>
@@ -482,26 +800,26 @@
           </p>
         </div>
         <div class="flex items-center gap-2 no-print">
-          <button id="expandAllCiBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300">Expand / Collapse All</button>
-          <button id="exportCiCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">CSV</button>
+          <button id="expandAllCiBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300">Expand / Collapse All</button>
+          <button id="exportCiCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white">CSV</button>
         </div>
       </div>
 
       <div class="table-scroll overflow-x-auto max-h-[560px]">
-        <table class="min-w-full text-left text-xs">
+        <table class="text-left text-xs">
           <thead id="customerIntelThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
             <tr>
-              <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-800" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="invoiceCount">Invoices Count <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="lineItems">Line Items <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="qty">Sum of Qty <span class="sort-ind">▼</span></th>
-              <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="amountExclTax">Amount Without Tax <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-800" data-sort="topSpecQty">Top Specification By Qty <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 text-right cursor-pointer select-none hover:bg-slate-800" data-sort="daysSinceLastInvoice">Days Since Last Invoice <span class="sort-ind">⇅</span></th>
-              <th class="py-3 px-3 cursor-pointer select-none hover:bg-slate-800" data-sort="lastInvoiceDate">Last Invoice Date <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 cursor-pointer select-none" data-sort="customerName">CustomerName <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 text-right cursor-pointer select-none" data-sort="invoiceCount">Invoices Count <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 text-right cursor-pointer select-none" data-sort="lineItems">Line Items <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 text-right cursor-pointer select-none" data-sort="qty">Sum of Qty <span class="sort-ind">▼</span></th>
+              <th class="py-3 px-3 text-right cursor-pointer select-none" data-sort="amountExclTax">Amount Without Tax <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 cursor-pointer select-none" data-sort="topSpecQty">Top Specification By Qty <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 text-right cursor-pointer select-none" data-sort="daysSinceLastInvoice">Days Since Last Invoice <span class="sort-ind">⇅</span></th>
+              <th class="py-3 px-3 cursor-pointer select-none" data-sort="lastInvoiceDate">Last Invoice Date <span class="sort-ind">⇅</span></th>
             </tr>
           </thead>
-          <tbody id="customerIntelTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          <tbody id="customerIntelTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
         </table>
       </div>
     </section>
@@ -515,37 +833,37 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 no-print">
           <div id="lineItemsPagination" class="flex items-center gap-1.5 text-xs tabular-nums">
-            <button id="liFirstPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold disabled:opacity-40">&laquo;</button>
-            <button id="liPrevPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold disabled:opacity-40">Prev</button>
+            <button id="liFirstPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold disabled:opacity-40">&laquo;</button>
+            <button id="liPrevPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold disabled:opacity-40">Prev</button>
             <span id="liPageInfo" class="px-2 py-1 font-semibold text-slate-700">Page 1 of 1</span>
-            <button id="liNextPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold disabled:opacity-40">Next</button>
-            <button id="liLastPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold disabled:opacity-40">&raquo;</button>
+            <button id="liNextPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold disabled:opacity-40">Next</button>
+            <button id="liLastPageBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold disabled:opacity-40">&raquo;</button>
           </div>
-          <button id="exportLineItemsCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">CSV</button>
+          <button id="exportLineItemsCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white">CSV</button>
         </div>
       </div>
 
       <div class="table-scroll overflow-x-auto max-h-[480px]">
-        <table class="min-w-full text-left text-xs">
+        <table class="text-left text-xs">
           <thead id="lineItemsThead" class="bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider sticky top-0 z-10">
             <tr>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="invoiceNo">Invoice No <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="invoiceDate">Invoice Date <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="vendorName">CustomerName <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="transporter">Transporter <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="status">Status <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="category">Category <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="grade">Grade <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="thickness">Thickness <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="width">Width <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 cursor-pointer select-none hover:bg-slate-100" data-sort="length">Length <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="pQty">P Qty <span class="sort-ind">▼</span></th>
-              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="freightAmount">Freight Amt <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="amount">Amount <span class="sort-ind">⇅</span></th>
-              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none hover:bg-slate-100" data-sort="totalAmount">Total Amount <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="invoiceNo">Invoice No <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="invoiceDate">Invoice Date <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="vendorName">CustomerName <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="transporter">Transporter <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="status">Status <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="category">Category <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="grade">Grade <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="thickness">Thickness <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="width">Width <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 cursor-pointer select-none" data-sort="length">Length <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none" data-sort="pQty">P Qty <span class="sort-ind">▼</span></th>
+              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none" data-sort="freightAmount">Freight Amt <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none" data-sort="amount">Amount <span class="sort-ind">⇅</span></th>
+              <th class="py-2.5 px-2.5 text-right cursor-pointer select-none" data-sort="totalAmount">Total Amount <span class="sort-ind">⇅</span></th>
             </tr>
           </thead>
-          <tbody id="lineItemsTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+          <tbody id="lineItemsTbody" class="divide-y text-slate-700 tabular-nums"></tbody>
         </table>
       </div>
     </section>
@@ -571,16 +889,6 @@
       }
     };
 
-    const ERP_SCHEMA_FIELDS = [
-      'Status', 'VOUCHER STATUS', 'LOCATION', 'INVOICE NO', 'INVOICE DATE',
-      'SALES ORDER NO', 'LOADING ADVICE NO', 'VENDOR NAME', 'CONSIGNEE',
-      'TRANSPORTER', 'VEHICLE NO', 'LR NO', 'LR DATE', 'FREIGHT TYPE',
-      'FREIGHT RATE', 'FREIGHT UNIT', 'MATERIAL CODE', 'MATERIAL DESCRIPTION',
-      'DESCRIPTION', 'P UOM', 'P QUANTITY', 'S UOM', 'S QUANTITY', 'RATE',
-      'AMOUNT', 'CGST', 'SGST', 'IGST', 'TCS', 'OTHERAMOUNT', 'TOTALAMOUNT',
-      'USER (RAISED BY)', 'TIMESTAMP'
-    ];
-
     // =========================================================================
     // 2. DATE, NUMBER & MATERIAL BIFURCATION ENGINE
     // =========================================================================
@@ -591,10 +899,6 @@
       oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
     };
 
-    /**
-     * Converts raw ERP dates (ISO, DD/MM/YYYY, DD-MMM-YYYY, Excel serials, Date)
-     * into normalized YYYY-MM-DD strings.
-     */
     function parseDateToISO(raw) {
       if (raw === null || raw === undefined || raw === '') return '';
       if (typeof raw === 'number' && raw > 20000) {
@@ -607,7 +911,6 @@
       const s = String(raw).trim();
       if (!s) return '';
 
-      // DD-MMM-YYYY or DD/MMM/YYYY
       const mNamed = s.match(/^(\d{1,2})[\s\-/.]+([A-Za-z]+)[\s\-/.]+(\d{4})/);
       if (mNamed) {
         const day = parseInt(mNamed[1], 10);
@@ -618,13 +921,11 @@
         }
       }
 
-      // YYYY-MM-DD
       const mIso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (mIso) {
         return `${parseInt(mIso[1], 10)}-${String(parseInt(mIso[2], 10)).padStart(2, '0')}-${String(parseInt(mIso[3], 10)).padStart(2, '0')}`;
       }
 
-      // DD/MM/YYYY or MM/DD/YYYY (prefer DD/MM/YYYY for Indian ERP)
       const mSlash = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:\s|$|T)/);
       if (mSlash) {
         let a = parseInt(mSlash[1], 10);
@@ -697,10 +998,6 @@
       return fallback;
     }
 
-    /**
-     * Bifurcates MATERIAL DESCRIPTION (and DESCRIPTION for RANDOM items) into:
-     * { category, grade, thickness, width, length }
-     */
     function bifurcateMaterialDescription(matDescRaw, descRaw = '') {
       const matDesc = String(matDescRaw || '').toUpperCase().trim();
       const desc = String(descRaw || '').toUpperCase().trim();
@@ -716,7 +1013,6 @@
       const isRandom = /\bRANDOM\b/.test(combined);
       const isPlateOrSheet = /\b(PLATE|SHEET)\b/.test(matDesc);
 
-      // 1. Extract Category while preserving full prefix before "~" (e.g., BQ PLATE, HR PLATE, CHQ PLATE)
       const beforeTilde = matDesc.split('~')[0].replace(/\s+/g, ' ').trim();
       const knownCatMatch = beforeTilde.match(/\b((?:HT\s+PM|CHQ|HT|PM|BQ|HARD|HR|CR|GP|GC|MS|SS|IS)?\s*(?:SHEET|PLATE|COIL))\b/);
       if (knownCatMatch) {
@@ -725,7 +1021,6 @@
         category = beforeTilde.replace(/\bCOIL\b/g, '').replace(/\s+/g, ' ').trim() || 'UNSPECIFIED';
       }
 
-      // 2. Extract Thickness (e.g., 04MM, 5MM, 8.5MM, 12 MM)
       const thickMatch = matDesc.match(/\b(\d+(?:\.\d+)?\s*MM)\b/);
       if (thickMatch) {
         thickness = thickMatch[1].replace(/\s+/g, '');
@@ -734,7 +1029,6 @@
         if (descThickMatch) thickness = descThickMatch[1].replace(/\s+/g, '');
       }
 
-      // 3. Extract Grade (e.g., E250BR, E350, E250A, DC01, IS2062, S355, etc.)
       const gradeMatch =
         matDesc.match(/\b(E\d{3}[A-Z0-9]*|DC\d{2}[A-Z0-9]*|IS\s*\d{4}[A-Z0-9]*|S\d{3}[A-Z0-9]*|A\d{2,3}[A-Z0-9]*)\b/) ||
         desc.match(/\b(E\d{3}[A-Z0-9]*|DC\d{2}[A-Z0-9]*|IS\s*\d{4}[A-Z0-9]*|S\d{3}[A-Z0-9]*)\b/);
@@ -742,7 +1036,6 @@
         grade = gradeMatch[1].replace(/\s+/g, '');
       }
 
-      // 4. Extract Width & Length depending on COIL / RANDOM / PLATE & SHEET
       if (isCoil) {
         const afterGrade = gradeMatch
           ? matDesc.slice(matDesc.indexOf(gradeMatch[0]) + gradeMatch[0].length)
@@ -756,7 +1049,6 @@
       } else if (isRandom) {
         const dimPairDesc = desc.match(/\b(\d{3,4}(?:\.\d+)?)\s*[X*×]\s*(\d{3,5}(?:\.\d+)?)\b/);
         const dimPairMat = matDesc.match(/\b(\d{3,4}(?:\.\d+)?)\s*[X*×]\s*(\d{3,5}(?:\.\d+)?)\b/);
-
         if (dimPairDesc) {
           width = dimPairDesc[1];
           length = dimPairDesc[2];
@@ -765,7 +1057,6 @@
           const lLabeled = desc.match(/(?:L|LEN|LENGTH)\s*[:=-]?\s*(\d{3,5}(?:\.\d+)?)/);
           if (wLabeled) width = wLabeled[1];
           if (lLabeled) length = lLabeled[1];
-
           if (width === '-' || length === '-') {
             const numsDesc = [...desc.matchAll(/\b(\d{3,5}(?:\.\d+)?)\b/g)].map(m => m[1]);
             if (width === '-' && numsDesc[0]) width = numsDesc[0];
@@ -827,11 +1118,8 @@
           const freightUnit = (getRowField(row, ['FREIGHT UNIT', 'Freight Unit', 'freight_unit'], '') || '').toUpperCase().trim();
 
           let freightAmount = 0;
-          if (freightType.includes('MT')) {
-            freightAmount = pQty * freightRate;
-          } else if (freightType.includes('TRIP')) {
-            freightAmount = freightRate;
-          }
+          if (freightType.includes('MT')) freightAmount = pQty * freightRate;
+          else if (freightType.includes('TRIP')) freightAmount = freightRate;
 
           const rate = toNumber(getRowField(row, ['RATE', 'Rate', 'rate']), 0);
           const rawAmt = getRowField(row, ['AMOUNT', 'Amount', 'amount'], '');
@@ -848,73 +1136,40 @@
 
           const bifurcated = bifurcateMaterialDescription(matDesc, desc);
           const explicitCategory = getRowField(row, ['Category', 'CATEGORY', 'Material Category', 'MATERIAL CATEGORY']);
-          const resolvedCategory = explicitCategory
-            ? explicitCategory.toUpperCase().replace(/\s+/g, ' ').trim()
-            : bifurcated.category;
-
+          const resolvedCategory = explicitCategory ? explicitCategory.toUpperCase().replace(/\s+/g, ' ').trim() : bifurcated.category;
           const explicitGrade = getRowField(row, ['Grade', 'GRADE']);
           const resolvedGrade = explicitGrade ? explicitGrade.toUpperCase().replace(/\s+/g, '').trim() : bifurcated.grade;
-
           const explicitThickness = getRowField(row, ['Thickness', 'THICKNESS']);
           const resolvedThickness = explicitThickness ? explicitThickness.toUpperCase().replace(/\s+/g, '').trim() : bifurcated.thickness;
-
           const explicitWidth = getRowField(row, ['Width', 'WIDTH']);
           const resolvedWidth = explicitWidth ? explicitWidth.toUpperCase().trim() : bifurcated.width;
-
           const explicitLength = getRowField(row, ['Length', 'LENGTH']);
           const resolvedLength = explicitLength ? explicitLength.toUpperCase().trim() : bifurcated.length;
 
           normalized.push({
             rowId: idx + 1,
-            status,
-            voucherStatus,
-            location,
+            status, voucherStatus, location,
             invoiceNo: invoiceNo || `ROW-${idx + 1}`,
-            invoiceDate,
-            invoiceDateMs,
-            salesOrderNo,
-            loadingAdviceNo,
-            vendorName: customerName,
-            customerKey,
-            consignee,
-            transporter,
-            vehicleNo,
-            lrNo,
-            lrDate,
-            freightType,
-            freightRate,
-            freightUnit,
-            freightAmount,
+            invoiceDate, invoiceDateMs, salesOrderNo, loadingAdviceNo,
+            vendorName: customerName, customerKey, consignee, transporter, vehicleNo, lrNo, lrDate,
+            freightType, freightRate, freightUnit, freightAmount,
             materialCode: getRowField(row, ['MATERIAL CODE', 'Material Code', 'material_code'], '-') || '-',
             materialDescription: matDesc || '-',
             description: desc || '-',
             pUom: getRowField(row, ['P UOM', 'P Uom', 'p_uom'], 'MT') || 'MT',
-            pQty,
-            rate,
-            amount,
-            cgst,
-            sgst,
-            igst,
-            tcs,
-            otherAmount,
-            totalAmount,
+            pQty, rate, amount, cgst, sgst, igst, tcs, otherAmount, totalAmount,
             raisedBy: getRowField(row, ['USER (RAISED BY)', 'User (Raised By)', 'Raised By'], '-') || '-',
-            category: resolvedCategory,
-            grade: resolvedGrade,
-            thickness: resolvedThickness,
-            width: resolvedWidth,
-            length: resolvedLength
+            category: resolvedCategory, grade: resolvedGrade, thickness: resolvedThickness, width: resolvedWidth, length: resolvedLength
           });
         } catch (rowErr) {
-          console.warn(`Skipped row ${idx + 1} due to normalization error:`, rowErr);
+          console.warn(`Skipped row ${idx + 1}:`, rowErr);
         }
       });
-
       return normalized;
     }
 
     // =========================================================================
-    // 3. MULTI-SELECT FILTER COMPONENT & DASHBOARD STATE / RENDERERS
+    // 3. MULTI-SELECT FILTER COMPONENT & STATE
     // =========================================================================
     class MultiSelectFilter {
       constructor(containerId, placeholder, onChange) {
@@ -933,7 +1188,7 @@
         if (!host) return;
         host.innerHTML = `
           <div class="relative w-full">
-            <button type="button" class="ms-toggle w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-800 flex items-center justify-between gap-2 text-left">
+            <button type="button" class="ms-toggle w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-2 text-left">
               <span class="ms-label truncate font-medium">${escapeHtml(this.placeholder)}</span>
               <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
@@ -941,13 +1196,13 @@
               <div class="p-2 border-b border-slate-200 bg-slate-50 space-y-1.5">
                 <div class="flex items-center justify-between text-[11px] font-bold">
                   <div class="flex items-center gap-2">
-                    <button type="button" class="ms-sel-shown text-emerald-700 hover:text-emerald-900 uppercase">Select Shown</button>
+                    <button type="button" class="ms-sel-shown text-emerald-700 uppercase">Select Shown</button>
                     <span class="text-slate-300">|</span>
-                    <button type="button" class="ms-clear text-blue-700 hover:text-blue-900 uppercase">Clear</button>
+                    <button type="button" class="ms-clear text-blue-700 uppercase">Clear</button>
                   </div>
-                  <button type="button" class="ms-close text-slate-500 hover:text-slate-800 text-base font-bold leading-none px-1">&times;</button>
+                  <button type="button" class="ms-close text-slate-500 text-base font-bold leading-none px-1">&times;</button>
                 </div>
-                <input type="text" class="ms-search w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-800" placeholder="Search..." />
+                <input type="text" class="ms-search w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800" placeholder="Search..." />
               </div>
               <div class="ms-items max-h-60 overflow-y-auto p-1.5 space-y-0.5"></div>
             </div>
@@ -970,16 +1225,8 @@
           if (this.isOpen) setTimeout(() => this.searchEl.focus(), 10);
         });
 
-        host.querySelector('.ms-close').addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.close();
-        });
-
-        host.querySelector('.ms-clear').addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.clear();
-        });
-
+        host.querySelector('.ms-close').addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
+        host.querySelector('.ms-clear').addEventListener('click', (e) => { e.stopPropagation(); this.clear(); });
         host.querySelector('.ms-sel-shown').addEventListener('click', (e) => {
           e.stopPropagation();
           this.getShownOptions().forEach(opt => this.selected.add(opt));
@@ -1005,7 +1252,6 @@
         if (this.panel) this.panel.classList.add('hidden');
       }
 
-      // Silent reset avoids redundant DOM list rebuilds and render triggers during batch Reset
       resetSilent() {
         this.selected.clear();
         this.searchText = '';
@@ -1037,9 +1283,7 @@
         this.renderList();
       }
 
-      getSelected() {
-        return Array.from(this.selected);
-      }
+      getSelected() { return Array.from(this.selected); }
 
       refreshLabel() {
         const cnt = this.selected.size;
@@ -1067,8 +1311,8 @@
         this.itemsEl.innerHTML = shown.map(opt => {
           const checked = this.selected.has(opt) ? 'checked' : '';
           return `
-            <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-slate-800 hover:bg-blue-50 cursor-pointer">
-              <input type="checkbox" value="${escapeHtml(opt)}" ${checked} class="ms-cb w-3.5 h-3.5 rounded border-slate-300 text-blue-800 focus:ring-blue-700" />
+            <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-slate-800 cursor-pointer">
+              <input type="checkbox" value="${escapeHtml(opt)}" ${checked} class="ms-cb w-3.5 h-3.5" />
               <span class="truncate">${escapeHtml(opt)}</span>
             </label>
           `;
@@ -1103,12 +1347,8 @@
     const custIntelMapByKey = new Map();
 
     const CROSS_FILTER_TITLES = {
-      vendorName: 'Customer Name',
-      category: 'Category',
-      grade: 'Grade',
-      thickness: 'Thickness',
-      width: 'Width',
-      length: 'Length'
+      vendorName: 'Customer Name', category: 'Category', grade: 'Grade',
+      thickness: 'Thickness', width: 'Width', length: 'Length'
     };
 
     const sortState = {
@@ -1121,61 +1361,33 @@
     };
 
     function escapeHtml(v) {
-      return String(v ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
     function fmtNum(n, decimals = 0) {
-      return Number(n || 0).toLocaleString('en-IN', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-      });
+      return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
-
-    function fmtQty(n) {
-      return fmtNum(n, 2);
-    }
-
-    function fmtCurrency(n) {
-      return `₹${fmtNum(n, 2)}`;
-    }
+    function fmtQty(n) { return fmtNum(n, 2); }
+    function fmtCurrency(n) { return `₹${fmtNum(n, 2)}`; }
 
     function showStatusBanner(msg, kind = 'info') {
       const box = document.getElementById('statusBanner');
       const txt = document.getElementById('statusBannerText');
-      box.classList.remove(
-        'hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200',
-        'bg-rose-50', 'text-rose-900', 'border-rose-200',
-        'bg-blue-50', 'text-blue-900', 'border-blue-200', 'border'
-      );
-      if (kind === 'success') {
-        box.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-200');
-      } else if (kind === 'error') {
-        box.classList.add('bg-rose-50', 'text-rose-900', 'border', 'border-rose-200');
-      } else {
-        box.classList.add('bg-blue-50', 'text-blue-900', 'border', 'border-blue-200');
-      }
+      box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200', 'bg-blue-50', 'text-blue-900', 'border-blue-200', 'border');
+      if (kind === 'success') box.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-200');
+      else if (kind === 'error') box.classList.add('bg-rose-50', 'text-rose-900', 'border', 'border-rose-200');
+      else box.classList.add('bg-blue-50', 'text-blue-900', 'border', 'border-blue-200');
       txt.textContent = msg;
     }
 
-    function hideStatusBanner() {
-      document.getElementById('statusBanner').classList.add('hidden');
-    }
+    function hideStatusBanner() { document.getElementById('statusBanner').classList.add('hidden'); }
 
     function updateTimingDisplay(loadMs, renderMs) {
       const loadSec = (loadMs / 1000).toFixed(2);
       const renderSec = (renderMs / 1000).toFixed(2);
       const badge = document.getElementById('perfTimingBadge');
-      if (badge) {
-        badge.textContent = `Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
-      }
+      if (badge) badge.textContent = `Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
       const footer = document.getElementById('footerSummary');
-      if (footer && footer.dataset.baseSummary) {
-        footer.textContent = `${footer.dataset.baseSummary} • Load: ${loadSec}s • Render: ${renderSec}s`;
-      }
+      if (footer && footer.dataset.baseSummary) footer.textContent = `${footer.dataset.baseSummary} • Load: ${loadSec}s • Render: ${renderSec}s`;
     }
 
     function setDateField(baseId, isoVal) {
@@ -1189,56 +1401,35 @@
       const dateEl = document.getElementById(baseId);
       const textEl = document.getElementById(`${baseId}Text`);
       const btnEl = document.querySelector(`[data-picker-for="${baseId}"]`);
-
       if (btnEl && dateEl) {
         btnEl.addEventListener('click', () => {
           if (typeof dateEl.showPicker === 'function') dateEl.showPicker();
           else dateEl.click();
         });
       }
-
       if (dateEl) {
         dateEl.addEventListener('change', () => {
           if (textEl) textEl.value = dateEl.value ? formatDisplayDate(dateEl.value) : '';
           onUpdate();
         });
       }
-
       if (textEl) {
         textEl.addEventListener('input', () => {
           const digits = textEl.value.replace(/\D/g, '').slice(0, 8);
-          if (digits.length >= 5) {
-            textEl.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-          } else if (digits.length >= 3) {
-            textEl.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
-          } else {
-            textEl.value = digits;
-          }
-
-          if (textEl.value === '') {
-            if (dateEl) dateEl.value = '';
-            onUpdate();
-          } else if (textEl.value.length === 10) {
+          if (digits.length >= 5) textEl.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+          else if (digits.length >= 3) textEl.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+          else textEl.value = digits;
+          if (textEl.value === '') { if (dateEl) dateEl.value = ''; onUpdate(); }
+          else if (textEl.value.length === 10) {
             const iso = parseDmyInputToISO(textEl.value);
-            if (iso && dateEl) {
-              dateEl.value = iso;
-              onUpdate();
-            }
+            if (iso && dateEl) { dateEl.value = iso; onUpdate(); }
           }
         });
-
         textEl.addEventListener('blur', () => {
-          if (!textEl.value.trim()) {
-            if (dateEl) dateEl.value = '';
-            return;
-          }
+          if (!textEl.value.trim()) { if (dateEl) dateEl.value = ''; return; }
           const iso = parseDmyInputToISO(textEl.value);
-          if (iso) {
-            if (dateEl) dateEl.value = iso;
-            textEl.value = formatDisplayDate(iso);
-          } else {
-            textEl.value = dateEl && dateEl.value ? formatDisplayDate(dateEl.value) : '';
-          }
+          if (iso) { if (dateEl) dateEl.value = iso; textEl.value = formatDisplayDate(iso); }
+          else textEl.value = dateEl && dateEl.value ? formatDisplayDate(dateEl.value) : '';
         });
       }
     }
@@ -1248,13 +1439,11 @@
       if (!panel) return;
       panel.classList.toggle('hidden', !isChecked);
       panel.classList.toggle('flex', isChecked);
-
       if (isChecked) {
         const fromVal = document.getElementById('filterFromDate').value || parseDmyInputToISO(document.getElementById('filterFromDateText').value);
         const toVal = document.getElementById('filterToDate').value || parseDmyInputToISO(document.getElementById('filterToDateText').value);
         const curFrom = document.getElementById('compareDateFrom').value || parseDmyInputToISO(document.getElementById('compareDateFromText').value);
         const curTo = document.getElementById('compareDateTo').value || parseDmyInputToISO(document.getElementById('compareDateToText').value);
-
         if (!curFrom && !curTo && fromVal && toVal) {
           const msF = isoToUtcMs(fromVal);
           const msT = isoToUtcMs(toVal);
@@ -1270,31 +1459,18 @@
     function getComparisonPeriodState() {
       const enabled = Boolean(document.getElementById('filterCompare')?.checked);
       const summaryEl = document.getElementById('comparePeriodSummary');
-      if (!enabled) {
-        if (summaryEl) summaryEl.textContent = '';
-        return { enabled: false, rows: [] };
-      }
-
+      if (!enabled) { if (summaryEl) summaryEl.textContent = ''; return { enabled: false, rows: [] }; }
       const cFrom = document.getElementById('compareDateFrom').value || parseDmyInputToISO(document.getElementById('compareDateFromText').value);
       const cTo = document.getElementById('compareDateTo').value || parseDmyInputToISO(document.getElementById('compareDateToText').value);
 
-      const selVendors = filterMs.vendor ? filterMs.vendor.getSelected() : [];
-      const selTransporters = filterMs.transporter ? filterMs.transporter.getSelected() : [];
-      const selStatuses = filterMs.status ? filterMs.status.getSelected() : [];
-      const selCategories = filterMs.category ? filterMs.category.getSelected() : [];
-      const selGrades = filterMs.grade ? filterMs.grade.getSelected() : [];
-      const selThicknesses = filterMs.thickness ? filterMs.thickness.getSelected() : [];
-      const selWidths = filterMs.width ? filterMs.width.getSelected() : [];
-      const selLengths = filterMs.length ? filterMs.length.getSelected() : [];
-
-      const vendorSet = selVendors.length ? new Set(selVendors) : null;
-      const transporterSet = selTransporters.length ? new Set(selTransporters) : null;
-      const statusSet = selStatuses.length ? new Set(selStatuses) : null;
-      const categorySet = selCategories.length ? new Set(selCategories) : null;
-      const gradeSet = selGrades.length ? new Set(selGrades) : null;
-      const thicknessSet = selThicknesses.length ? new Set(selThicknesses) : null;
-      const widthSet = selWidths.length ? new Set(selWidths) : null;
-      const lengthSet = selLengths.length ? new Set(selLengths) : null;
+      const vendorSet = filterMs.vendor.getSelected().length ? new Set(filterMs.vendor.getSelected()) : null;
+      const transporterSet = filterMs.transporter.getSelected().length ? new Set(filterMs.transporter.getSelected()) : null;
+      const statusSet = filterMs.status.getSelected().length ? new Set(filterMs.status.getSelected()) : null;
+      const categorySet = filterMs.category.getSelected().length ? new Set(filterMs.category.getSelected()) : null;
+      const gradeSet = filterMs.grade.getSelected().length ? new Set(filterMs.grade.getSelected()) : null;
+      const thicknessSet = filterMs.thickness.getSelected().length ? new Set(filterMs.thickness.getSelected()) : null;
+      const widthSet = filterMs.width.getSelected().length ? new Set(filterMs.width.getSelected()) : null;
+      const lengthSet = filterMs.length.getSelected().length ? new Set(filterMs.length.getSelected()) : null;
 
       const rows = allErpRows.filter(r => {
         if ((cFrom || cTo) && !r.invoiceDate) return false;
@@ -1312,28 +1488,20 @@
       });
 
       if (summaryEl) {
-        const rangeLbl = (cFrom || cTo)
-          ? `${formatDisplayDate(cFrom) || 'Start'} to ${formatDisplayDate(cTo) || 'End'}`
-          : 'All Dates';
+        const rangeLbl = (cFrom || cTo) ? `${formatDisplayDate(cFrom) || 'Start'} to ${formatDisplayDate(cTo) || 'End'}` : 'All Dates';
         summaryEl.textContent = `Comparing against ${rangeLbl} (${fmtNum(rows.length)} items)`;
       }
-
       return { enabled: true, rows };
     }
 
     function toggleCrossFilter(dim, val) {
       if (!dim || val === undefined || val === null || String(val).trim() === '') return;
       const v = String(val);
-      if (!activeCrossFilters.has(dim)) {
-        activeCrossFilters.set(dim, new Set([v]));
-      } else {
+      if (!activeCrossFilters.has(dim)) activeCrossFilters.set(dim, new Set([v]));
+      else {
         const s = activeCrossFilters.get(dim);
-        if (s.has(v)) {
-          s.delete(v);
-          if (!s.size) activeCrossFilters.delete(dim);
-        } else {
-          s.add(v);
-        }
+        if (s.has(v)) { s.delete(v); if (!s.size) activeCrossFilters.delete(dim); }
+        else s.add(v);
       }
       renderDashboard();
     }
@@ -1341,8 +1509,7 @@
     function matchesCrossFilters(row) {
       if (!activeCrossFilters.size) return true;
       for (const [dim, set] of activeCrossFilters.entries()) {
-        if (!set.size) continue;
-        if (!set.has(String(row[dim] ?? ''))) return false;
+        if (set.size && !set.has(String(row[dim] ?? ''))) return false;
       }
       return true;
     }
@@ -1355,24 +1522,15 @@
         const label = CROSS_FILTER_TITLES[dim] || dim;
         set.forEach(val => items.push({ dim, label, val }));
       });
-
-      if (!items.length) {
-        bar.classList.add('hidden');
-        bar.classList.remove('flex');
-        chips.innerHTML = '';
-        return;
-      }
-
-      bar.classList.remove('hidden');
-      bar.classList.add('flex');
+      if (!items.length) { bar.classList.add('hidden'); bar.classList.remove('flex'); chips.innerHTML = ''; return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
       chips.innerHTML = items.map(it => `
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-blue-950 border border-blue-300 text-xs font-semibold shadow-2xs">
           <span class="text-blue-700 font-bold">${escapeHtml(it.label)}:</span>
           <span>${escapeHtml(it.val)}</span>
-          <button type="button" data-rm-dim="${escapeHtml(it.dim)}" data-rm-val="${escapeHtml(it.val)}" class="rm-cf-btn font-extrabold text-blue-700 hover:text-rose-700 px-0.5">&times;</button>
+          <button type="button" data-rm-dim="${escapeHtml(it.dim)}" data-rm-val="${escapeHtml(it.val)}" class="rm-cf-btn font-extrabold text-blue-700 px-0.5">&times;</button>
         </span>
       `).join('');
-
       chips.querySelectorAll('.rm-cf-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1402,7 +1560,6 @@
       const uniqueSorted = (extractor) =>
         [...new Set(allErpRows.map(extractor).filter(v => v && String(v).trim() !== '' && v !== '-'))]
           .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
-
       filterMs.vendor.setOptions(uniqueSorted(r => r.vendorName));
       filterMs.transporter.setOptions(uniqueSorted(r => r.transporter));
       filterMs.status.setOptions(uniqueSorted(r => r.status));
@@ -1416,58 +1573,39 @@
     function resetAllFilters() {
       const resetStart = performance.now();
       if (!allErpRows.length) return;
-
       const minDate = datasetMinDateIso || '';
       const maxDate = latestDatasetDateIso || new Date().toISOString().slice(0, 10);
-
       setDateField('filterFromDate', minDate);
       setDateField('filterToDate', maxDate);
       setDateField('compareDateFrom', '');
       setDateField('compareDateTo', '');
-
       const cmpCheckbox = document.getElementById('filterCompare');
       if (cmpCheckbox) cmpCheckbox.checked = false;
       syncComparePanelVisibility(false);
-
-      // Batch all multi-select filter resets silently into a single render pass
       Object.values(filterMs).forEach(ms => ms.resetSilent());
       activeCrossFilters.clear();
       expandedCustIntel.clear();
       lineItemsPage = 1;
       document.getElementById('desiredQtyThresholdInput').value = '';
       document.getElementById('lowFreqMaxSelect').value = '2';
-
       renderDashboard();
       const totalResetMs = performance.now() - resetStart;
       updateTimingDisplay(lastLoadTimeMs, lastRenderTimeMs);
-      showStatusBanner(
-        `Filters reset in ${(totalResetMs / 1000).toFixed(2)}s (Render: ${(lastRenderTimeMs / 1000).toFixed(2)}s).`,
-        'info'
-      );
+      showStatusBanner(`Filters reset in ${(totalResetMs / 1000).toFixed(2)}s (Render: ${(lastRenderTimeMs / 1000).toFixed(2)}s).`, 'info');
     }
 
     function getFilteredRows() {
       const dF = document.getElementById('filterFromDate').value || parseDmyInputToISO(document.getElementById('filterFromDateText').value);
       const dT = document.getElementById('filterToDate').value || parseDmyInputToISO(document.getElementById('filterToDateText').value);
       const hasDateBound = Boolean(dF || dT);
-
-      const selVendors = filterMs.vendor ? filterMs.vendor.getSelected() : [];
-      const selTransporters = filterMs.transporter ? filterMs.transporter.getSelected() : [];
-      const selStatuses = filterMs.status ? filterMs.status.getSelected() : [];
-      const selCategories = filterMs.category ? filterMs.category.getSelected() : [];
-      const selGrades = filterMs.grade ? filterMs.grade.getSelected() : [];
-      const selThicknesses = filterMs.thickness ? filterMs.thickness.getSelected() : [];
-      const selWidths = filterMs.width ? filterMs.width.getSelected() : [];
-      const selLengths = filterMs.length ? filterMs.length.getSelected() : [];
-
-      const vendorSet = selVendors.length ? new Set(selVendors) : null;
-      const transporterSet = selTransporters.length ? new Set(selTransporters) : null;
-      const statusSet = selStatuses.length ? new Set(selStatuses) : null;
-      const categorySet = selCategories.length ? new Set(selCategories) : null;
-      const gradeSet = selGrades.length ? new Set(selGrades) : null;
-      const thicknessSet = selThicknesses.length ? new Set(selThicknesses) : null;
-      const widthSet = selWidths.length ? new Set(selWidths) : null;
-      const lengthSet = selLengths.length ? new Set(selLengths) : null;
+      const vendorSet = filterMs.vendor.getSelected().length ? new Set(filterMs.vendor.getSelected()) : null;
+      const transporterSet = filterMs.transporter.getSelected().length ? new Set(filterMs.transporter.getSelected()) : null;
+      const statusSet = filterMs.status.getSelected().length ? new Set(filterMs.status.getSelected()) : null;
+      const categorySet = filterMs.category.getSelected().length ? new Set(filterMs.category.getSelected()) : null;
+      const gradeSet = filterMs.grade.getSelected().length ? new Set(filterMs.grade.getSelected()) : null;
+      const thicknessSet = filterMs.thickness.getSelected().length ? new Set(filterMs.thickness.getSelected()) : null;
+      const widthSet = filterMs.width.getSelected().length ? new Set(filterMs.width.getSelected()) : null;
+      const lengthSet = filterMs.length.getSelected().length ? new Set(filterMs.length.getSelected()) : null;
 
       return allErpRows.filter(r => {
         if (hasDateBound) {
@@ -1492,43 +1630,23 @@
       const uniqueCustomers = new Set();
       const uniqueTransporters = new Set();
       const seenTripKeys = new Set();
-
-      let freightTotal = 0;
-      let dispatchedQty = 0;
-      let baseAmount = 0;
-      let totalAmount = 0;
+      let freightTotal = 0, dispatchedQty = 0, baseAmount = 0, totalAmount = 0;
 
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         if (r.invoiceNo && r.invoiceNo !== '-') uniqueInvoices.add(r.invoiceNo);
         if (r.customerKey) uniqueCustomers.add(r.customerKey);
         if (r.transporter && r.transporter !== 'UNSPECIFIED') uniqueTransporters.add(r.transporter);
-
-        if (r.freightType.includes('MT')) {
-          freightTotal += r.pQty * r.freightRate;
-        } else if (r.freightType.includes('TRIP')) {
+        if (r.freightType.includes('MT')) freightTotal += r.pQty * r.freightRate;
+        else if (r.freightType.includes('TRIP')) {
           const tripKey = `${r.invoiceNo}__${r.freightType}__${r.freightRate}`;
-          if (!seenTripKeys.has(tripKey)) {
-            seenTripKeys.add(tripKey);
-            freightTotal += r.freightRate;
-          }
+          if (!seenTripKeys.has(tripKey)) { seenTripKeys.add(tripKey); freightTotal += r.freightRate; }
         }
-
         dispatchedQty += r.pQty;
         baseAmount += r.amount;
         totalAmount += r.totalAmount;
       }
-
-      return {
-        invoices: uniqueInvoices.size,
-        customers: uniqueCustomers.size,
-        transporters: uniqueTransporters.size,
-        freightTotal,
-        dispatchedQty,
-        baseAmount,
-        totalAmount,
-        lineItems: rows.length
-      };
+      return { invoices: uniqueInvoices.size, customers: uniqueCustomers.size, transporters: uniqueTransporters.size, freightTotal, dispatchedQty, baseAmount, totalAmount, lineItems: rows.length };
     }
 
     function formatComparisonDelta(curVal, cmpVal, kind = 'int') {
@@ -1536,39 +1654,19 @@
       const pctStr = cmpVal !== 0
         ? `${((diff / Math.abs(cmpVal)) * 100) >= 0 ? '+' : ''}${((diff / Math.abs(cmpVal)) * 100).toFixed(1)}%`
         : (curVal > 0 ? '+100.0%' : '0.0%');
-
       const arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '•');
-      const colorClass = diff > 0
-        ? 'text-emerald-700'
-        : (diff < 0 ? 'text-rose-600' : 'text-slate-500');
-
+      const colorClass = diff > 0 ? 'text-emerald-700' : (diff < 0 ? 'text-rose-600' : 'text-slate-500');
       const sign = diff > 0 ? '+' : (diff < 0 ? '-' : '');
       const absDiff = Math.abs(diff);
-
-      let diffFormatted = '';
-      if (kind === 'currency') {
-        diffFormatted = `${sign}${fmtCurrency(absDiff)}`;
-      } else if (kind === 'qty') {
-        diffFormatted = `${sign}${fmtQty(absDiff)}`;
-      } else {
-        diffFormatted = `${sign}${fmtNum(absDiff)}`;
-      }
-
-      return {
-        text: `${arrow} ${diffFormatted} (${pctStr})`,
-        colorClass
-      };
+      const diffFormatted = kind === 'currency' ? `${sign}${fmtCurrency(absDiff)}` : (kind === 'qty' ? `${sign}${fmtQty(absDiff)}` : `${sign}${fmtNum(absDiff)}`);
+      return { text: `${arrow} ${diffFormatted} (${pctStr})`, colorClass };
     }
 
     function applyKpiDeltaBadge(deltaElId, curVal, cmpVal, kind, enabled) {
       const el = document.getElementById(deltaElId);
       if (!el) return;
       el.classList.remove('text-emerald-700', 'text-rose-600', 'text-slate-500');
-      if (!enabled) {
-        el.textContent = '';
-        el.classList.add('hidden');
-        return;
-      }
+      if (!enabled) { el.textContent = ''; el.classList.add('hidden'); return; }
       const d = formatComparisonDelta(curVal, cmpVal, kind);
       el.textContent = d.text;
       el.classList.remove('hidden');
@@ -1576,30 +1674,17 @@
     }
 
     function renderChartVarianceBadges(rows, compState) {
-      const badgeIds = [
-        'varBadgeCustQty',
-        'varBadgeCatQty',
-        'varBadgeGradeQty',
-        'varBadgeThickQty',
-        'varBadgeWidthQty',
-        'varBadgeLengthQty'
-      ];
-
+      const badgeIds = ['varBadgeCustQty', 'varBadgeCatQty', 'varBadgeGradeQty', 'varBadgeThickQty', 'varBadgeWidthQty', 'varBadgeLengthQty'];
       const isCmp = Boolean(compState && compState.enabled);
       const curQty = rows.reduce((acc, r) => acc + r.pQty, 0);
       const cmpQty = isCmp ? compState.rows.reduce((acc, r) => acc + r.pQty, 0) : 0;
       const delta = isCmp ? formatComparisonDelta(curQty, cmpQty, 'qty') : null;
-
       badgeIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        if (!isCmp) {
-          el.textContent = 'Click bar to cross-filter';
-          el.className = 'text-[10px] font-semibold text-slate-400';
-        } else {
-          const pillTone = (curQty - cmpQty) < 0
-            ? 'bg-rose-50 text-rose-700 border-rose-200'
-            : ((curQty - cmpQty) > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+        if (!isCmp) { el.textContent = 'Click bar to cross-filter'; el.className = 'text-[10px] font-semibold text-slate-400'; }
+        else {
+          const pillTone = (curQty - cmpQty) < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : ((curQty - cmpQty) > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200');
           el.textContent = `Var: ${delta.text}`;
           el.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border tabular-nums ${pillTone}`;
         }
@@ -1608,7 +1693,6 @@
 
     function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
       const cur = computeKpiMetrics(rows);
-
       document.getElementById('kpiUniqueInvoices').textContent = fmtNum(cur.invoices);
       document.getElementById('kpiUniqueCustomers').textContent = fmtNum(cur.customers);
       document.getElementById('kpiUniqueTransporters').textContent = fmtNum(cur.transporters);
@@ -1624,7 +1708,6 @@
 
       const isCmp = Boolean(compState && compState.enabled);
       const cmp = isCmp ? computeKpiMetrics(compState.rows) : cur;
-
       applyKpiDeltaBadge('kpiUniqueInvoicesDelta', cur.invoices, cmp.invoices, 'int', isCmp);
       applyKpiDeltaBadge('kpiUniqueCustomersDelta', cur.customers, cmp.customers, 'int', isCmp);
       applyKpiDeltaBadge('kpiUniqueTransportersDelta', cur.transporters, cmp.transporters, 'int', isCmp);
@@ -1632,52 +1715,29 @@
       applyKpiDeltaBadge('kpiDispatchedQtyDelta', cur.dispatchedQty, cmp.dispatchedQty, 'qty', isCmp);
       applyKpiDeltaBadge('kpiBaseAmountDelta', cur.baseAmount, cmp.baseAmount, 'currency', isCmp);
       applyKpiDeltaBadge('kpiTotalAmountDelta', cur.totalAmount, cmp.totalAmount, 'currency', isCmp);
-
       renderChartVarianceBadges(rows, compState);
     }
 
     function createBarChart(chartKey, canvasId, rows, labelExtractor, crossFilterDim, colorHex, maxBars = 12) {
-      if (chartInstances[chartKey]) {
-        chartInstances[chartKey].destroy();
-      }
-
+      if (chartInstances[chartKey]) chartInstances[chartKey].destroy();
       const qtyMap = new Map();
       for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const k = labelExtractor(r) || 'UNSPECIFIED';
-        qtyMap.set(k, (qtyMap.get(k) || 0) + r.pQty);
+        const k = labelExtractor(rows[i]) || 'UNSPECIFIED';
+        qtyMap.set(k, (qtyMap.get(k) || 0) + rows[i].pQty);
       }
-
-      const sorted = [...qtyMap.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, maxBars);
-
+      const sorted = [...qtyMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, maxBars);
       const labels = sorted.map(([k]) => k);
       const values = sorted.map(([, v]) => Number(v.toFixed(2)));
-      const bgColors = labels.map(lbl => {
-        const isSelected = activeCrossFilters.has(crossFilterDim) && activeCrossFilters.get(crossFilterDim).has(lbl);
-        return isSelected ? '#0f172a' : colorHex;
-      });
+      const bgColors = labels.map(lbl => (activeCrossFilters.has(crossFilterDim) && activeCrossFilters.get(crossFilterDim).has(lbl)) ? '#0f172a' : colorHex);
 
       const ctx = document.getElementById(canvasId).getContext('2d');
       chartInstances[chartKey] = new Chart(ctx, {
         type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Dispatched Qty (P Qty)',
-            data: values,
-            backgroundColor: bgColors,
-            borderRadius: 6,
-            maxBarThickness: 36
-          }]
-        },
+        data: { labels, datasets: [{ label: 'Dispatched Qty (P Qty)', data: values, backgroundColor: bgColors, borderRadius: 6, maxBarThickness: 36 }] },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          layout: {
-            padding: { top: 22 }
-          },
+          layout: { padding: { top: 22 } },
           onHover: (event, elements) => {
             const el = event && event.native && event.native.target;
             if (el) el.style.cursor = elements && elements.length ? 'pointer' : 'default';
@@ -1685,43 +1745,22 @@
           onClick: (_event, elements) => {
             if (!elements || !elements.length) return;
             const clickedLabel = labels[elements[0].index];
-            if (clickedLabel !== undefined) {
-              toggleCrossFilter(crossFilterDim, clickedLabel);
-            }
+            if (clickedLabel !== undefined) toggleCrossFilter(crossFilterDim, clickedLabel);
           },
           plugins: {
             legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => `Qty: ${fmtQty(ctx.parsed.y)}`,
-                afterLabel: () => 'Click to cross-filter'
-              }
-            },
+            tooltip: { callbacks: { label: (ctx) => `Qty: ${fmtQty(ctx.parsed.y)}`, afterLabel: () => 'Click to cross-filter' } },
             datalabels: {
-              anchor: 'end',
-              align: 'top',
-              offset: 2,
-              color: '#ffffff',
-              backgroundColor: 'rgba(15, 23, 42, 0.85)',
-              borderRadius: 4,
+              anchor: 'end', align: 'top', offset: 2, color: '#ffffff',
+              backgroundColor: 'rgba(15, 23, 42, 0.85)', borderRadius: 4,
               padding: { top: 2, bottom: 2, left: 5, right: 5 },
-              font: { size: 9, weight: 'bold' },
-              clip: false,
+              font: { size: 9, weight: 'bold' }, clip: false,
               formatter: (val) => (val > 0 ? fmtNum(val, val >= 100 ? 0 : 2) : '')
             }
           },
           scales: {
-            x: {
-              ticks: {
-                font: { size: 10, weight: '600' },
-                maxRotation: 30,
-                minRotation: 0
-              }
-            },
-            y: {
-              beginAtZero: true,
-              ticks: { font: { size: 10 } }
-            }
+            x: { ticks: { font: { size: 10, weight: '600' }, maxRotation: 30, minRotation: 0 } },
+            y: { beginAtZero: true, ticks: { font: { size: 10 } } }
           }
         }
       });
@@ -1750,13 +1789,8 @@
         const key = th.getAttribute('data-sort');
         const ind = th.querySelector('.sort-ind');
         if (!ind) return;
-        if (key === activeKey) {
-          ind.textContent = activeDir === 'asc' ? '▲ Asc' : '▼ Desc';
-          ind.className = 'sort-ind ml-1 text-[10px] font-bold text-blue-600';
-        } else {
-          ind.textContent = '⇅';
-          ind.className = 'sort-ind ml-1 text-[10px] font-normal opacity-60';
-        }
+        if (key === activeKey) { ind.textContent = activeDir === 'asc' ? '▲ Asc' : '▼ Desc'; ind.className = 'sort-ind ml-1 text-[10px] font-bold text-blue-600'; }
+        else { ind.textContent = '⇅'; ind.className = 'sort-ind ml-1 text-[10px] font-normal opacity-60'; }
       });
     }
 
@@ -1767,71 +1801,43 @@
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
+      link.href = url; link.download = filename; link.click();
       URL.revokeObjectURL(url);
     }
 
-    function todayStamp() {
-      return formatDisplayDate(new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
-    }
+    function todayStamp() { return formatDisplayDate(new Date().toISOString().slice(0, 10)).replace(/\//g, '-'); }
 
     function renderRetentionAndFrequencyTables(rows) {
       const refIso = latestDatasetDateIso || new Date().toISOString().slice(0, 10);
       const refMs = isoToUtcMs(refIso);
       const sixtyDaysMs = refMs - 60 * 86400000;
-
-      document.querySelectorAll('.ref-date-lbl').forEach(el => {
-        el.textContent = formatDisplayDate(refIso);
-      });
+      document.querySelectorAll('.ref-date-lbl').forEach(el => { el.textContent = formatDisplayDate(refIso); });
 
       const custAgg = new Map();
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         if (!custAgg.has(r.customerKey)) {
           custAgg.set(r.customerKey, {
-            customerKey: r.customerKey,
-            customerName: r.vendorName,
-            qty: 0,
-            amountExclTax: 0,
-            invoices: new Set(),
-            invoices60Days: new Set(),
-            lineItems: 0,
-            lastInvoiceDate: r.invoiceDate || '-',
-            lastInvoiceDateMs: Number.isFinite(r.invoiceDateMs) ? r.invoiceDateMs : -Infinity,
-            specsQty: new Map(),
-            rows: []
+            customerKey: r.customerKey, customerName: r.vendorName, qty: 0, amountExclTax: 0,
+            invoices: new Set(), invoices60Days: new Set(), lineItems: 0,
+            lastInvoiceDate: r.invoiceDate || '-', lastInvoiceDateMs: Number.isFinite(r.invoiceDateMs) ? r.invoiceDateMs : -Infinity,
+            specsQty: new Map(), rows: []
           });
         }
         const c = custAgg.get(r.customerKey);
-        c.qty += r.pQty;
-        c.amountExclTax += r.amount;
-        c.lineItems += 1;
-        c.rows.push(r);
-
+        c.qty += r.pQty; c.amountExclTax += r.amount; c.lineItems += 1; c.rows.push(r);
         if (r.invoiceNo && r.invoiceNo !== '-') {
           c.invoices.add(r.invoiceNo);
-          if (Number.isFinite(r.invoiceDateMs) && r.invoiceDateMs >= sixtyDaysMs) {
-            c.invoices60Days.add(r.invoiceNo);
-          }
+          if (Number.isFinite(r.invoiceDateMs) && r.invoiceDateMs >= sixtyDaysMs) c.invoices60Days.add(r.invoiceNo);
         }
-
         if (Number.isFinite(r.invoiceDateMs) && r.invoiceDateMs > c.lastInvoiceDateMs) {
-          c.lastInvoiceDateMs = r.invoiceDateMs;
-          c.lastInvoiceDate = r.invoiceDate;
+          c.lastInvoiceDateMs = r.invoiceDateMs; c.lastInvoiceDate = r.invoiceDate;
         }
-
         const specStr = `${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
         c.specsQty.set(specStr, (c.specsQty.get(specStr) || 0) + r.pQty);
       }
 
-      const lostArr = [];
-      const inactiveArr = [];
-      const lowFreqArr = [];
-      const desiredArr = [];
-      const intelArr = [];
-
+      const lostArr = [], inactiveArr = [], lowFreqArr = [], desiredArr = [], intelArr = [];
       const maxFreqAllowed = Math.max(1, parseInt(document.getElementById('lowFreqMaxSelect').value, 10) || 2);
       const rawDesired = document.getElementById('desiredQtyThresholdInput').value;
       const desiredThreshold = rawDesired === '' ? 0 : Math.max(0, parseFloat(rawDesired) || 0);
@@ -1842,58 +1848,24 @@
         : `Showing customers with Sum of Qty \u2265 0.00. Enter a threshold to filter.`;
 
       custIntelMapByKey.clear();
-
       custAgg.forEach((c) => {
         const hasValidDate = Number.isFinite(c.lastInvoiceDateMs);
         const days = hasValidDate ? Math.max(0, Math.round((refMs - c.lastInvoiceDateMs) / 86400000)) : 9999;
-
-        if (days > 90) {
-          lostArr.push({ customerName: c.customerName, days, qty: c.qty });
-        } else if (days >= 30 && days <= 90) {
-          inactiveArr.push({ customerName: c.customerName, days, qty: c.qty });
-        }
+        if (days > 90) lostArr.push({ customerName: c.customerName, days, qty: c.qty });
+        else if (days >= 30 && days <= 90) inactiveArr.push({ customerName: c.customerName, days, qty: c.qty });
 
         const orders60Days = c.invoices60Days.size;
         const totalOrder = c.invoices.size;
-        if (orders60Days <= maxFreqAllowed) {
-          lowFreqArr.push({
-            customerName: c.customerName,
-            orders60Days,
-            totalOrder,
-            totalItems: c.lineItems,
-            qty: c.qty
-          });
-        }
+        if (orders60Days <= maxFreqAllowed) lowFreqArr.push({ customerName: c.customerName, orders60Days, totalOrder, totalItems: c.lineItems, qty: c.qty });
+        if (c.qty >= desiredThreshold) desiredArr.push({ customerName: c.customerName, invoiceCount: totalOrder, qty: c.qty });
 
-        if (c.qty >= desiredThreshold) {
-          desiredArr.push({
-            customerName: c.customerName,
-            invoiceCount: totalOrder,
-            qty: c.qty
-          });
-        }
-
-        let topSpecName = '-';
-        let topSpecQty = 0;
-        c.specsQty.forEach((qSum, sLabel) => {
-          if (qSum > topSpecQty) {
-            topSpecQty = qSum;
-            topSpecName = sLabel;
-          }
-        });
+        let topSpecName = '-', topSpecQty = 0;
+        c.specsQty.forEach((qSum, sLabel) => { if (qSum > topSpecQty) { topSpecQty = qSum; topSpecName = sLabel; } });
 
         const intelRecord = {
-          customerKey: c.customerKey,
-          customerName: c.customerName,
-          invoiceCount: totalOrder,
-          lineItems: c.lineItems,
-          qty: c.qty,
-          amountExclTax: c.amountExclTax,
-          topSpecDisplay: topSpecQty > 0 ? `${topSpecName} (${fmtQty(topSpecQty)})` : '-',
-          topSpecQty,
-          daysSinceLastInvoice: hasValidDate ? days : null,
-          lastInvoiceDate: c.lastInvoiceDate,
-          rows: c.rows
+          customerKey: c.customerKey, customerName: c.customerName, invoiceCount: totalOrder, lineItems: c.lineItems,
+          qty: c.qty, amountExclTax: c.amountExclTax, topSpecDisplay: topSpecQty > 0 ? `${topSpecName} (${fmtQty(topSpecQty)})` : '-',
+          topSpecQty, daysSinceLastInvoice: hasValidDate ? days : null, lastInvoiceDate: c.lastInvoiceDate, rows: c.rows
         };
         intelArr.push(intelRecord);
         custIntelMapByKey.set(c.customerKey, intelRecord);
@@ -1918,77 +1890,35 @@
     }
 
     function renderLostCustTable() {
-      const st = sortState.lostCust;
-      const tbody = document.getElementById('lostCustTbody');
+      const st = sortState.lostCust, tbody = document.getElementById('lostCustTbody');
       syncSortIndicators('lostCustThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No lost customers (&gt; 90 days).</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = sorted.map(r => `
-        <tr class="hover:bg-rose-50/50">
-          <td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td>
-          <td class="py-2 px-2.5 text-right font-bold text-rose-700">${fmtNum(r.days)}d</td>
-          <td class="py-2 px-2.5 text-right font-semibold">${fmtQty(r.qty)}</td>
-        </tr>
-      `).join('');
+      if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No lost customers (&gt; 90 days).</td></tr>`; return; }
+      tbody.innerHTML = sorted.map(r => `<tr><td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td><td class="py-2 px-2.5 text-right font-bold text-rose-700">${fmtNum(r.days)}d</td><td class="py-2 px-2.5 text-right font-semibold">${fmtQty(r.qty)}</td></tr>`).join('');
     }
 
     function renderInactiveCustTable() {
-      const st = sortState.inactiveCust;
-      const tbody = document.getElementById('inactiveCustTbody');
+      const st = sortState.inactiveCust, tbody = document.getElementById('inactiveCustTbody');
       syncSortIndicators('inactiveCustThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No inactive customers (30–90 days).</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = sorted.map(r => `
-        <tr class="hover:bg-amber-50/50">
-          <td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td>
-          <td class="py-2 px-2.5 text-right font-bold text-amber-800">${fmtNum(r.days)}d</td>
-          <td class="py-2 px-2.5 text-right font-semibold">${fmtQty(r.qty)}</td>
-        </tr>
-      `).join('');
+      if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No inactive customers (30–90 days).</td></tr>`; return; }
+      tbody.innerHTML = sorted.map(r => `<tr><td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td><td class="py-2 px-2.5 text-right font-bold text-amber-800">${fmtNum(r.days)}d</td><td class="py-2 px-2.5 text-right font-semibold">${fmtQty(r.qty)}</td></tr>`).join('');
     }
 
     function renderLowFreqTable() {
-      const st = sortState.lowFreq;
-      const tbody = document.getElementById('lowFreqTbody');
+      const st = sortState.lowFreq, tbody = document.getElementById('lowFreqTbody');
       syncSortIndicators('lowFreqThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No low-frequency customers found.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = sorted.map(r => `
-        <tr class="hover:bg-indigo-50/50">
-          <td class="py-2 px-2 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td>
-          <td class="py-2 px-2 text-right font-bold text-indigo-800">${fmtNum(r.orders60Days)}</td>
-          <td class="py-2 px-2 text-right font-semibold">${fmtNum(r.totalOrder)}</td>
-          <td class="py-2 px-2 text-right text-slate-500">${fmtNum(r.totalItems)}</td>
-          <td class="py-2 px-2 text-right font-semibold">${fmtQty(r.qty)}</td>
-        </tr>
-      `).join('');
+      if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No low-frequency customers found.</td></tr>`; return; }
+      tbody.innerHTML = sorted.map(r => `<tr><td class="py-2 px-2 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td><td class="py-2 px-2 text-right font-bold text-indigo-800">${fmtNum(r.orders60Days)}</td><td class="py-2 px-2 text-right font-semibold">${fmtNum(r.totalOrder)}</td><td class="py-2 px-2 text-right text-slate-500">${fmtNum(r.totalItems)}</td><td class="py-2 px-2 text-right font-semibold">${fmtQty(r.qty)}</td></tr>`).join('');
     }
 
     function renderDesiredQtyTable() {
-      const st = sortState.desiredQty;
-      const tbody = document.getElementById('desiredQtyTbody');
+      const st = sortState.desiredQty, tbody = document.getElementById('desiredQtyTbody');
       syncSortIndicators('desiredQtyThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No customers match Desired Qty threshold.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = sorted.map(r => `
-        <tr class="hover:bg-blue-50/50">
-          <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td>
-          <td class="py-2.5 px-3 text-right font-bold text-indigo-900">${fmtNum(r.invoiceCount)}</td>
-          <td class="py-2.5 px-3 text-right font-extrabold text-blue-950">${fmtQty(r.qty)}</td>
-        </tr>
-      `).join('');
+      if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-slate-400">No customers match Desired Qty threshold.</td></tr>`; return; }
+      tbody.innerHTML = sorted.map(r => `<tr><td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(r.customerName)}</td><td class="py-2.5 px-3 text-right font-bold text-indigo-900">${fmtNum(r.invoiceCount)}</td><td class="py-2.5 px-3 text-right font-extrabold text-blue-950">${fmtQty(r.qty)}</td></tr>`).join('');
     }
 
     function buildCustomerInvoiceCardsHtml(cust) {
@@ -1996,54 +1926,29 @@
       cust.rows.forEach(item => {
         const invKey = item.invoiceNo || 'UNSPECIFIED';
         if (!invMap.has(invKey)) {
-          invMap.set(invKey, {
-            invoiceNo: invKey,
-            invoiceDate: item.invoiceDate || '-',
-            salesOrderNo: item.salesOrderNo || '-',
-            transporter: item.transporter || '-',
-            vehicleNo: item.vehicleNo || '-',
-            status: item.status || '-',
-            qty: 0,
-            amountExclTax: 0,
-            totalAmountInclTax: 0,
-            lineItems: []
-          });
+          invMap.set(invKey, { invoiceNo: invKey, invoiceDate: item.invoiceDate || '-', salesOrderNo: item.salesOrderNo || '-', transporter: item.transporter || '-', vehicleNo: item.vehicleNo || '-', status: item.status || '-', qty: 0, amountExclTax: 0, totalAmountInclTax: 0, lineItems: [] });
         }
         const inv = invMap.get(invKey);
-        inv.qty += item.pQty;
-        inv.amountExclTax += item.amount;
-        inv.totalAmountInclTax += item.totalAmount;
-        inv.lineItems.push(item);
+        inv.qty += item.pQty; inv.amountExclTax += item.amount; inv.totalAmountInclTax += item.totalAmount; inv.lineItems.push(item);
       });
-
       const invoiceCardsHtml = [...invMap.values()].map(inv => {
         const linesHtml = inv.lineItems.map((li, idx) => `
-          <div class="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-2 text-[11px] space-y-1">
+          <div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2 text-[11px] space-y-1">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-slate-800">#${idx + 1} &bull; ${escapeHtml(li.materialDescription)}</span>
               <span class="font-extrabold text-blue-900 tabular-nums">${fmtQty(li.pQty)} ${escapeHtml(li.pUom)}</span>
             </div>
-            <div class="text-slate-600 font-medium">
-              Cat: <span class="text-slate-900 font-semibold">${escapeHtml(li.category)}</span> |
-              Grade: <span class="text-slate-900 font-semibold">${escapeHtml(li.grade)}</span> |
-              Thick: <span class="text-slate-900 font-semibold">${escapeHtml(li.thickness)}</span> |
-              W: <span class="text-slate-900 font-semibold">${escapeHtml(li.width)}</span> |
-              L: <span class="text-slate-900 font-semibold">${escapeHtml(li.length)}</span>
-            </div>
-            <div class="flex items-center justify-between text-slate-600 tabular-nums pt-0.5 border-t border-slate-200/60">
+            <div class="text-slate-600 font-medium">Cat: ${escapeHtml(li.category)} | Grade: ${escapeHtml(li.grade)} | Thick: ${escapeHtml(li.thickness)} | W: ${escapeHtml(li.width)} | L: ${escapeHtml(li.length)}</div>
+            <div class="flex items-center justify-between text-slate-600 tabular-nums pt-0.5 border-t border-slate-200">
               <span>Amt: ${fmtCurrency(li.amount)}</span>
               <span class="font-semibold text-indigo-900">Total: ${fmtCurrency(li.totalAmount)}</span>
             </div>
           </div>
         `).join('');
-
         return `
           <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-              <div>
-                <span class="font-mono text-xs font-extrabold text-blue-950 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">${escapeHtml(inv.invoiceNo)}</span>
-                <span class="ml-1.5 text-xs font-semibold text-slate-600">${escapeHtml(formatDisplayDate(inv.invoiceDate))}</span>
-              </div>
+              <div><span class="font-mono text-xs font-extrabold text-blue-950 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">${escapeHtml(inv.invoiceNo)}</span><span class="ml-1.5 text-xs font-semibold text-slate-600">${escapeHtml(formatDisplayDate(inv.invoiceDate))}</span></div>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(inv.status)}</span>
             </div>
             <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-600">
@@ -2060,48 +1965,23 @@
           </div>
         `;
       }).join('');
-
-      return `
-        <td colspan="8" class="p-4">
-          <div class="mb-2 text-xs font-bold text-slate-700">
-            Invoice-Wise Breakdown for <span class="text-blue-950">${escapeHtml(cust.customerName)}</span> (${fmtNum(invMap.size)} Invoices)
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            ${invoiceCardsHtml}
-          </div>
-        </td>
-      `;
+      return `<td colspan="8" class="p-4"><div class="mb-2 text-xs font-bold text-slate-700">Invoice-Wise Breakdown for <span class="text-blue-950">${escapeHtml(cust.customerName)}</span> (${fmtNum(invMap.size)} Invoices)</div><div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${invoiceCardsHtml}</div></td>`;
     }
 
     function renderCustomerIntelTable() {
-      const st = sortState.custIntel;
-      const tbody = document.getElementById('customerIntelTbody');
+      const st = sortState.custIntel, tbody = document.getElementById('customerIntelTbody');
       syncSortIndicators('customerIntelThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
+      if (!sorted.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">No customer records in current selection.</td></tr>`; return; }
 
-      if (!sorted.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">No customer records in current selection.</td></tr>`;
-        return;
-      }
-
-      // Lazy expansion: only build nested invoice card HTML for rows currently expanded
       tbody.innerHTML = sorted.map(cust => {
         const isOpen = expandedCustIntel.has(cust.customerKey);
         const daysText = cust.daysSinceLastInvoice !== null ? `${fmtNum(cust.daysSinceLastInvoice)}d` : '-';
-        const daysColor = cust.daysSinceLastInvoice === null
-          ? 'text-slate-400'
-          : (cust.daysSinceLastInvoice > 90 ? 'text-rose-700' : (cust.daysSinceLastInvoice >= 30 ? 'text-amber-700' : 'text-emerald-700'));
-
+        const daysColor = cust.daysSinceLastInvoice === null ? 'text-slate-400' : (cust.daysSinceLastInvoice > 90 ? 'text-rose-700' : (cust.daysSinceLastInvoice >= 30 ? 'text-amber-700' : 'text-emerald-700'));
         const detailInner = isOpen ? buildCustomerInvoiceCardsHtml(cust) : `<td colspan="8" class="p-4"></td>`;
-
         return `
-          <tr class="ci-summary-row cursor-pointer hover:bg-blue-50/50 transition ${isOpen ? 'bg-blue-50/40' : ''}" data-ckey="${escapeHtml(cust.customerKey)}">
-            <td class="py-2.5 px-3 font-bold text-slate-900">
-              <div class="flex items-center gap-2">
-                <span class="ci-exp-icon inline-flex items-center justify-center w-5 h-5 rounded bg-blue-100 text-blue-900 font-extrabold text-sm leading-none">${isOpen ? '−' : '+'}</span>
-                <span>${escapeHtml(cust.customerName)}</span>
-              </div>
-            </td>
+          <tr class="ci-summary-row cursor-pointer transition ${isOpen ? 'bg-blue-50/40' : ''}" data-ckey="${escapeHtml(cust.customerKey)}">
+            <td class="py-2.5 px-3 font-bold text-slate-900"><div class="flex items-center gap-2"><span class="ci-exp-icon inline-flex items-center justify-center w-5 h-5 rounded bg-blue-100 text-blue-900 font-extrabold text-sm leading-none">${isOpen ? '−' : '+'}</span><span>${escapeHtml(cust.customerName)}</span></div></td>
             <td class="py-2.5 px-3 text-right font-bold text-indigo-900">${fmtNum(cust.invoiceCount)}</td>
             <td class="py-2.5 px-3 text-right font-semibold text-slate-700">${fmtNum(cust.lineItems)}</td>
             <td class="py-2.5 px-3 text-right font-extrabold text-slate-950">${fmtQty(cust.qty)}</td>
@@ -2110,9 +1990,7 @@
             <td class="py-2.5 px-3 text-right font-bold ${daysColor}">${daysText}</td>
             <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(formatDisplayDate(cust.lastInvoiceDate))}</td>
           </tr>
-          <tr class="ci-detail-row bg-slate-50/90 border-l-4 border-blue-600 ${isOpen ? '' : 'hidden'}" data-cdetail="${escapeHtml(cust.customerKey)}">
-            ${detailInner}
-          </tr>
+          <tr class="ci-detail-row bg-slate-50 border-l-4 border-blue-600 ${isOpen ? '' : 'hidden'}" data-cdetail="${escapeHtml(cust.customerKey)}">${detailInner}</tr>
         `;
       }).join('');
 
@@ -2129,9 +2007,7 @@
           } else {
             expandedCustIntel.add(cKey);
             const custObj = custIntelMapByKey.get(cKey);
-            if (detailTr && custObj && detailTr.children.length === 1 && !detailTr.firstElementChild.innerHTML.trim()) {
-              detailTr.innerHTML = buildCustomerInvoiceCardsHtml(custObj);
-            }
+            if (detailTr && custObj && detailTr.children.length === 1 && !detailTr.firstElementChild.innerHTML.trim()) detailTr.innerHTML = buildCustomerInvoiceCardsHtml(custObj);
             if (iconEl) iconEl.textContent = '−';
             if (detailTr) detailTr.classList.remove('hidden');
             tr.classList.add('bg-blue-50/40');
@@ -2144,8 +2020,7 @@
       if (resetPage) lineItemsPage = 1;
       sortState.lineItems.rows = rows;
       document.getElementById('lineItemsCountBadge').textContent = fmtNum(rows.length);
-      const st = sortState.lineItems;
-      const tbody = document.getElementById('lineItemsTbody');
+      const st = sortState.lineItems, tbody = document.getElementById('lineItemsTbody');
       syncSortIndicators('lineItemsThead', st.key, st.dir);
       const sorted = [...st.rows].sort((a, b) => compareValues(a[st.key], b[st.key], st.dir));
       st.sortedRows = sorted;
@@ -2153,7 +2028,6 @@
       const totalPages = Math.max(1, Math.ceil(sorted.length / LINE_ITEMS_PAGE_SIZE));
       if (lineItemsPage > totalPages) lineItemsPage = totalPages;
       if (lineItemsPage < 1) lineItemsPage = 1;
-
       const startIdx = (lineItemsPage - 1) * LINE_ITEMS_PAGE_SIZE;
       const pageRows = sorted.slice(startIdx, startIdx + LINE_ITEMS_PAGE_SIZE);
 
@@ -2163,20 +2037,15 @@
       document.getElementById('liNextPageBtn').disabled = lineItemsPage >= totalPages;
       document.getElementById('liLastPageBtn').disabled = lineItemsPage >= totalPages;
 
-      if (!pageRows.length) {
-        tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400">No invoice line items match the active filters.</td></tr>`;
-        return;
-      }
+      if (!pageRows.length) { tbody.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400">No invoice line items match the active filters.</td></tr>`; return; }
 
       tbody.innerHTML = pageRows.map(r => `
-        <tr class="hover:bg-slate-50">
+        <tr>
           <td class="py-2 px-2.5 font-mono font-semibold text-blue-950 whitespace-nowrap">${escapeHtml(r.invoiceNo)}</td>
           <td class="py-2 px-2.5 whitespace-nowrap">${escapeHtml(formatDisplayDate(r.invoiceDate))}</td>
           <td class="py-2 px-2.5 font-semibold text-slate-900">${escapeHtml(r.vendorName)}</td>
           <td class="py-2 px-2.5">${escapeHtml(r.transporter)}</td>
-          <td class="py-2 px-2.5 whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">${escapeHtml(r.status)}</span>
-          </td>
+          <td class="py-2 px-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">${escapeHtml(r.status)}</span></td>
           <td class="py-2 px-2.5 font-semibold text-teal-900">${escapeHtml(r.category)}</td>
           <td class="py-2 px-2.5">${escapeHtml(r.grade)}</td>
           <td class="py-2 px-2.5">${escapeHtml(r.thickness)}</td>
@@ -2199,41 +2068,27 @@
         { theadId: 'customerIntelThead', stateKey: 'custIntel', renderFn: renderCustomerIntelTable, numCols: ['invoiceCount', 'lineItems', 'qty', 'amountExclTax', 'topSpecQty', 'daysSinceLastInvoice'] },
         { theadId: 'lineItemsThead', stateKey: 'lineItems', renderFn: renderLineItemsTable, numCols: ['pQty', 'freightAmount', 'amount', 'totalAmount'] }
       ];
-
       configs.forEach(cfg => {
         document.querySelectorAll(`#${cfg.theadId} th[data-sort]`).forEach(th => {
           th.addEventListener('click', () => {
             const key = th.getAttribute('data-sort');
             const st = sortState[cfg.stateKey];
-            if (st.key === key) {
-              st.dir = st.dir === 'asc' ? 'desc' : 'asc';
-            } else {
-              st.key = key;
-              st.dir = cfg.numCols.includes(key) ? 'desc' : 'asc';
-            }
-            if (cfg.stateKey === 'lineItems') {
-              cfg.renderFn(st.rows, false);
-            } else {
-              cfg.renderFn();
-            }
+            st.dir = st.key === key ? (st.dir === 'asc' ? 'desc' : 'asc') : (cfg.numCols.includes(key) ? 'desc' : 'asc');
+            st.key = key;
+            if (cfg.stateKey === 'lineItems') cfg.renderFn(st.rows, false);
+            else cfg.renderFn();
           });
         });
       });
     }
 
-    // =========================================================================
-    // 8. DATA LOADING (GOOGLE SHEET & FILE UPLOAD)
-    // =========================================================================
     function applyDataset(rawRows, sourceLabel, loadDurationMs = 0) {
       const loadStart = performance.now();
       const parsed = normalizeErpRows(rawRows);
-      if (!parsed.length) {
-        throw new Error(`No valid ERP rows found in "${sourceLabel}".`);
-      }
+      if (!parsed.length) throw new Error(`No valid ERP rows found in "${sourceLabel}".`);
       allErpRows = parsed;
 
-      let minIso = '';
-      let maxIso = '';
+      let minIso = '', maxIso = '';
       const uniqueInvSet = new Set();
       for (let i = 0; i < allErpRows.length; i++) {
         const row = allErpRows[i];
@@ -2259,26 +2114,18 @@
       const spinner = document.getElementById('syncSpinner');
       if (spinner) spinner.classList.add('animate-spin');
       const fetchStart = performance.now();
-
       try {
         const url = `${ERP_SHEET_CONFIG.getCsvUrl()}&_ts=${Date.now()}`;
         const resp = await fetch(url, { cache: 'no-store' });
-        if (!resp.ok) {
-          throw new Error(`Google Sheet fetch failed (HTTP ${resp.status}).`);
-        }
+        if (!resp.ok) throw new Error(`Google Sheet fetch failed (HTTP ${resp.status}).`);
         const csvText = await resp.text();
         if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
           throw new Error('Sheet is private or requires Viewer permission ("Anyone with the link").');
         }
         const wb = XLSX.read(csvText, { type: 'string', raw: true });
-        const firstSheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-        const fetchElapsed = performance.now() - fetchStart;
-        applyDataset(rows, `gid=${ERP_SHEET_CONFIG.gid}`, fetchElapsed);
-        showStatusBanner(
-          `Loaded ${fmtNum(rows.length)} rows in ${(lastLoadTimeMs / 1000).toFixed(2)}s • Rendered in ${(lastRenderTimeMs / 1000).toFixed(2)}s.`,
-          'success'
-        );
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        applyDataset(rows, `gid=${ERP_SHEET_CONFIG.gid}`, performance.now() - fetchStart);
+        showStatusBanner(`Loaded ${fmtNum(rows.length)} rows in ${(lastLoadTimeMs / 1000).toFixed(2)}s • Rendered in ${(lastRenderTimeMs / 1000).toFixed(2)}s.`, 'success');
       } catch (err) {
         showStatusBanner(`${err.message} Upload your CSV/XLSX file or click "Sync ERP Sheet" to retry.`, 'error');
       } finally {
@@ -2293,22 +2140,16 @@
       reader.onload = (e) => {
         try {
           if (file.name.toLowerCase().endsWith('.json')) {
-            const text = new TextDecoder().decode(new Uint8Array(e.target.result));
-            const jsonData = JSON.parse(text);
-            const arr = Array.isArray(jsonData) ? jsonData : (jsonData.rows || []);
-            applyDataset(arr, file.name, performance.now() - uploadStart);
+            const arr = JSON.parse(new TextDecoder().decode(new Uint8Array(e.target.result)));
+            applyDataset(Array.isArray(arr) ? arr : (arr.rows || []), file.name, performance.now() - uploadStart);
           } else {
-            const data = new Uint8Array(e.target.result);
-            const wb = XLSX.read(data, { type: 'array', cellDates: false });
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
             const targetSheetName = wb.SheetNames[0];
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[targetSheetName], { defval: '' });
             applyDataset(rows, `${file.name} (${targetSheetName})`, performance.now() - uploadStart);
           }
           document.getElementById('uploadedFileName').textContent = file.name;
-          showStatusBanner(
-            `Loaded "${file.name}" in ${(lastLoadTimeMs / 1000).toFixed(2)}s • Rendered in ${(lastRenderTimeMs / 1000).toFixed(2)}s.`,
-            'success'
-          );
+          showStatusBanner(`Loaded "${file.name}" in ${(lastLoadTimeMs / 1000).toFixed(2)}s • Rendered in ${(lastRenderTimeMs / 1000).toFixed(2)}s.`, 'success');
         } catch (err) {
           showStatusBanner(`Failed to parse file: ${err.message}`, 'error');
         }
@@ -2335,24 +2176,10 @@
       }
     }
 
-    // =========================================================================
-    // 9. EVENT LISTENERS & INITIALIZATION
-    // =========================================================================
     initMultiSelectFilters();
     wireTableSorting();
-
-    bindDateField('filterFromDate', () => {
-      if (document.getElementById('filterCompare').checked) {
-        syncComparePanelVisibility(true);
-      }
-      renderDashboard();
-    });
-    bindDateField('filterToDate', () => {
-      if (document.getElementById('filterCompare').checked) {
-        syncComparePanelVisibility(true);
-      }
-      renderDashboard();
-    });
+    bindDateField('filterFromDate', () => { if (document.getElementById('filterCompare').checked) syncComparePanelVisibility(true); renderDashboard(); });
+    bindDateField('filterToDate', () => { if (document.getElementById('filterCompare').checked) syncComparePanelVisibility(true); renderDashboard(); });
     bindDateField('compareDateFrom', renderDashboard);
     bindDateField('compareDateTo', renderDashboard);
 
@@ -2367,35 +2194,23 @@
     document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
     document.getElementById('printBtn').addEventListener('click', () => window.print());
     document.getElementById('closeBannerBtn').addEventListener('click', hideStatusBanner);
-    document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => {
-      activeCrossFilters.clear();
-      renderDashboard();
-    });
+    document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => { activeCrossFilters.clear(); renderDashboard(); });
+    document.getElementById('iraAssistantBtn').addEventListener('click', () => showStatusBanner('IRA Voice & Analytics Assistant ready.', 'info'));
+    document.getElementById('logoutBtn').addEventListener('click', () => showStatusBanner('Session lock requested. Re-authenticate via Ironmart SSO.', 'info'));
 
-    document.getElementById('fileUploadInput').addEventListener('change', (e) => {
-      handleUploadedFile(e.target.files[0]);
-      e.target.value = '';
-    });
-
+    document.getElementById('fileUploadInput').addEventListener('change', (e) => { handleUploadedFile(e.target.files[0]); e.target.value = ''; });
     document.getElementById('lowFreqMaxSelect').addEventListener('change', () => renderRetentionAndFrequencyTables(getFilteredRows()));
     document.getElementById('desiredQtyThresholdInput').addEventListener('input', () => renderRetentionAndFrequencyTables(getFilteredRows()));
 
-    document.getElementById('liFirstPageBtn').addEventListener('click', () => {
-      lineItemsPage = 1;
-      renderLineItemsTable(sortState.lineItems.rows, false);
-    });
-    document.getElementById('liPrevPageBtn').addEventListener('click', () => {
-      lineItemsPage = Math.max(1, lineItemsPage - 1);
-      renderLineItemsTable(sortState.lineItems.rows, false);
-    });
+    document.getElementById('liFirstPageBtn').addEventListener('click', () => { lineItemsPage = 1; renderLineItemsTable(sortState.lineItems.rows, false); });
+    document.getElementById('liPrevPageBtn').addEventListener('click', () => { lineItemsPage = Math.max(1, lineItemsPage - 1); renderLineItemsTable(sortState.lineItems.rows, false); });
     document.getElementById('liNextPageBtn').addEventListener('click', () => {
       const totalPages = Math.max(1, Math.ceil(sortState.lineItems.rows.length / LINE_ITEMS_PAGE_SIZE));
       lineItemsPage = Math.min(totalPages, lineItemsPage + 1);
       renderLineItemsTable(sortState.lineItems.rows, false);
     });
     document.getElementById('liLastPageBtn').addEventListener('click', () => {
-      const totalPages = Math.max(1, Math.ceil(sortState.lineItems.rows.length / LINE_ITEMS_PAGE_SIZE));
-      lineItemsPage = totalPages;
+      lineItemsPage = Math.max(1, Math.ceil(sortState.lineItems.rows.length / LINE_ITEMS_PAGE_SIZE));
       renderLineItemsTable(sortState.lineItems.rows, false);
     });
 
@@ -2403,49 +2218,33 @@
       const allKeys = sortState.custIntel.rows.map(c => c.customerKey);
       const anyCollapsed = allKeys.some(k => !expandedCustIntel.has(k));
       expandedCustIntel.clear();
-      if (anyCollapsed) {
-        allKeys.forEach(k => expandedCustIntel.add(k));
-      }
+      if (anyCollapsed) allKeys.forEach(k => expandedCustIntel.add(k));
       renderCustomerIntelTable();
     });
 
-    // CSV Export Handlers
     document.getElementById('exportLostCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.lostCust.rows].sort((a, b) => compareValues(a[sortState.lostCust.key], b[sortState.lostCust.key], sortState.lostCust.dir));
       downloadCsv(`Ironmart_Lost_Customers_90d_${todayStamp()}.csv`, ['CustomerName', 'Days', 'Qty'], sorted.map(r => [r.customerName, r.days, r.qty.toFixed(2)]));
     });
-
     document.getElementById('exportInactiveCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.inactiveCust.rows].sort((a, b) => compareValues(a[sortState.inactiveCust.key], b[sortState.inactiveCust.key], sortState.inactiveCust.dir));
       downloadCsv(`Ironmart_Inactive_Customers_30_90d_${todayStamp()}.csv`, ['CustomerName', 'Days', 'Qty'], sorted.map(r => [r.customerName, r.days, r.qty.toFixed(2)]));
     });
-
     document.getElementById('exportLowFreqCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.lowFreq.rows].sort((a, b) => compareValues(a[sortState.lowFreq.key], b[sortState.lowFreq.key], sortState.lowFreq.dir));
       downloadCsv(`Ironmart_Low_Order_Frequency_60d_${todayStamp()}.csv`, ['CustomerName', '60DaysOrder', 'TotalOrder', 'TotalItems', 'Qty'], sorted.map(r => [r.customerName, r.orders60Days, r.totalOrder, r.totalItems, r.qty.toFixed(2)]));
     });
-
     document.getElementById('exportDesiredQtyCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.desiredQty.rows].sort((a, b) => compareValues(a[sortState.desiredQty.key], b[sortState.desiredQty.key], sortState.desiredQty.dir));
       downloadCsv(`Ironmart_Desired_Qty_${todayStamp()}.csv`, ['CustomerName', 'No of Invoice', 'Qty'], sorted.map(r => [r.customerName, r.invoiceCount, r.qty.toFixed(2)]));
     });
-
     document.getElementById('exportCiCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.custIntel.rows].sort((a, b) => compareValues(a[sortState.custIntel.key], b[sortState.custIntel.key], sortState.custIntel.dir));
-      downloadCsv(
-        `Ironmart_Customer_Intelligence_${todayStamp()}.csv`,
-        ['CustomerName', 'Invoices Count', 'Line Items', 'Sum of Qty', 'Amount Without Tax', 'Top Specification By Qty', 'Days Since Last Invoice', 'Last Invoice Date'],
-        sorted.map(c => [c.customerName, c.invoiceCount, c.lineItems, c.qty.toFixed(2), c.amountExclTax.toFixed(2), c.topSpecDisplay, c.daysSinceLastInvoice, formatDisplayDate(c.lastInvoiceDate)])
-      );
+      downloadCsv(`Ironmart_Customer_Intelligence_${todayStamp()}.csv`, ['CustomerName', 'Invoices Count', 'Line Items', 'Sum of Qty', 'Amount Without Tax', 'Top Specification By Qty', 'Days Since Last Invoice', 'Last Invoice Date'], sorted.map(c => [c.customerName, c.invoiceCount, c.lineItems, c.qty.toFixed(2), c.amountExclTax.toFixed(2), c.topSpecDisplay, c.daysSinceLastInvoice, formatDisplayDate(c.lastInvoiceDate)]));
     });
-
     document.getElementById('exportLineItemsCsvBtn').addEventListener('click', () => {
       const sorted = [...sortState.lineItems.rows].sort((a, b) => compareValues(a[sortState.lineItems.key], b[sortState.lineItems.key], sortState.lineItems.dir));
-      downloadCsv(
-        `Ironmart_ERP_Line_Items_${todayStamp()}.csv`,
-        ['Invoice No', 'Invoice Date', 'CustomerName', 'Transporter', 'Status', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'P Qty', 'Freight Amount', 'Amount', 'Total Amount'],
-        sorted.map(r => [r.invoiceNo, formatDisplayDate(r.invoiceDate), r.vendorName, r.transporter, r.status, r.category, r.grade, r.thickness, r.width, r.length, r.pQty.toFixed(2), r.freightAmount.toFixed(2), r.amount.toFixed(2), r.totalAmount.toFixed(2)])
-      );
+      downloadCsv(`Ironmart_ERP_Line_Items_${todayStamp()}.csv`, ['Invoice No', 'Invoice Date', 'CustomerName', 'Transporter', 'Status', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'P Qty', 'Freight Amount', 'Amount', 'Total Amount'], sorted.map(r => [r.invoiceNo, formatDisplayDate(r.invoiceDate), r.vendorName, r.transporter, r.status, r.category, r.grade, r.thickness, r.width, r.length, r.pQty.toFixed(2), r.freightAmount.toFixed(2), r.amount.toFixed(2), r.totalAmount.toFixed(2)]));
     });
 
     window.addEventListener('DOMContentLoaded', loadErpGoogleSheet);
