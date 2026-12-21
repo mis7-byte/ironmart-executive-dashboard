@@ -63,6 +63,9 @@ body { font-family:'Inter',sans-serif; background:#f8fafc; color:#0f172a; }
             <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[260px] sm:max-w-none">
               Ready to Sync
             </span>
+            <span id="perfTimingBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 tabular-nums">
+              Load: 0.00s &bull; Render: 0.00s
+            </span>
           </div>
           <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight mt-0.5">Executive Enquiry &amp; Conversion Dashboard</h1>
         </div>
@@ -652,6 +655,59 @@ function buildGvizCsvUrl(sheetName) {
   return `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
 }
 
+// =========================================================================
+// HIGH-SPEED DATA LOADING, CACHED HEADER LOOKUP & RENDER SCHEDULER
+// =========================================================================
+const FAST_PERF = {
+  lastLoadMs: 0,
+  lastRenderMs: 0,
+  rafId: null,
+  headerCache: new WeakMap(),
+  yieldToMain() {
+    return new Promise(resolve => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+};
+
+function getCachedNormalizedRow(row) {
+  let cached = FAST_PERF.headerCache.get(row);
+  if (!cached) {
+    cached = Object.create(null);
+    const keys = Object.keys(row);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!(nk in cached)) cached[nk] = row[k];
+    }
+    FAST_PERF.headerCache.set(row, cached);
+  }
+  return cached;
+}
+
+function updatePerformanceBadges(loadMs, renderMs) {
+  const loadSec = (Number(loadMs || 0) / 1000).toFixed(2);
+  const renderSec = (Number(renderMs || 0) / 1000).toFixed(2);
+  const badge = document.getElementById('perfTimingBadge');
+  if (badge) badge.textContent = `Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
+  const footer = document.getElementById('footerStatsText');
+  if (footer && footer.dataset.baseStats) {
+    footer.textContent = `${footer.dataset.baseStats} \u2022 Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
+  }
+}
+
+function scheduleRenderAll() {
+  if (FAST_PERF.rafId !== null) return;
+  FAST_PERF.rafId = requestAnimationFrame(() => {
+    FAST_PERF.rafId = null;
+    renderAll();
+  });
+}
+
 // =================== FALLBACK SAMPLE DATASET ===================
 const SAMPLE_MASTER_ROWS = [
   { enquiry_id: '03d4d6fc', date: '12/09/2026', sales_executive: 'SHESHMANI PANDEY', customer_name: 'VASWANI INDUSTRIES LTD. (RAIPUR)', enquiry_received_time: '09:30 AM', reply_time: '10:15 AM', medium: 'Phone', remarks: 'NO REMARKS' },
@@ -803,7 +859,7 @@ function toggleCrossFilter(dim, rawVal) {
       set.add(val);
     }
   }
-  renderAll();
+  scheduleRenderAll();
 }
 
 function removeCrossFilterValue(dim, val) {
@@ -811,7 +867,7 @@ function removeCrossFilterValue(dim, val) {
   const set = crossFilters.get(dim);
   set.delete(val);
   if (set.size === 0) crossFilters.delete(dim);
-  renderAll();
+  scheduleRenderAll();
 }
 
 function clearAllCrossFilters() {
@@ -930,8 +986,6 @@ function parseDateISO(raw) {
     }
   }
 
-  // Slash/dash/dot dates in Google Sheet come as MM/DD/YYYY (e.g., 7/1/2026 = July 1, 2026);
-  // fallback to DD/MM/YYYY when first part > 12.
   const partsMatch = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:\s|$|T)/);
   if (partsMatch) {
     const first = parseInt(partsMatch[1], 10);
@@ -1056,23 +1110,22 @@ function bindDualDateInput(isoInputId, onChangeCallback) {
 
 function num(v, fb = null) {
   if (v === null || v === undefined || v === '') return fb;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : fb;
   const n = parseFloat(String(v).replace(/[,₹\s]/g, ''));
   return Number.isFinite(n) ? n : fb;
 }
 
 function getField(row, keys, fallback = '') {
-  for (const k of keys) {
-    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const val = row[k];
+    if (val !== undefined && val !== null && String(val).trim() !== '') return val;
   }
-  const normalizedMap = {};
-  for (const rawKey of Object.keys(row)) {
-    normalizedMap[rawKey.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[rawKey];
-  }
-  for (const k of keys) {
-    const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (normalizedMap[nk] !== undefined && normalizedMap[nk] !== null && String(normalizedMap[nk]).trim() !== '') {
-      return normalizedMap[nk];
-    }
+  const normalizedMap = getCachedNormalizedRow(row);
+  for (let i = 0; i < keys.length; i++) {
+    const nk = keys[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+    const val = normalizedMap[nk];
+    if (val !== undefined && val !== null && String(val).trim() !== '') return val;
   }
   return fallback;
 }
@@ -1269,9 +1322,10 @@ function getComparisonState() {
 
 function buildEnrichedRecords(lineItemRows, masterRows = []) {
   const masterByEnqId = new Map();
-  masterRows.forEach(mr => {
+  for (let i = 0; i < masterRows.length; i++) {
+    const mr = masterRows[i];
     const eid = String(getField(mr, ['enquiry_id', 'EnquiryId', 'Enquiry ID', 'enquiryid'])).trim();
-    if (!eid) return;
+    if (!eid) continue;
     const mDate = parseDateISO(getField(mr, ['date', 'Date']));
     const mExec = String(getField(mr, ['sales_executive', 'SalesExecutive', 'Sales Executive'], '')).trim();
     const mCust = String(getField(mr, ['customer_name', 'CustomerName', 'Customer Name'], '')).trim();
@@ -1290,100 +1344,97 @@ function buildEnrichedRecords(lineItemRows, masterRows = []) {
       medium: mMedium,
       remarks: mRemarks
     });
-  });
+  }
 
-  const valid = lineItemRows
-    .filter(r => {
-      const cust = String(getField(r, ['customer_name', 'CustomerName', 'Customer Name', 'customer'])).trim();
-      const eid = String(getField(r, ['enquiry_id', 'EnquiryId', 'Enquiry ID', 'enquiryid'])).trim();
-      return cust !== '' || eid !== '';
-    })
-    .map((r, idx) => {
-      const rawEnqId = String(getField(r, ['enquiry_id', 'EnquiryId', 'Enquiry ID', 'enquiryid'])).trim();
-      const masterMeta = rawEnqId && masterByEnqId.has(rawEnqId) ? masterByEnqId.get(rawEnqId) : null;
+  const valid = [];
+  for (let idx = 0; idx < lineItemRows.length; idx++) {
+    const r = lineItemRows[idx];
+    const cust = String(getField(r, ['customer_name', 'CustomerName', 'Customer Name', 'customer'])).trim();
+    const rawEnqId = String(getField(r, ['enquiry_id', 'EnquiryId', 'Enquiry ID', 'enquiryid'])).trim();
+    if (cust === '' && rawEnqId === '') continue;
 
-      const customer = String(
-        getField(r, ['customer_name', 'CustomerName', 'Customer Name', 'customer']) ||
-        (masterMeta ? masterMeta.customer : '')
-      ).trim();
-      const customerKey = customer.toUpperCase().replace(/\s+/g, ' ');
+    const masterMeta = rawEnqId && masterByEnqId.has(rawEnqId) ? masterByEnqId.get(rawEnqId) : null;
+    const customer = cust || (masterMeta ? masterMeta.customer : '');
+    const customerKey = customer.toUpperCase().replace(/\s+/g, ' ');
 
-      const rawItemDate = parseDateISO(getField(r, ['date', 'Date']));
-      const date = rawItemDate || (masterMeta ? masterMeta.date : '');
+    const rawItemDate = parseDateISO(getField(r, ['date', 'Date']));
+    const date = rawItemDate || (masterMeta ? masterMeta.date : '');
 
-      const category = String(getField(r, ['category', 'Category'], 'UNSPECIFIED')).toUpperCase().trim() || 'UNSPECIFIED';
-      const grade = String(getField(r, ['grade', 'Grade'], 'UNSPECIFIED')).toUpperCase().trim() || 'UNSPECIFIED';
-      const thicknessRaw = String(getField(r, ['thickness', 'Thickness'], '')).trim();
-      const itemNameRaw = String(getField(r, ['item_name', 'ItemName', 'Item Name'], '')).trim();
-      const itemNameFinal = itemNameRaw ? itemNameRaw.toUpperCase() : (thicknessRaw ? thicknessRaw.toUpperCase() : 'UNSPECIFIED');
-      const thicknessFinal = thicknessRaw ? thicknessRaw.toUpperCase() : itemNameFinal;
+    const category = String(getField(r, ['category', 'Category'], 'UNSPECIFIED')).toUpperCase().trim() || 'UNSPECIFIED';
+    const grade = String(getField(r, ['grade', 'Grade'], 'UNSPECIFIED')).toUpperCase().trim() || 'UNSPECIFIED';
+    const thicknessRaw = String(getField(r, ['thickness', 'Thickness'], '')).trim();
+    const itemNameRaw = String(getField(r, ['item_name', 'ItemName', 'Item Name'], '')).trim();
+    const itemNameFinal = itemNameRaw ? itemNameRaw.toUpperCase() : (thicknessRaw ? thicknessRaw.toUpperCase() : 'UNSPECIFIED');
+    const thicknessFinal = thicknessRaw ? thicknessRaw.toUpperCase() : itemNameFinal;
 
-      const rawWidth = String(getField(r, ['width', 'Width'], '')).trim();
-      const rawLength = String(getField(r, ['length', 'Length'], '')).trim();
-      const combinedSize = (rawWidth || rawLength) ? `${rawWidth || '-'}x${rawLength || '-'}` : String(getField(r, ['size', 'Size'], '')).trim();
-      const sizeParsed = parseSizeByCategory(category, combinedSize);
-      const widthFinal = rawWidth ? rawWidth.toUpperCase() : sizeParsed.width;
-      const lengthFinal = rawLength ? rawLength.toUpperCase() : sizeParsed.length;
+    const rawWidth = String(getField(r, ['width', 'Width'], '')).trim();
+    const rawLength = String(getField(r, ['length', 'Length'], '')).trim();
+    const combinedSize = (rawWidth || rawLength) ? `${rawWidth || '-'}x${rawLength || '-'}` : String(getField(r, ['size', 'Size'], '')).trim();
+    const sizeParsed = parseSizeByCategory(category, combinedSize);
+    const widthFinal = rawWidth ? rawWidth.toUpperCase() : sizeParsed.width;
+    const lengthFinal = rawLength ? rawLength.toUpperCase() : sizeParsed.length;
 
-      const rawStatus = String(getField(r, ['status', 'Status'], 'OPEN')).toUpperCase().trim();
-      const status = normalizeStatus(rawStatus);
-      const rawAvail = String(getField(r, ['material_availability', 'MaterialAvailability', 'Material Availability'], 'UNSPECIFIED')).toUpperCase().trim();
-      const rawNeg = String(getField(r, ['negotiation', 'Negotiation'], 'UNSPECIFIED')).toUpperCase().trim();
-      const remarks = String(
-        getField(r, ['remarks', 'Remarks']) ||
-        (masterMeta && masterMeta.remarks ? masterMeta.remarks : 'NO REMARKS')
-      ).toUpperCase().trim() || 'NO REMARKS';
+    const rawStatus = String(getField(r, ['status', 'Status'], 'OPEN')).toUpperCase().trim();
+    const status = normalizeStatus(rawStatus);
+    const rawAvail = String(getField(r, ['material_availability', 'MaterialAvailability', 'Material Availability'], 'UNSPECIFIED')).toUpperCase().trim();
+    const rawNeg = String(getField(r, ['negotiation', 'Negotiation'], 'UNSPECIFIED')).toUpperCase().trim();
+    const remarks = String(
+      getField(r, ['remarks', 'Remarks']) ||
+      (masterMeta && masterMeta.remarks ? masterMeta.remarks : 'NO REMARKS')
+    ).toUpperCase().trim() || 'NO REMARKS';
 
-      const qtyVal = num(getField(r, ['qty', 'QTY', 'QTY_MT', 'Qty'], 0), 0);
-      const rateVal = num(getField(r, ['rate', 'Rate'], 0), 0);
-      const salesExec = String(
-        getField(r, ['sales_executive', 'SalesExecutive', 'Sales Executive']) ||
-        (masterMeta ? masterMeta.salesExec : 'UNASSIGNED')
-      ).toUpperCase().trim();
+    const qtyVal = num(getField(r, ['qty', 'QTY', 'QTY_MT', 'Qty'], 0), 0);
+    const rateVal = num(getField(r, ['rate', 'Rate'], 0), 0);
+    const salesExec = String(
+      getField(r, ['sales_executive', 'SalesExecutive', 'Sales Executive']) ||
+      (masterMeta ? masterMeta.salesExec : 'UNASSIGNED')
+    ).toUpperCase().trim();
 
-      const recTime = masterMeta ? masterMeta.enquiryReceivedTime : String(getField(r, ['enquiry_received_time', 'EnquiryReceivedTime'], '')).trim();
-      const repTime = masterMeta ? masterMeta.replyTime : String(getField(r, ['reply_time', 'ReplyTime'], '')).trim();
-      const replyLagMin = masterMeta ? masterMeta.replyLagMin : computeReplyLagMinutes(recTime, repTime);
+    const recTime = masterMeta ? masterMeta.enquiryReceivedTime : String(getField(r, ['enquiry_received_time', 'EnquiryReceivedTime'], '')).trim();
+    const repTime = masterMeta ? masterMeta.replyTime : String(getField(r, ['reply_time', 'ReplyTime'], '')).trim();
+    const replyLagMin = masterMeta ? masterMeta.replyLagMin : computeReplyLagMinutes(recTime, repTime);
 
-      return {
-        rowIndex: idx,
-        itemId: String(getField(r, ['item_id', 'ItemId', 'Item ID', 'itemid'], idx + 1)).trim(),
-        sNo: String(getField(r, ['item_id', 'S-No', 'SNo', 'S.No', 'sNo'], idx + 1)).trim(),
-        rawEnquiryId: rawEnqId,
-        date,
-        dateDisplay: fmtDateDMY(date),
-        enquiryReceivedTime: recTime,
-        replyTime: repTime,
-        replyLagMin,
-        through: String((masterMeta && masterMeta.medium) || getField(r, ['medium', 'Medium', 'through', 'Through'], 'UNSPECIFIED')).toUpperCase().trim(),
-        salesExec,
-        customer,
-        customerKey,
-        itemName: itemNameFinal,
-        category,
-        categoryForm: sizeParsed.form,
-        grade,
-        thickness: thicknessFinal,
-        size: combinedSize ? combinedSize.toUpperCase() : 'UNSPECIFIED',
-        width: widthFinal,
-        length: lengthFinal,
-        sku: String(getField(r, ['sku', 'SKU'], '')).trim(),
-        qtyMt: qtyVal !== null ? qtyVal : 0,
-        rate: rateVal !== null ? rateVal : 0,
-        avail: rawAvail || 'UNSPECIFIED',
-        negotiation: rawNeg || 'UNSPECIFIED',
-        remarks,
-        rawStatus,
-        status
-      };
+    valid.push({
+      rowIndex: idx,
+      itemId: String(getField(r, ['item_id', 'ItemId', 'Item ID', 'itemid'], idx + 1)).trim(),
+      sNo: String(getField(r, ['item_id', 'S-No', 'SNo', 'S.No', 'sNo'], idx + 1)).trim(),
+      rawEnquiryId: rawEnqId,
+      date,
+      dateDisplay: fmtDateDMY(date),
+      enquiryReceivedTime: recTime,
+      replyTime: repTime,
+      replyLagMin,
+      through: String((masterMeta && masterMeta.medium) || getField(r, ['medium', 'Medium', 'through', 'Through'], 'UNSPECIFIED')).toUpperCase().trim(),
+      salesExec,
+      customer,
+      customerKey,
+      itemName: itemNameFinal,
+      category,
+      categoryForm: sizeParsed.form,
+      grade,
+      thickness: thicknessFinal,
+      size: combinedSize ? combinedSize.toUpperCase() : 'UNSPECIFIED',
+      width: widthFinal,
+      length: lengthFinal,
+      sku: String(getField(r, ['sku', 'SKU'], '')).trim(),
+      qtyMt: qtyVal !== null ? qtyVal : 0,
+      rate: rateVal !== null ? rateVal : 0,
+      avail: rawAvail || 'UNSPECIFIED',
+      negotiation: rawNeg || 'UNSPECIFIED',
+      remarks,
+      rawStatus,
+      status
     });
+  }
 
   const enquiriesMap = new Map();
   const dateCustEnqCounter = new Map();
   let globalEnqSeq = 0;
   let currentEnquiry = null;
+  const enrichedItems = new Array(valid.length);
 
-  const enrichedItems = valid.map((r) => {
+  for (let i = 0; i < valid.length; i++) {
+    const r = valid[i];
     const prevItem = currentEnquiry && currentEnquiry.items.length
       ? currentEnquiry.items[currentEnquiry.items.length - 1]
       : null;
@@ -1437,35 +1488,39 @@ function buildEnrichedRecords(lineItemRows, masterRows = []) {
     else if (enrichedItem.status === 'OPEN') currentEnquiry.openQty += enrichedItem.qtyMt;
     else currentEnquiry.closedQty += enrichedItem.qtyMt;
 
-    return enrichedItem;
-  });
+    enrichedItems[i] = enrichedItem;
+  }
 
-  activeEnquiries = [...enquiriesMap.values()].map(enq => {
+  const builtEnquiries = [];
+  enquiriesMap.forEach(enq => {
     const itemCount = enq.items.length;
     const enquiryTotalQty = enq.totalQty;
-    enq.items.forEach(it => {
-      it.enquiryItemCount = itemCount;
-      it.enquiryTotalQty = enquiryTotalQty;
-    });
+    for (let j = 0; j < itemCount; j++) {
+      enq.items[j].enquiryItemCount = itemCount;
+      enq.items[j].enquiryTotalQty = enquiryTotalQty;
+    }
     const status = enq.confQty > 0 ? 'CONFIRMED' : (enq.openQty > 0 ? 'OPEN' : 'CLOSED');
-    return { ...enq, itemCount, enquiryTotalQty, status };
+    builtEnquiries.push({ ...enq, itemCount, enquiryTotalQty, status });
   });
+  activeEnquiries = builtEnquiries;
 
-  const allDates = enrichedItems.map(r => r.date).filter(Boolean).sort();
-  const maxDateStr = allDates[allDates.length - 1] || '';
-  const maxMs = parseIsoDayUtcMs(maxDateStr);
-
+  let maxDateStr = '';
   const lastConf = new Map();
   const lastAny = new Map();
-  enrichedItems.forEach(r => {
-    if (!r.date) return;
+
+  for (let i = 0; i < enrichedItems.length; i++) {
+    const r = enrichedItems[i];
+    if (!r.date) continue;
+    if (!maxDateStr || r.date > maxDateStr) maxDateStr = r.date;
     if (!lastAny.has(r.customerKey) || r.date > lastAny.get(r.customerKey)) lastAny.set(r.customerKey, r.date);
     if (r.status === 'CONFIRMED' && (!lastConf.has(r.customerKey) || r.date > lastConf.get(r.customerKey))) {
       lastConf.set(r.customerKey, r.date);
     }
-  });
+  }
 
-  return enrichedItems.map(r => {
+  const maxMs = parseIsoDayUtcMs(maxDateStr);
+  for (let i = 0; i < enrichedItems.length; i++) {
+    const r = enrichedItems[i];
     const lc = lastConf.get(r.customerKey) || '';
     const la = lastAny.get(r.customerKey) || '';
     const basisDate = lc || la;
@@ -1474,14 +1529,13 @@ function buildEnrichedRecords(lineItemRows, masterRows = []) {
     if (Number.isFinite(maxMs) && Number.isFinite(basisMs)) {
       days = Math.max(0, Math.round((maxMs - basisMs) / 86400000));
     }
-    return {
-      ...r,
-      lastConfirmedDate: lc,
-      lastAnyDate: la,
-      daysInactive: days,
-      inactiveOver30Days: days > 30
-    };
-  });
+    r.lastConfirmedDate = lc;
+    r.lastAnyDate = la;
+    r.daysInactive = days;
+    r.inactiveOver30Days = days > 30;
+  }
+
+  return enrichedItems;
 }
 
 // =================== GOOGLE SHEET FETCH & FALLBACK ===================
@@ -1500,22 +1554,29 @@ async function fetchSheetRows(sheetName) {
   return XLSX.utils.sheet_to_json(sheet, { defval: '' });
 }
 
-function applyDataset(lineItemRows, masterRows, badgeText, badgeClass, bannerMsg, bannerType) {
-  activeRows = buildEnrichedRecords(lineItemRows, masterRows);
-  if (!activeRows.length) {
+async function applyDatasetAsync(lineItemRows, masterRows, badgeText, badgeClass, bannerMsg, bannerType, fetchDurationMs = 0) {
+  const buildStart = performance.now();
+  await FAST_PERF.yieldToMain();
+  const built = buildEnrichedRecords(lineItemRows, masterRows);
+  if (!built.length) {
     throw new Error(`No valid enquiry/line item rows found in "${LINE_ITEM_SHEET_TAB}".`);
   }
+  activeRows = built;
+  FAST_PERF.lastLoadMs = fetchDurationMs + (performance.now() - buildStart);
+
   const badge = document.getElementById('datasetBadge');
   badge.textContent = badgeText;
   badge.className = badgeClass;
   populateFilters();
   resetFilters();
+  updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
   showBanner(bannerMsg, bannerType);
 }
 
 async function loadFromGoogleSheet(preserveFilters = false) {
   const syncIcon = document.getElementById('syncIcon');
   if (syncIcon) syncIcon.classList.add('animate-spin');
+  const loadStart = performance.now();
 
   try {
     const [lineItemRows, masterRows] = await Promise.all([
@@ -1523,10 +1584,16 @@ async function loadFromGoogleSheet(preserveFilters = false) {
       fetchSheetRows(MASTER_SHEET_TAB).catch(() => [])
     ]);
 
-    activeRows = buildEnrichedRecords(lineItemRows, masterRows);
-    if (!activeRows.length) {
+    const fetchDurationMs = performance.now() - loadStart;
+    await FAST_PERF.yieldToMain();
+
+    const buildStart = performance.now();
+    const built = buildEnrichedRecords(lineItemRows, masterRows);
+    if (!built.length) {
       throw new Error(`No valid enquiry/line item rows found in "${LINE_ITEM_SHEET_TAB}".`);
     }
+    activeRows = built;
+    FAST_PERF.lastLoadMs = fetchDurationMs + (performance.now() - buildStart);
 
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const badge = document.getElementById('datasetBadge');
@@ -1537,16 +1604,18 @@ async function loadFromGoogleSheet(preserveFilters = false) {
     if (preserveFilters) renderAll();
     else resetFilters();
 
-    showBanner(`Synced ${fmt(activeEnquiries.length)} enquiries and ${fmt(activeRows.length)} line items from ${MASTER_SHEET_TAB} & ${LINE_ITEM_SHEET_TAB} at ${nowTime}.`, 'success');
+    updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
+    showBanner(`Synced ${fmt(activeEnquiries.length)} enquiries and ${fmt(activeRows.length)} line items in ${(FAST_PERF.lastLoadMs / 1000).toFixed(2)}s • Rendered in ${(FAST_PERF.lastRenderMs / 1000).toFixed(2)}s.`, 'success');
   } catch (err) {
     try {
-      applyDataset(
+      await applyDatasetAsync(
         SAMPLE_LINE_ITEM_ROWS,
         SAMPLE_MASTER_ROWS,
         `Sample Preview • ${fmt(SAMPLE_LINE_ITEM_ROWS.length)} line items`,
         "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 truncate",
         `Live sheet sync unavailable (${err.message}). Loaded sample dataset so you can explore the dashboard or upload/sync a file.`,
-        'error'
+        'error',
+        performance.now() - loadStart
       );
     } catch (fallbackErr) {
       showBanner(`Error: ${fallbackErr.message}`, 'error');
@@ -1559,9 +1628,11 @@ async function loadFromGoogleSheet(preserveFilters = false) {
 // =================== LOCAL FILE UPLOAD ===================
 function handleFileUpload(file) {
   if (!file) return;
+  const uploadStart = performance.now();
   const reader = new FileReader();
-  reader.onload = e => {
+  reader.onload = async e => {
     try {
+      const parseStart = performance.now();
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: 'array', cellDates: false });
       const lineSheetName = wb.SheetNames.find(n => n.toLowerCase().includes('line')) || wb.SheetNames[0];
@@ -1569,8 +1640,11 @@ function handleFileUpload(file) {
       const lineRows = XLSX.utils.sheet_to_json(wb.Sheets[lineSheetName], { defval: '' });
       const masterRows = masterSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[masterSheetName], { defval: '' }) : [];
 
-      activeRows = buildEnrichedRecords(lineRows, masterRows);
-      if (!activeRows.length) throw new Error("No valid customer rows found.");
+      await FAST_PERF.yieldToMain();
+      const built = buildEnrichedRecords(lineRows, masterRows);
+      if (!built.length) throw new Error("No valid customer rows found.");
+      activeRows = built;
+      FAST_PERF.lastLoadMs = (performance.now() - parseStart) + (parseStart - uploadStart);
 
       document.getElementById('uploadFileName').textContent = file.name;
       document.getElementById('datasetBadge').textContent = `${file.name} (${lineSheetName}) • ${fmt(activeEnquiries.length)} enquiries • ${fmt(activeRows.length)} items`;
@@ -1578,7 +1652,8 @@ function handleFileUpload(file) {
 
       populateFilters();
       resetFilters();
-      showBanner(`Loaded ${fmt(activeEnquiries.length)} enquiries (${fmt(activeRows.length)} line items) from "${file.name}".`, 'success');
+      updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
+      showBanner(`Loaded ${fmt(activeEnquiries.length)} enquiries (${fmt(activeRows.length)} line items) from "${file.name}" in ${(FAST_PERF.lastLoadMs / 1000).toFixed(2)}s.`, 'success');
     } catch (err) {
       showBanner(`Error: ${err.message}`, 'error');
     }
@@ -1588,10 +1663,17 @@ function handleFileUpload(file) {
 
 // =================== FILTERS ===================
 function populateFilters() {
-  const uniq = fn => [...new Set(activeRows.map(fn).filter(v => v !== undefined && v !== null && String(v).trim() !== ''))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+  const uniq = fn => {
+    const s = new Set();
+    for (let i = 0; i < activeRows.length; i++) {
+      const v = fn(activeRows[i]);
+      if (v !== undefined && v !== null && String(v).trim() !== '') s.add(v);
+    }
+    return [...s].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+  };
 
   if (!multiSelects.filterCustomer) {
-    const triggerChange = () => renderAll();
+    const triggerChange = () => scheduleRenderAll();
     multiSelects.filterCustomer = new CustomMultiSelect('filterCustomer', 'All Customers', triggerChange);
     multiSelects.filterExec = new CustomMultiSelect('filterExec', 'All Executives', triggerChange);
     multiSelects.filterItemName = new CustomMultiSelect('filterItemName', 'All Item Names', triggerChange);
@@ -1654,9 +1736,15 @@ function syncComparePanelVisibility(autoFillDates = false) {
 
 function resetFilters() {
   if (!activeRows.length) return;
-  const dates = activeRows.map(r => r.date).filter(Boolean).sort();
-  setDateFilterPair('filterDateFrom', dates[0] || '');
-  setDateFilterPair('filterDateTo', dates[dates.length - 1] || '');
+  let minD = '', maxD = '';
+  for (let i = 0; i < activeRows.length; i++) {
+    const d = activeRows[i].date;
+    if (!d) continue;
+    if (!minD || d < minD) minD = d;
+    if (!maxD || d > maxD) maxD = d;
+  }
+  setDateFilterPair('filterDateFrom', minD);
+  setDateFilterPair('filterDateTo', maxD);
   setDateFilterPair('compareDateFrom', '');
   setDateFilterPair('compareDateTo', '');
 
@@ -1688,34 +1776,49 @@ function getFilteredRows(overrideDateFrom = null, overrideDateTo = null, ignoreC
   const availArr = multiSelects.filterAvail ? multiSelects.filterAvail.getSelected() : [];
   const statusArr = multiSelects.filterStatus ? multiSelects.filterStatus.getSelected() : [];
 
-  return activeRows.filter(r => {
-    if (dF && r.date < dF) return false;
-    if (dT && r.date > dT) return false;
-    if (custArr.length > 0 && !custArr.includes(r.customer)) return false;
-    if (execArr.length > 0 && !execArr.includes(r.salesExec)) return false;
-    if (itemArr.length > 0 && !itemArr.includes(r.itemName)) return false;
-    if (catArr.length > 0 && !catArr.includes(r.category)) return false;
-    if (grArr.length > 0 && !grArr.includes(r.grade)) return false;
-    if (thickArr.length > 0 && !thickArr.includes(r.thickness)) return false;
-    if (widthArr.length > 0 && !widthArr.includes(r.width)) return false;
-    if (lengthArr.length > 0 && !lengthArr.includes(r.length)) return false;
-    if (availArr.length > 0 && !availArr.includes(r.avail)) return false;
-    if (statusArr.length > 0 && !statusArr.includes(r.status)) return false;
-    if (!ignoreCrossFilters && !matchesCrossFilters(r)) return false;
-    return true;
-  });
+  const custSet = custArr.length ? new Set(custArr) : null;
+  const execSet = execArr.length ? new Set(execArr) : null;
+  const itemSet = itemArr.length ? new Set(itemArr) : null;
+  const catSet = catArr.length ? new Set(catArr) : null;
+  const grSet = grArr.length ? new Set(grArr) : null;
+  const thickSet = thickArr.length ? new Set(thickArr) : null;
+  const widthSet = widthArr.length ? new Set(widthArr) : null;
+  const lengthSet = lengthArr.length ? new Set(lengthArr) : null;
+  const availSet = availArr.length ? new Set(availArr) : null;
+  const statusSet = statusArr.length ? new Set(statusArr) : null;
+
+  const out = [];
+  for (let i = 0; i < activeRows.length; i++) {
+    const r = activeRows[i];
+    if (dF && r.date < dF) continue;
+    if (dT && r.date > dT) continue;
+    if (custSet && !custSet.has(r.customer)) continue;
+    if (execSet && !execSet.has(r.salesExec)) continue;
+    if (itemSet && !itemSet.has(r.itemName)) continue;
+    if (catSet && !catSet.has(r.category)) continue;
+    if (grSet && !grSet.has(r.grade)) continue;
+    if (thickSet && !thickSet.has(r.thickness)) continue;
+    if (widthSet && !widthSet.has(r.width)) continue;
+    if (lengthSet && !lengthSet.has(r.length)) continue;
+    if (availSet && !availSet.has(r.avail)) continue;
+    if (statusSet && !statusSet.has(r.status)) continue;
+    if (!ignoreCrossFilters && !matchesCrossFilters(r)) continue;
+    out.push(r);
+  }
+  return out;
 }
 
 function calcReplyTimeVarianceMetrics(rows) {
   const seenEnquiries = new Set();
   const lags = [];
-  rows.forEach(r => {
-    if (!r.enquiryId || seenEnquiries.has(r.enquiryId)) return;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.enquiryId || seenEnquiries.has(r.enquiryId)) continue;
     seenEnquiries.add(r.enquiryId);
     if (typeof r.replyLagMin === 'number' && Number.isFinite(r.replyLagMin)) {
       lags.push(r.replyLagMin);
     }
-  });
+  }
   if (!lags.length) return { count: 0, stdDevMin: 0, avgMin: 0 };
   const avgMin = lags.reduce((a, b) => a + b, 0) / lags.length;
   return { count: lags.length, stdDevMin: calcStdDev(lags), avgMin };
@@ -1723,15 +1826,22 @@ function calcReplyTimeVarianceMetrics(rows) {
 
 // =================== KPI RENDERING ===================
 function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
-  const custs = new Set(rows.map(r => r.customerKey));
-  const totalQty = rows.reduce((s, r) => s + r.qtyMt, 0);
-  const sumRate = rows.reduce((s, r) => s + (r.rate || 0), 0);
-  const confQty = rows.filter(r => r.status === 'CONFIRMED').reduce((s, r) => s + r.qtyMt, 0);
-  const openQty = rows.filter(r => r.status === 'OPEN').reduce((s, r) => s + r.qtyMt, 0);
-  const closedQty = rows.filter(r => r.status === 'CLOSED').reduce((s, r) => s + r.qtyMt, 0);
-  const conv = totalQty > 0 ? (confQty / totalQty) * 100 : 0;
+  const custs = new Set();
+  const enquiries = new Set();
+  let totalQty = 0, sumRate = 0, confQty = 0, openQty = 0, closedQty = 0;
 
-  const enquiries = new Set(rows.map(r => r.enquiryId));
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    custs.add(r.customerKey);
+    enquiries.add(r.enquiryId);
+    totalQty += r.qtyMt;
+    sumRate += (r.rate || 0);
+    if (r.status === 'CONFIRMED') confQty += r.qtyMt;
+    else if (r.status === 'OPEN') openQty += r.qtyMt;
+    else closedQty += r.qtyMt;
+  }
+
+  const conv = totalQty > 0 ? (confQty / totalQty) * 100 : 0;
   const replyVar = calcReplyTimeVarianceMetrics(rows);
 
   document.getElementById('kpiCountEnquiry').innerHTML = fmt(enquiries.size);
@@ -1747,7 +1857,10 @@ function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
     ? `${fmtMinutesDuration(replyVar.stdDevMin)}<div class="text-[10px] font-medium text-violet-700">Avg: ${fmtMinutesDuration(replyVar.avgMin)} (${replyVar.count})</div>`
     : '-';
 
-  document.getElementById('footerStatsText').textContent = `${fmt(enquiries.size)} enquiries • ${fmt(rows.length)} line items • ${fmt(custs.size)} unique customers • Qty: ${fmt(totalQty, 2)}`;
+  const footerEl = document.getElementById('footerStatsText');
+  const baseStats = `${fmt(enquiries.size)} enquiries • ${fmt(rows.length)} line items • ${fmt(custs.size)} unique customers • Qty: ${fmt(totalQty, 2)}`;
+  footerEl.dataset.baseStats = baseStats;
+  footerEl.textContent = `${baseStats} • Load: ${(FAST_PERF.lastLoadMs / 1000).toFixed(2)}s • Render: ${(FAST_PERF.lastRenderMs / 1000).toFixed(2)}s`;
 
   const pF = document.getElementById('filterDateFrom').value;
   const pT = document.getElementById('filterDateTo').value;
@@ -1755,13 +1868,19 @@ function renderKPIs(rows, compState = { enabled: false, rows: [] }) {
 
   if (compState.enabled) {
     const pRows = compState.rows;
-    const pEnquiries = new Set(pRows.map(r => r.enquiryId));
-    const pCusts = new Set(pRows.map(r => r.customerKey));
-    const pTotalQty = pRows.reduce((s, r) => s + r.qtyMt, 0);
-    const pSumRate = pRows.reduce((s, r) => s + (r.rate || 0), 0);
-    const pConfQty = pRows.filter(r => r.status === 'CONFIRMED').reduce((s, r) => s + r.qtyMt, 0);
-    const pOpenQty = pRows.filter(r => r.status === 'OPEN').reduce((s, r) => s + r.qtyMt, 0);
-    const pClosedQty = pRows.filter(r => r.status === 'CLOSED').reduce((s, r) => s + r.qtyMt, 0);
+    const pEnquiries = new Set();
+    const pCusts = new Set();
+    let pTotalQty = 0, pSumRate = 0, pConfQty = 0, pOpenQty = 0, pClosedQty = 0;
+    for (let i = 0; i < pRows.length; i++) {
+      const r = pRows[i];
+      pEnquiries.add(r.enquiryId);
+      pCusts.add(r.customerKey);
+      pTotalQty += r.qtyMt;
+      pSumRate += (r.rate || 0);
+      if (r.status === 'CONFIRMED') pConfQty += r.qtyMt;
+      else if (r.status === 'OPEN') pOpenQty += r.qtyMt;
+      else pClosedQty += r.qtyMt;
+    }
     const pConv = pTotalQty > 0 ? (pConfQty / pTotalQty) * 100 : 0;
     const pReplyVar = calcReplyTimeVarianceMetrics(pRows);
 
@@ -1857,7 +1976,6 @@ function bindChartCrossFilter(cfg, onElementClick) {
 }
 
 function mountChart(id, canvasId, cfg) {
-  if (charts[id]) charts[id].destroy();
   if (!cfg.options) cfg.options = {};
   if (!cfg.options.plugins) cfg.options.plugins = {};
   if (!cfg.options.plugins.datalabels) {
@@ -1873,23 +1991,33 @@ function mountChart(id, canvasId, cfg) {
       color: '#ffffff'
     };
   }
+  const existing = charts[id];
+  if (existing && existing.config && existing.config.type === cfg.type) {
+    existing.data = cfg.data;
+    existing.options = cfg.options;
+    existing.update('none');
+    return;
+  }
+  if (existing) existing.destroy();
   charts[id] = new Chart(document.getElementById(canvasId).getContext('2d'), cfg);
 }
 
 function buildStatusStackedChart(chartId, canvasId, badgeId, rows, cRows, compEnabled, keyFn, crossFilterDim, limit = 10, horizontal = false) {
   const m = new Map(), cm = new Map();
-  rows.forEach(r => {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
     const k = keyFn(r);
-    if (!m.has(k)) m.set(k, { c: 0, o: 0, cl: 0 });
-    const e = m.get(k);
+    let e = m.get(k);
+    if (!e) { e = { c: 0, o: 0, cl: 0 }; m.set(k, e); }
     if (r.status === 'CONFIRMED') e.c += r.qtyMt; else if (r.status === 'OPEN') e.o += r.qtyMt; else e.cl += r.qtyMt;
-  });
-  cRows.forEach(r => {
+  }
+  for (let i = 0; i < cRows.length; i++) {
+    const r = cRows[i];
     const k = keyFn(r);
-    if (!cm.has(k)) cm.set(k, { c: 0, o: 0, cl: 0 });
-    const e = cm.get(k);
+    let e = cm.get(k);
+    if (!e) { e = { c: 0, o: 0, cl: 0 }; cm.set(k, e); }
     if (r.status === 'CONFIRMED') e.c += r.qtyMt; else if (r.status === 'OPEN') e.o += r.qtyMt; else e.cl += r.qtyMt;
-  });
+  }
 
   const sorted = [...m.entries()].sort((a, b) => (b[1].c + b[1].o + b[1].cl) - (a[1].c + a[1].o + a[1].cl)).slice(0, limit);
   const compMap = new Map();
@@ -1946,8 +2074,8 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
 
   const stQty = { CONFIRMED: 0, OPEN: 0, CLOSED: 0 };
   const cStQty = { CONFIRMED: 0, OPEN: 0, CLOSED: 0 };
-  rows.forEach(r => stQty[r.status] += r.qtyMt);
-  cRows.forEach(r => cStQty[r.status] += r.qtyMt);
+  for (let i = 0; i < rows.length; i++) stQty[rows[i].status] += rows[i].qtyMt;
+  for (let i = 0; i < cRows.length; i++) cStQty[cRows[i].status] += cRows[i].qtyMt;
   setChartVarBadge('varBadge_statusPct', currTot, prevTot, compEnabled);
   const statusLabels = Object.keys(stQty);
   const cfgStatusPct = {
@@ -1987,8 +2115,8 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   mountChart('statusPct', 'chartStatusPct', cfgStatusPct);
 
   const availQty = {}, cAvailQty = {};
-  rows.forEach(r => availQty[r.avail] = (availQty[r.avail] || 0) + r.qtyMt);
-  cRows.forEach(r => cAvailQty[r.avail] = (cAvailQty[r.avail] || 0) + r.qtyMt);
+  for (let i = 0; i < rows.length; i++) availQty[rows[i].avail] = (availQty[rows[i].avail] || 0) + rows[i].qtyMt;
+  for (let i = 0; i < cRows.length; i++) cAvailQty[cRows[i].avail] = (cAvailQty[cRows[i].avail] || 0) + cRows[i].qtyMt;
   setChartVarBadge('varBadge_avail', currTot, prevTot, compEnabled);
   const availLabels = Object.keys(availQty);
   const cfgAvail = {
@@ -2034,16 +2162,18 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   buildStatusStackedChart('lengthStatus', 'chartLengthStatus', 'varBadge_lengthStatus', rows, cRows, compEnabled, r => r.length, 'length', 10, false);
 
   const dayMap = new Map(), cDayMap = new Map();
-  rows.forEach(r => {
-    if (!r.date) return;
-    const day = parseInt(r.date.split('-')[2], 10);
-    dayMap.set(day, (dayMap.get(day) || 0) + r.qtyMt);
-  });
-  cRows.forEach(r => {
-    if (!r.date) return;
-    const day = parseInt(r.date.split('-')[2], 10);
-    cDayMap.set(day, (cDayMap.get(day) || 0) + r.qtyMt);
-  });
+  for (let i = 0; i < rows.length; i++) {
+    const d = rows[i].date;
+    if (!d) continue;
+    const day = parseInt(d.split('-')[2], 10);
+    dayMap.set(day, (dayMap.get(day) || 0) + rows[i].qtyMt);
+  }
+  for (let i = 0; i < cRows.length; i++) {
+    const d = cRows[i].date;
+    if (!d) continue;
+    const day = parseInt(d.split('-')[2], 10);
+    cDayMap.set(day, (cDayMap.get(day) || 0) + cRows[i].qtyMt);
+  }
   const dayS = [...dayMap.entries()].sort((a, b) => a[0] - b[0]);
   const dayLabels = dayS.map(([k]) => String(k));
   const dayCompLookup = new Map(dayS.map(([k]) => [`${k}||Qty`, cDayMap.get(k) || 0]));
@@ -2065,14 +2195,14 @@ function renderCharts(rows, compState = { enabled: false, rows: [] }) {
   mountChart('day', 'chartDayOfMonth', cfgDay);
 
   const reasonMap = new Map(), cReasonMap = new Map();
-  rows.forEach(r => {
-    const k = r.remarks || 'NO REMARKS';
-    reasonMap.set(k, (reasonMap.get(k) || 0) + r.qtyMt);
-  });
-  cRows.forEach(r => {
-    const k = r.remarks || 'NO REMARKS';
-    cReasonMap.set(k, (cReasonMap.get(k) || 0) + r.qtyMt);
-  });
+  for (let i = 0; i < rows.length; i++) {
+    const k = rows[i].remarks || 'NO REMARKS';
+    reasonMap.set(k, (reasonMap.get(k) || 0) + rows[i].qtyMt);
+  }
+  for (let i = 0; i < cRows.length; i++) {
+    const k = cRows[i].remarks || 'NO REMARKS';
+    cReasonMap.set(k, (cReasonMap.get(k) || 0) + cRows[i].qtyMt);
+  }
   const topR = [...reasonMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   const reasonLabels = topR.map(([k]) => k);
   const rCompLookup = new Map(topR.map(([k]) => [`${k}||Qty`, cReasonMap.get(k) || 0]));
@@ -2202,8 +2332,11 @@ function isMaterialOrRateIssue(row) {
 
 function renderWatchlistTables(rows) {
   if (!activeRows.length) return;
-  const allD = activeRows.map(r => r.date).filter(Boolean).sort();
-  const refIso = allD[allD.length - 1] || '';
+  let refIso = '';
+  for (let i = 0; i < activeRows.length; i++) {
+    const d = activeRows[i].date;
+    if (d && (!refIso || d > refIso)) refIso = d;
+  }
   const refMs = parseIsoDayUtcMs(refIso);
   const sixtyDaysAgoMs = Number.isFinite(refMs) ? (refMs - 60 * 86400000) : NaN;
 
@@ -2219,85 +2352,58 @@ function renderWatchlistTables(rows) {
       : `Showing all enquiry customers (Sum of Qty \u2265 0.00). Enter Desired Qty to filter.`;
 
   const globalCustMap = new Map();
-  activeRows.forEach(r => {
-    if (!globalCustMap.has(r.customerKey)) {
-      globalCustMap.set(r.customerKey, { name: r.customer, lastConf: '', lastAny: '', confirmedCount: 0 });
-    }
-    const gc = globalCustMap.get(r.customerKey);
+  for (let i = 0; i < activeRows.length; i++) {
+    const r = activeRows[i];
+    let gc = globalCustMap.get(r.customerKey);
+    if (!gc) { gc = { name: r.customer, lastConf: '', lastAny: '', confirmedCount: 0 }; globalCustMap.set(r.customerKey, gc); }
     if (r.date && (!gc.lastAny || r.date > gc.lastAny)) gc.lastAny = r.date;
     if (r.status === 'CONFIRMED') {
       gc.confirmedCount += 1;
       if (r.date && (!gc.lastConf || r.date > gc.lastConf)) gc.lastConf = r.date;
     }
-  });
+  }
 
   const filteredEnqMap = new Map();
-  rows.forEach(r => {
-    if (!filteredEnqMap.has(r.enquiryId)) {
-      filteredEnqMap.set(r.enquiryId, {
-        enquiryId: r.enquiryId,
-        customer: r.customer,
-        customerKey: r.customerKey,
-        date: r.date,
-        totalQty: 0,
-        confQty: 0,
-        itemCount: 0,
-        reasons: new Set(),
-        hasConfirmedItem: false
-      });
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    let enq = filteredEnqMap.get(r.enquiryId);
+    if (!enq) {
+      enq = {
+        enquiryId: r.enquiryId, customer: r.customer, customerKey: r.customerKey,
+        date: r.date, totalQty: 0, confQty: 0, itemCount: 0, reasons: new Set(), hasConfirmedItem: false
+      };
+      filteredEnqMap.set(r.enquiryId, enq);
     }
-    const enq = filteredEnqMap.get(r.enquiryId);
     enq.totalQty += r.qtyMt;
     enq.itemCount += 1;
-    if (r.status === 'CONFIRMED') {
-      enq.confQty += r.qtyMt;
-      enq.hasConfirmedItem = true;
-    }
+    if (r.status === 'CONFIRMED') { enq.confQty += r.qtyMt; enq.hasConfirmedItem = true; }
     if (r.status !== 'CONFIRMED' && isMaterialOrRateIssue(r)) {
       const rem = String(r.remarks || '').toUpperCase();
       if (rem.includes('RATE') || rem.includes('PRICE') || rem.includes('HIGH')) enq.reasons.add('Rate Issue');
       if (String(r.avail || '').toUpperCase().includes('NO') || rem.includes('AVAIL') || rem.includes('STOCK')) enq.reasons.add('Material Not Available');
       if (!enq.reasons.size) enq.reasons.add(r.remarks);
     }
-  });
+  }
 
   const viewCustMap = new Map();
   filteredEnqMap.forEach(enq => {
-    if (!viewCustMap.has(enq.customerKey)) {
-      viewCustMap.set(enq.customerKey, {
-        name: enq.customer,
-        totalQty: 0,
-        confQty: 0,
-        enquiries: 0,
-        enquiries60d: 0,
-        itemsCount: 0,
-        reasons: new Set()
-      });
+    let vc = viewCustMap.get(enq.customerKey);
+    if (!vc) {
+      vc = { name: enq.customer, totalQty: 0, confQty: 0, enquiries: 0, enquiries60d: 0, itemsCount: 0, reasons: new Set() };
+      viewCustMap.set(enq.customerKey, vc);
     }
-    const vc = viewCustMap.get(enq.customerKey);
     vc.totalQty += enq.totalQty;
     vc.confQty += enq.confQty;
     vc.enquiries += 1;
     vc.itemsCount += enq.itemCount;
-
     if (enq.date && Number.isFinite(refMs) && Number.isFinite(sixtyDaysAgoMs)) {
       const eMs = parseIsoDayUtcMs(enq.date);
-      if (Number.isFinite(eMs) && eMs >= sixtyDaysAgoMs && eMs <= refMs) {
-        vc.enquiries60d += 1;
-      }
+      if (Number.isFinite(eMs) && eMs >= sixtyDaysAgoMs && eMs <= refMs) vc.enquiries60d += 1;
     }
-
-    if (!enq.hasConfirmedItem && enq.reasons.size > 0) {
-      enq.reasons.forEach(rs => vc.reasons.add(rs));
-    }
+    if (!enq.hasConfirmedItem && enq.reasons.size > 0) enq.reasons.forEach(rs => vc.reasons.add(rs));
   });
 
-  const lostList = [];
-  const inactiveList = [];
-  const freqList = [];
-  const desiredQtyList = [];
-  const reasonList = [];
-
+  const lostList = [], inactiveList = [], freqList = [], desiredQtyList = [], reasonList = [];
   viewCustMap.forEach((vc, k) => {
     const gc = globalCustMap.get(k) || { lastConf: '', lastAny: '', confirmedCount: 0 };
     const basisDate = gc.lastConf || gc.lastAny;
@@ -2306,25 +2412,11 @@ function renderWatchlistTables(rows) {
       ? Math.max(0, Math.round((refMs - basisMs) / 86400000))
       : 0;
 
-    if (daysSinceConf > 90) {
-      lostList.push({ name: vc.name, days: daysSinceConf, qty: vc.totalQty, lastConf: gc.lastConf || '-' });
-    }
-
-    if (daysSinceConf >= 30 && daysSinceConf <= 90) {
-      inactiveList.push({ name: vc.name, days: daysSinceConf, qty: vc.totalQty, lastConf: gc.lastConf || '-' });
-    }
-
-    if (vc.enquiries60d <= maxFreq60) {
-      freqList.push({ name: vc.name, count60: vc.enquiries60d, totalEnq: vc.enquiries, itemsCount: vc.itemsCount, qty: vc.totalQty });
-    }
-
-    if (vc.totalQty >= desiredQty) {
-      desiredQtyList.push({ name: vc.name, qty: vc.totalQty, confQty: vc.confQty, enquiries: vc.enquiries });
-    }
-
-    if (gc.confirmedCount === 0 && vc.reasons.size > 0) {
-      reasonList.push({ name: vc.name, reason: [...vc.reasons].join(' & '), qty: vc.totalQty });
-    }
+    if (daysSinceConf > 90) lostList.push({ name: vc.name, days: daysSinceConf, qty: vc.totalQty, lastConf: gc.lastConf || '-' });
+    if (daysSinceConf >= 30 && daysSinceConf <= 90) inactiveList.push({ name: vc.name, days: daysSinceConf, qty: vc.totalQty, lastConf: gc.lastConf || '-' });
+    if (vc.enquiries60d <= maxFreq60) freqList.push({ name: vc.name, count60: vc.enquiries60d, totalEnq: vc.enquiries, itemsCount: vc.itemsCount, qty: vc.totalQty });
+    if (vc.totalQty >= desiredQty) desiredQtyList.push({ name: vc.name, qty: vc.totalQty, confQty: vc.confQty, enquiries: vc.enquiries });
+    if (gc.confirmedCount === 0 && vc.reasons.size > 0) reasonList.push({ name: vc.name, reason: [...vc.reasons].join(' & '), qty: vc.totalQty });
   });
 
   tableState.lostCust.data = lostList;
@@ -2548,16 +2640,17 @@ function renderNWay(rows, resetPage = true) {
 
   const buildGroups = (srcRows) => {
     const groups = new Map();
-    srcRows.forEach(r => {
+    for (let i = 0; i < srcRows.length; i++) {
+      const r = srcRows[i];
       const tuple = dims.map(d => r[d] ?? '-');
       const key = tuple.join('||');
-      if (!groups.has(key)) groups.set(key, { tuple, totalQty: 0, confQty: 0, rates: [], enqIds: new Set() });
-      const g = groups.get(key);
+      let g = groups.get(key);
+      if (!g) { g = { tuple, totalQty: 0, confQty: 0, rates: [], enqIds: new Set() }; groups.set(key, g); }
       g.totalQty += r.qtyMt;
       if (r.status === 'CONFIRMED') g.confQty += r.qtyMt;
       if (r.rate > 0) g.rates.push(r.rate);
       g.enqIds.add(r.enquiryId);
-    });
+    }
     return groups;
   };
 
@@ -2590,6 +2683,65 @@ function renderNWay(rows, resetPage = true) {
 }
 
 // =================== CUSTOMER INTELLIGENCE (ENQUIRY -> LINE ITEMS -> QTY EXPANSION) ===================
+function buildCustomerDetailHtml(c) {
+  const enqBlocksMap = new Map();
+  for (let i = 0; i < c.items.length; i++) {
+    const it = c.items[i];
+    let eb = enqBlocksMap.get(it.enquiryId);
+    if (!eb) {
+      eb = { enquiryId: it.enquiryId, enquirySeqOnDate: it.enquirySeqOnDate, date: it.date, salesExec: it.salesExec, items: [], totalQty: 0 };
+      enqBlocksMap.set(it.enquiryId, eb);
+    }
+    eb.items.push(it);
+    eb.totalQty += it.qtyMt;
+  }
+
+  const enquiryCardsHtml = [...enqBlocksMap.values()].map(eb => {
+    const lineItemsHtml = eb.items.map((it, idx) => {
+      const badgeCls = it.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : it.status === 'OPEN' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+      const rateStr = it.rate > 0 ? `₹${fmt(it.rate, 2)}` : '₹-';
+      return `<div class="py-1.5 px-2.5 rounded-md bg-slate-50 border border-slate-200/70 flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-700">Line Item #${idx + 1} • <span data-cf-dim="itemName" data-cf-val="${esc(it.itemName)}" class="cursor-pointer hover:underline text-blue-900">${esc(it.itemName)}</span></span>
+          <span data-cf-dim="status" data-cf-val="${esc(it.status)}" title="Click to cross-filter by status" class="cursor-pointer px-1.5 py-0.5 rounded text-[10px] font-bold ${badgeCls}">${esc(it.status)}</span>
+        </div>
+        <div class="text-xs font-semibold text-slate-800 break-words">
+          <span data-cf-dim="category" data-cf-val="${esc(it.category)}" class="cursor-pointer hover:underline">${esc(it.category)}</span> |
+          <span data-cf-dim="grade" data-cf-val="${esc(it.grade)}" class="cursor-pointer hover:underline">${esc(it.grade)}</span> |
+          Thick: <span data-cf-dim="thickness" data-cf-val="${esc(it.thickness)}" class="cursor-pointer hover:underline">${esc(it.thickness)}</span> |
+          W: <span data-cf-dim="width" data-cf-val="${esc(it.width)}" class="cursor-pointer hover:underline">${esc(it.width)}</span> |
+          L: <span data-cf-dim="length" data-cf-val="${esc(it.length)}" class="cursor-pointer hover:underline">${esc(it.length)}</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 tabular-nums">
+          <span class="text-xs font-extrabold text-blue-950 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">Qty: ${fmt(it.qtyMt, 2)}</span>
+          <span class="text-[11px] font-semibold text-slate-700">Rate: ${rateStr}</span>
+          <span class="text-[11px] text-slate-500">Avail: <b data-cf-dim="avail" data-cf-val="${esc(it.avail)}" class="cursor-pointer hover:underline">${esc(it.avail)}</b></span>
+        </div>
+        <div class="text-[11px] text-slate-500 break-words"><span class="font-semibold text-slate-600">Remarks:</span> <span data-cf-dim="remarks" data-cf-val="${esc(it.remarks)}" class="cursor-pointer hover:underline">${esc(it.remarks)}</span></div>
+      </div>`;
+    }).join('');
+
+    return `<div class="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono text-[11px] font-extrabold text-blue-900 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">${esc(eb.enquiryId)}</span>
+          <span class="text-[11px] font-bold text-slate-700">Enquiry #${eb.enquirySeqOnDate} on ${esc(fmtDateDMY(eb.date))}</span>
+        </div>
+        <span class="text-xs font-extrabold text-slate-900 tabular-nums">Enquiry Qty: ${fmt(eb.totalQty, 2)} (${eb.items.length} ${eb.items.length === 1 ? 'item' : 'items'})</span>
+      </div>
+      <div class="space-y-1.5">${lineItemsHtml}</div>
+    </div>`;
+  }).join('');
+
+  return `<td colspan="11" class="py-4 px-6">
+    <div class="text-xs font-bold text-slate-700 mb-2.5 flex items-center justify-between">
+      <span>Enquiries &rarr; Line Items &rarr; Qty Breakdown</span>
+      <span class="text-slate-500 font-normal">${fmt(enqBlocksMap.size)} enquiries • ${fmt(c.items.length)} line items • Total Qty: ${fmt(c.qty, 2)}</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${enquiryCardsHtml}</div>
+  </td>`;
+}
+
 function renderCustomerIntelPage() {
   const st = tableState.ci;
   const tbody = document.getElementById('customerIntelTbody');
@@ -2602,65 +2754,13 @@ function renderCustomerIntelPage() {
   const sorted = [...st.data].sort((a, b) => compareVals(a[st.sortKey], b[st.sortKey], st.sortDir));
   const start = (st.page - 1) * PAGE_SIZE;
   const pageList = sorted.slice(start, start + PAGE_SIZE);
+  const ciMap = new Map(pageList.map(c => [c.name, c]));
 
   tbody.innerHTML = pageList.map(c => {
     const isExpanded = expandedCustomers.has(c.name);
-
-    const enqBlocksMap = new Map();
-    c.items.forEach(it => {
-      if (!enqBlocksMap.has(it.enquiryId)) {
-        enqBlocksMap.set(it.enquiryId, {
-          enquiryId: it.enquiryId,
-          enquirySeqOnDate: it.enquirySeqOnDate,
-          date: it.date,
-          salesExec: it.salesExec,
-          items: [],
-          totalQty: 0
-        });
-      }
-      const eb = enqBlocksMap.get(it.enquiryId);
-      eb.items.push(it);
-      eb.totalQty += it.qtyMt;
-    });
-
-    const enquiryCardsHtml = [...enqBlocksMap.values()].map(eb => {
-      const lineItemsHtml = eb.items.map((it, idx) => {
-        const badgeCls = it.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : it.status === 'OPEN' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-        const rateStr = it.rate > 0 ? `₹${fmt(it.rate, 2)}` : '₹-';
-        return `<div class="py-1.5 px-2.5 rounded-md bg-slate-50 border border-slate-200/70 flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-700">Line Item #${idx + 1} • <span data-cf-dim="itemName" data-cf-val="${esc(it.itemName)}" class="cursor-pointer hover:underline text-blue-900">${esc(it.itemName)}</span></span>
-            <span data-cf-dim="status" data-cf-val="${esc(it.status)}" title="Click to cross-filter by status" class="cursor-pointer px-1.5 py-0.5 rounded text-[10px] font-bold ${badgeCls}">${esc(it.status)}</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-800 break-words">
-            <span data-cf-dim="category" data-cf-val="${esc(it.category)}" class="cursor-pointer hover:underline">${esc(it.category)}</span> |
-            <span data-cf-dim="grade" data-cf-val="${esc(it.grade)}" class="cursor-pointer hover:underline">${esc(it.grade)}</span> |
-            Thick: <span data-cf-dim="thickness" data-cf-val="${esc(it.thickness)}" class="cursor-pointer hover:underline">${esc(it.thickness)}</span> |
-            W: <span data-cf-dim="width" data-cf-val="${esc(it.width)}" class="cursor-pointer hover:underline">${esc(it.width)}</span> |
-            L: <span data-cf-dim="length" data-cf-val="${esc(it.length)}" class="cursor-pointer hover:underline">${esc(it.length)}</span>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 tabular-nums">
-            <span class="text-xs font-extrabold text-blue-950 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">Qty: ${fmt(it.qtyMt, 2)}</span>
-            <span class="text-[11px] font-semibold text-slate-700">Rate: ${rateStr}</span>
-            <span class="text-[11px] text-slate-500">Avail: <b data-cf-dim="avail" data-cf-val="${esc(it.avail)}" class="cursor-pointer hover:underline">${esc(it.avail)}</b></span>
-          </div>
-          <div class="text-[11px] text-slate-500 break-words"><span class="font-semibold text-slate-600">Remarks:</span> <span data-cf-dim="remarks" data-cf-val="${esc(it.remarks)}" class="cursor-pointer hover:underline">${esc(it.remarks)}</span></div>
-        </div>`;
-      }).join('');
-
-      return `<div class="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100">
-          <div class="flex items-center gap-1.5">
-            <span class="font-mono text-[11px] font-extrabold text-blue-900 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">${esc(eb.enquiryId)}</span>
-            <span class="text-[11px] font-bold text-slate-700">Enquiry #${eb.enquirySeqOnDate} on ${esc(fmtDateDMY(eb.date))}</span>
-          </div>
-          <span class="text-xs font-extrabold text-slate-900 tabular-nums">Enquiry Qty: ${fmt(eb.totalQty, 2)} (${eb.items.length} ${eb.items.length === 1 ? 'item' : 'items'})</span>
-        </div>
-        <div class="space-y-1.5">${lineItemsHtml}</div>
-      </div>`;
-    }).join('');
-
     const custActive = hasActiveCrossFilter('customer', c.name);
+    const detailInner = isExpanded ? buildCustomerDetailHtml(c) : `<td colspan="11" class="py-4 px-6"></td>`;
+
     return `<tr class="cursor-pointer ci-row ${custActive ? 'bg-blue-100/70' : 'hover:bg-blue-50/50'}" data-cust="${esc(c.name)}">
       <td class="py-2.5 px-3 font-semibold text-slate-900 flex items-center gap-2">
         <span class="text-blue-600 font-bold toggle-icon w-4 text-center text-lg">${isExpanded ? '−' : '+'}</span>
@@ -2678,32 +2778,32 @@ function renderCustomerIntelPage() {
       <td class="py-2.5 px-3 text-right font-semibold ${c.days > 30 ? 'text-rose-700' : 'text-slate-700'}">${fmt(c.days)}d</td>
       <td class="py-2.5 px-3">${esc(fmtDateDMY(c.lastEnq))}</td>
     </tr>
-    <tr class="bg-slate-50/80 border-l-4 border-blue-500 detail-row ${isExpanded ? '' : 'hidden'}" data-detail="${esc(c.name)}">
-      <td colspan="11" class="py-4 px-6">
-        <div class="text-xs font-bold text-slate-700 mb-2.5 flex items-center justify-between">
-          <span>Enquiries &rarr; Line Items &rarr; Qty Breakdown</span>
-          <span class="text-slate-500 font-normal">${fmt(enqBlocksMap.size)} enquiries • ${fmt(c.items.length)} line items • Total Qty: ${fmt(c.qty, 2)}</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${enquiryCardsHtml}</div>
-      </td>
-    </tr>`;
+    <tr class="bg-slate-50/80 border-l-4 border-blue-500 detail-row ${isExpanded ? '' : 'hidden'}" data-detail="${esc(c.name)}">${detailInner}</tr>`;
   }).join('');
 
   tbody.querySelectorAll('.ci-row').forEach(row => {
     row.addEventListener('click', () => {
       const cust = row.getAttribute('data-cust');
-      if (expandedCustomers.has(cust)) expandedCustomers.delete(cust);
-      else expandedCustomers.add(cust);
-
       const icon = row.querySelector('.toggle-icon');
       const detailRow = tbody.querySelector(`[data-detail="${CSS.escape(cust)}"]`);
-
       if (expandedCustomers.has(cust)) {
-        icon.textContent = '−';
-        if (detailRow) detailRow.classList.remove('hidden');
-      } else {
+        expandedCustomers.delete(cust);
         icon.textContent = '+';
         if (detailRow) detailRow.classList.add('hidden');
+      } else {
+        expandedCustomers.add(cust);
+        const custObj = ciMap.get(cust);
+        if (detailRow && custObj && detailRow.children.length === 1 && !detailRow.firstElementChild.innerHTML.trim()) {
+          detailRow.innerHTML = buildCustomerDetailHtml(custObj);
+          detailRow.querySelectorAll('[data-cf-dim]').forEach(el => {
+            el.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              toggleCrossFilter(el.getAttribute('data-cf-dim'), el.getAttribute('data-cf-val'));
+            });
+          });
+        }
+        icon.textContent = '−';
+        if (detailRow) detailRow.classList.remove('hidden');
       }
     });
   });
@@ -2735,28 +2835,30 @@ function initCustomerIntelSort() {
 
 function renderCustomerIntel(rows) {
   if (!activeRows.length) return;
-  const allD = activeRows.map(r => r.date).filter(Boolean).sort();
-  document.getElementById('refDateSpan').textContent = fmtDateDMY(allD[allD.length - 1] || '-');
+  let maxD = '';
+  for (let i = 0; i < activeRows.length; i++) {
+    const d = activeRows[i].date;
+    if (d && (!maxD || d > maxD)) maxD = d;
+  }
+  document.getElementById('refDateSpan').textContent = fmtDateDMY(maxD || '-');
 
   const onlyInactive = document.getElementById('filterInactive30').checked;
   const ciStatus = document.getElementById('ciStatusFilter').value;
 
-  let ciRows = rows;
-  if (ciStatus !== 'ALL') {
-    ciRows = ciRows.filter(r => r.status === ciStatus);
-  }
-
   const g = new Map();
-  ciRows.forEach(r => {
-    if (onlyInactive && !r.inactiveOver30Days) return;
-    if (!g.has(r.customerKey)) {
-      g.set(r.customerKey, {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (ciStatus !== 'ALL' && r.status !== ciStatus) continue;
+    if (onlyInactive && !r.inactiveOver30Days) continue;
+    let c = g.get(r.customerKey);
+    if (!c) {
+      c = {
         name: r.customer, confQty: 0, openQty: 0, closedQty: 0, qty: 0,
         lastConf: r.lastConfirmedDate || '-', lastEnq: r.lastAnyDate || '-', days: r.daysInactive,
         specs: new Map(), items: [], enqIds: new Set()
-      });
+      };
+      g.set(r.customerKey, c);
     }
-    const c = g.get(r.customerKey);
     if (r.status === 'CONFIRMED') c.confQty += r.qtyMt;
     else if (r.status === 'OPEN') c.openQty += r.qtyMt;
     else c.closedQty += r.qtyMt;
@@ -2766,18 +2868,19 @@ function renderCustomerIntel(rows) {
     const spec = `${r.itemName} | ${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
     c.specs.set(spec, (c.specs.get(spec) || 0) + r.qtyMt);
     c.items.push(r);
-  });
+  }
 
   const compCustMap = new Map();
   if (activeCompState.enabled) {
-    activeCompState.rows.forEach(r => {
-      if (!compCustMap.has(r.customerKey)) compCustMap.set(r.customerKey, { confQty: 0, openQty: 0, closedQty: 0, qty: 0 });
-      const cc = compCustMap.get(r.customerKey);
+    for (let i = 0; i < activeCompState.rows.length; i++) {
+      const r = activeCompState.rows[i];
+      let cc = compCustMap.get(r.customerKey);
+      if (!cc) { cc = { confQty: 0, openQty: 0, closedQty: 0, qty: 0 }; compCustMap.set(r.customerKey, cc); }
       if (r.status === 'CONFIRMED') cc.confQty += r.qtyMt;
       else if (r.status === 'OPEN') cc.openQty += r.qtyMt;
       else cc.closedQty += r.qtyMt;
       cc.qty += r.qtyMt;
-    });
+    }
   }
 
   tableState.ci.data = [...g.entries()].map(([ckey, c]) => {
@@ -2885,11 +2988,17 @@ function initExecPerfSort() {
 
 function renderExecPerf(rows) {
   const g = new Map();
-  rows.forEach(r => {
-    if (!g.has(r.salesExec)) {
-      g.set(r.salesExec, { name: r.salesExec, qty: 0, confQty: 0, openQty: 0, closedQty: 0, itemCount: 0, enqIds: new Set(), specs: new Map() });
+  const execSet = new Set();
+  const mm = new Map();
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    execSet.add(r.salesExec);
+    let e = g.get(r.salesExec);
+    if (!e) {
+      e = { name: r.salesExec, qty: 0, confQty: 0, openQty: 0, closedQty: 0, itemCount: 0, enqIds: new Set(), specs: new Map() };
+      g.set(r.salesExec, e);
     }
-    const e = g.get(r.salesExec);
     e.qty += r.qtyMt;
     e.itemCount += 1;
     e.enqIds.add(r.enquiryId);
@@ -2899,18 +3008,37 @@ function renderExecPerf(rows) {
 
     const spec = `${r.itemName} | ${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
     e.specs.set(spec, (e.specs.get(spec) || 0) + r.qtyMt);
-  });
+
+    if (r.rate > 0) {
+      let em = mm.get(spec);
+      if (!em) { em = new Map(); mm.set(spec, em); }
+      let arr = em.get(r.salesExec);
+      if (!arr) { arr = []; em.set(r.salesExec, arr); }
+      arr.push(r.rate);
+    }
+  }
 
   const compExecMap = new Map();
+  const cMm = new Map();
   if (activeCompState.enabled) {
-    activeCompState.rows.forEach(r => {
-      if (!compExecMap.has(r.salesExec)) compExecMap.set(r.salesExec, { qty: 0, confQty: 0, openQty: 0, closedQty: 0 });
-      const ce = compExecMap.get(r.salesExec);
+    for (let i = 0; i < activeCompState.rows.length; i++) {
+      const r = activeCompState.rows[i];
+      let ce = compExecMap.get(r.salesExec);
+      if (!ce) { ce = { qty: 0, confQty: 0, openQty: 0, closedQty: 0 }; compExecMap.set(r.salesExec, ce); }
       ce.qty += r.qtyMt;
       if (r.status === 'CONFIRMED') ce.confQty += r.qtyMt;
       else if (r.status === 'OPEN') ce.openQty += r.qtyMt;
       else ce.closedQty += r.qtyMt;
-    });
+
+      if (r.rate > 0) {
+        const spec = `${r.itemName} | ${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
+        let em = cMm.get(spec);
+        if (!em) { em = new Map(); cMm.set(spec, em); }
+        let arr = em.get(r.salesExec);
+        if (!arr) { arr = []; em.set(r.salesExec, arr); }
+        arr.push(r.rate);
+      }
+    }
   }
 
   tableState.execPerf.data = [...g.values()].map(e => {
@@ -2941,17 +3069,7 @@ function renderExecPerf(rows) {
   updateHeaderSortIndicators('execPerfThead', tableState.execPerf.sortKey, tableState.execPerf.sortDir);
   renderExecPerfPage();
 
-  const execs = [...new Set(rows.map(r => r.salesExec))].sort();
-  const mm = new Map();
-  rows.forEach(r => {
-    if (!r.rate || r.rate <= 0) return;
-    const k = `${r.itemName} | ${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
-    if (!mm.has(k)) mm.set(k, new Map());
-    const em = mm.get(k);
-    if (!em.has(r.salesExec)) em.set(r.salesExec, []);
-    em.get(r.salesExec).push(r.rate);
-  });
-
+  const execs = [...execSet].sort();
   const rSt = tableState.execRate;
   rSt.execs = execs;
   const mkRateTh = (key, label, extraCls = '') => {
@@ -2972,24 +3090,13 @@ function renderExecPerf(rows) {
     });
   });
 
-  const cMm = new Map();
-  if (activeCompState.enabled) {
-    activeCompState.rows.forEach(r => {
-      if (!r.rate || r.rate <= 0) return;
-      const k = `${r.itemName} | ${r.category} | ${r.grade} | ${r.thickness} | ${r.width}x${r.length}`;
-      if (!cMm.has(k)) cMm.set(k, new Map());
-      const em = cMm.get(k);
-      if (!em.has(r.salesExec)) em.set(r.salesExec, []);
-      em.get(r.salesExec).push(r.rate);
-    });
-  }
-
   rSt.data = [...mm.entries()].map(([k, em]) => {
     const ratesByExec = {};
     const compRatesByExec = {};
     const rowObj = { material: k, ratesByExec, compRatesByExec };
     const cEm = cMm.get(k);
-    execs.forEach(x => {
+    for (let j = 0; j < execs.length; j++) {
+      const x = execs[j];
       const arr = em.get(x);
       if (arr && arr.length) {
         const avg = calcSimpleAvgRate(arr);
@@ -3000,7 +3107,7 @@ function renderExecPerf(rows) {
       }
       const cArr = cEm ? cEm.get(x) : null;
       compRatesByExec[x] = (cArr && cArr.length) ? calcSimpleAvgRate(cArr) : null;
-    });
+    }
     return rowObj;
   });
   rSt.page = 1;
@@ -3080,6 +3187,7 @@ function renderEnquiryLog(rows) {
 // =================== MASTER RENDER & EVENT WIRING ===================
 function renderAll() {
   if (!activeRows.length) return;
+  const renderStart = performance.now();
   renderCrossFilterBar();
   const rows = getFilteredRows();
   const compState = getComparisonState();
@@ -3092,13 +3200,16 @@ function renderAll() {
   renderCustomerIntel(rows);
   renderExecPerf(rows);
   renderEnquiryLog(rows);
+
+  FAST_PERF.lastRenderMs = performance.now() - renderStart;
+  updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
 }
 
 document.getElementById('syncSheetBtn').addEventListener('click', () => loadFromGoogleSheet(true));
 document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
 document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => {
   clearAllCrossFilters();
-  renderAll();
+  scheduleRenderAll();
 });
 document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
 document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
@@ -3111,22 +3222,22 @@ document.getElementById('compareToggleBtn').addEventListener('click', () => {
   const cb = document.getElementById('filterCompare');
   cb.checked = !cb.checked;
   syncComparePanelVisibility(true);
-  renderAll();
+  scheduleRenderAll();
 });
 
 ['compareDateFrom', 'compareDateTo'].forEach(id => {
-  bindDualDateInput(id, renderAll);
+  bindDualDateInput(id, scheduleRenderAll);
 });
 
-document.getElementById('filterInactive30').addEventListener('change', renderAll);
-document.getElementById('ciStatusFilter').addEventListener('change', renderAll);
+document.getElementById('filterInactive30').addEventListener('change', scheduleRenderAll);
+document.getElementById('ciStatusFilter').addEventListener('change', scheduleRenderAll);
 
 ['filterDateFrom', 'filterDateTo'].forEach(id => {
   bindDualDateInput(id, () => {
     if (document.getElementById('filterCompare').checked) {
       syncComparePanelVisibility(false);
     }
-    renderAll();
+    scheduleRenderAll();
   });
 });
 
