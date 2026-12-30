@@ -124,6 +124,9 @@ body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
             <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[260px] sm:max-w-none">
               Ready to Sync
             </span>
+            <span id="perfTimingBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 tabular-nums">
+              Load: 0.00s &bull; Render: 0.00s
+            </span>
           </div>
           <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight mt-0.5">Freight Rate &amp; Lane Intelligence Dashboard</h1>
         </div>
@@ -503,6 +506,59 @@ const crossFilters = new Map();
 const PAGE_SIZE = 50;
 const tableState = { page: 1, sortKey: 'freightRate', sortDir: 'asc', data: [], filteredLogs: [] };
 
+// =================== FAST_PERF TELEMETRY & SCHEDULER ===================
+const FAST_PERF = {
+  lastLoadMs: 0,
+  lastRenderMs: 0,
+  rafId: null,
+  headerCache: new WeakMap(),
+  yieldToMain() {
+    return new Promise(resolve => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+};
+
+function getCachedNormalizedRow(row) {
+  let cached = FAST_PERF.headerCache.get(row);
+  if (!cached) {
+    cached = Object.create(null);
+    const keys = Object.keys(row);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (nk && (!(nk in cached) || String(cached[nk]).trim() === '')) {
+        cached[nk] = row[k];
+      }
+    }
+    FAST_PERF.headerCache.set(row, cached);
+  }
+  return cached;
+}
+
+function updatePerformanceBadges(loadMs, renderMs) {
+  const loadSec = (Number(loadMs || 0) / 1000).toFixed(2);
+  const renderSec = (Number(renderMs || 0) / 1000).toFixed(2);
+  const badge = document.getElementById('perfTimingBadge');
+  if (badge) badge.textContent = `Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
+  const footer = document.getElementById('footerStatsText');
+  if (footer && footer.dataset.baseStats) {
+    footer.textContent = `${footer.dataset.baseStats} \u2022 Load: ${loadSec}s \u2022 Render: ${renderSec}s`;
+  }
+}
+
+function scheduleRenderAll() {
+  if (FAST_PERF.rafId !== null) return;
+  FAST_PERF.rafId = requestAnimationFrame(() => {
+    FAST_PERF.rafId = null;
+    renderAll();
+  });
+}
+
 Chart.register(ChartDataLabels);
 Chart.defaults.font.family = "'Inter', sans-serif";
 
@@ -523,14 +579,10 @@ function getField(row, keys, fallback = '') {
   for (const k of keys) {
     if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
   }
-  const norm = {};
-  for (const rk of Object.keys(row)) {
-    const nk = rk.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (nk && (norm[nk] === undefined || String(norm[nk]).trim() === '')) norm[nk] = row[rk];
-  }
+  const norm = getCachedNormalizedRow(row);
   for (const k of keys) {
     const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (norm[nk] !== undefined && norm[nk] !== null && String(norm[nk]).trim() !== '') return norm[nk];
+    if (nk && norm[nk] !== undefined && norm[nk] !== null && String(norm[nk]).trim() !== '') return norm[nk];
   }
   return fallback;
 }
@@ -1093,35 +1145,48 @@ async function fetchTabCsv(bookId, tabName, gid = '') {
         ? sheetToJsonSafe(XLSX.read(csv, { type: 'string', raw: true }), XLSX.read(csv, { type: 'string', raw: true }).SheetNames[0])
         : parseCsvFallback(csv);
       if (rows.length) return rows;
-    } catch (err) { lastErr = err; }
+    } catch (err) {
+      lastErr = err;
+    }
   }
   if (tabName) {
-    try { const jsonpRows = await fetchTabGvizJsonp(bookId, tabName); if (jsonpRows.length) return jsonpRows; } catch (err) { lastErr = err; }
+    try {
+      const jsonpRows = await fetchTabGvizJsonp(bookId, tabName);
+      if (jsonpRows.length) return jsonpRows;
+    } catch (err) {
+      lastErr = err;
+    }
   }
   throw lastErr;
 }
 
-function applyAllData(trRows, lnRows, logRows, badgeText, bannerMsg, bannerType, custRows = null, suppRows = null) {
+async function applyAllData(trRows, lnRows, logRows, badgeText, bannerMsg, bannerType, custRows = null, suppRows = null, fetchDurationMs = 0) {
+  const buildStart = performance.now();
+  await FAST_PERF.yieldToMain();
   transportersMaster = trRows;
   if (Array.isArray(custRows)) customersMaster = custRows;
   if (Array.isArray(suppRows)) suppliersMaster = suppRows;
   lanesData = lnRows;
   freightLogData = logRows;
   enrichedRows = buildRecords(trRows, lnRows, logRows);
+  FAST_PERF.lastLoadMs = fetchDurationMs + (performance.now() - buildStart);
+
   const badge = document.getElementById('datasetBadge');
   badge.textContent = badgeText;
   badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold border truncate ${
     bannerType === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'
   }`;
-  if (bannerMsg) showBanner(bannerMsg, bannerType || 'info');
-  else hideBanner();
   populateFilters();
   resetFilters();
+  updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
+  if (bannerMsg) showBanner(bannerMsg, bannerType || 'info');
+  else hideBanner();
 }
 
 async function syncLiveData() {
   const icon = document.getElementById('syncIcon');
   if (icon) icon.classList.add('animate-spin');
+  const loadStart = performance.now();
   showBanner('Syncing live Freight and Master sheets...', 'info');
   try {
     const fetchLogWithFallback = async () => {
@@ -1135,22 +1200,23 @@ async function syncLiveData() {
       fetchTabCsv(MASTER_BOOK_ID, TABS.customers, MASTER_GID),
       fetchTabCsv(MASTER_BOOK_ID, TABS.suppliers, MASTER_GID)
     ]);
+    const fetchDurationMs = performance.now() - loadStart;
     const val = (i) => (results[i]?.status === 'fulfilled' ? results[i].value : []);
     const [logRows, lnRows, trRows, custRows, suppRows] = [val(0), val(1), val(2), val(3), val(4)];
     if (logRows.length || lnRows.length || trRows.length) {
-      applyAllData(
+      await applyAllData(
         trRows.length ? trRows : SAMPLE_TRANSPORTERS,
         lnRows.length ? lnRows : SAMPLE_LANES,
         logRows,
         `Live Sync • ${fmt(lnRows.length || SAMPLE_LANES.length)} lanes`,
-        `Synced ${fmt(logRows.length)} FreightLog rows, ${fmt(lnRows.length)} lanes, and ${fmt(trRows.length)} transporters.`,
-        'success', custRows, suppRows
+        `Synced ${fmt(logRows.length)} FreightLog rows, ${fmt(lnRows.length)} lanes, and ${fmt(trRows.length)} transporters in ${(FAST_PERF.lastLoadMs / 1000).toFixed(2)}s • Rendered in ${(FAST_PERF.lastRenderMs / 1000).toFixed(2)}s.`,
+        'success', custRows, suppRows, fetchDurationMs
       );
     } else {
-      applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, 'Live sync unavailable. Loaded sample freight dataset.', 'error');
+      await applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, 'Live sync unavailable. Loaded sample freight dataset.', 'error', null, null, fetchDurationMs);
     }
   } catch (err) {
-    applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, `Live sync unavailable (${err.message}). Loaded sample freight dataset.`, 'error');
+    await applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, `Live sync unavailable (${err.message}). Loaded sample freight dataset.`, 'error', null, null, performance.now() - loadStart);
   } finally {
     if (icon) icon.classList.remove('animate-spin');
   }
@@ -1159,6 +1225,7 @@ async function syncLiveData() {
 function handleFileUpload(fileList) {
   const files = Array.from(fileList || []).filter(Boolean);
   if (!files.length) return;
+  const uploadStart = performance.now();
   let trRows = [...transportersMaster], custRows = [...customersMaster], suppRows = [...suppliersMaster];
   let lnRows = [...lanesData], logRows = [...freightLogData], replacedAny = false;
   const loadedNames = [];
@@ -1225,8 +1292,14 @@ function handleFileUpload(fileList) {
       }
     });
     if (!replacedAny) throw new Error('No recognizable rows found in uploaded files.');
+    const fetchDurationMs = performance.now() - uploadStart;
     document.getElementById('uploadFileName').textContent = loadedNames.length === 1 ? loadedNames[0] : `${loadedNames.length} files uploaded`;
-    applyAllData(trRows, lnRows, logRows, `${loadedNames.length === 1 ? loadedNames[0] : `${loadedNames.length} files`} • ${fmt(enrichedRows.length)} lanes`, `Loaded ${loadedNames.join(', ')}.`, 'success', custRows, suppRows);
+    return applyAllData(
+      trRows, lnRows, logRows,
+      `${loadedNames.length === 1 ? loadedNames[0] : `${loadedNames.length} files`} • ${fmt(lnRows.length)} lanes`,
+      `Loaded ${loadedNames.join(', ')} in ${(fetchDurationMs / 1000).toFixed(2)}s.`,
+      'success', custRows, suppRows, fetchDurationMs
+    );
   }).catch(err => showBanner(`Upload error: ${err.message}`, 'error'));
 }
 
@@ -1413,14 +1486,13 @@ function renderKPIsAndCalculator(rows, logs) {
 
 function renderCanvasChart(rows) {
   const ctx = document.getElementById('routeRateCanvas').getContext('2d');
-  if (routeChart) routeChart.destroy();
   const qty = Math.max(0, num(document.getElementById('calcQty').value, 0));
   const citiesFrom = [...new Set(rows.map(r => r.fromCity).filter(Boolean))];
   const citiesTo = [...new Set(rows.map(r => r.toCity).filter(Boolean))];
   document.getElementById('chartRouteBadge').textContent = (citiesFrom.length === 1 && citiesTo.length === 1) ? `${citiesFrom[0]} → ${citiesTo[0]}` : `${fmt(rows.length)} lane quotes`;
 
   const top = rows.map(r => ({ ...r, chartAmount: calcEstimate(r, qty) })).sort((a, b) => a.chartAmount - b.chartAmount).slice(0, 12);
-  routeChart = new Chart(ctx, {
+  const cfg = {
     type: 'bar',
     data: {
       labels: top.map(r => `${r.transporterName} (${r.laneId} • ${r.freightType})`),
@@ -1454,7 +1526,15 @@ function renderCanvasChart(rows) {
       },
       scales: { y: { beginAtZero: true } }
     }
-  });
+  };
+  if (routeChart && routeChart.config && routeChart.config.type === cfg.type) {
+    routeChart.data = cfg.data;
+    routeChart.options = cfg.options;
+    routeChart.update('none');
+    return;
+  }
+  if (routeChart) routeChart.destroy();
+  routeChart = new Chart(ctx, cfg);
 }
 
 // =================== TABLES & CSV EXPORT ===================
@@ -1501,7 +1581,10 @@ function renderTable() {
   document.getElementById('pgNext')?.addEventListener('click', () => { tableState.page = Math.min(totalPages, tableState.page + 1); renderTable(); });
 
   renderFreightLogTable(tableState.filteredLogs);
-  document.getElementById('footerStatsText').textContent = `${fmt(prepared.length)} lanes • ${fmt(tableState.filteredLogs.length)} freight logs • ${fmt(new Set(prepared.map(r => r.transporterName)).size)} transporters`;
+  const baseStats = `${fmt(prepared.length)} lanes • ${fmt(tableState.filteredLogs.length)} freight logs • ${fmt(new Set(prepared.map(r => r.transporterName)).size)} transporters`;
+  const footerEl = document.getElementById('footerStatsText');
+  footerEl.dataset.baseStats = baseStats;
+  footerEl.textContent = `${baseStats} • Load: ${(FAST_PERF.lastLoadMs / 1000).toFixed(2)}s • Render: ${(FAST_PERF.lastRenderMs / 1000).toFixed(2)}s`;
   renderTransporterMasterTable(prepared);
 }
 
@@ -1569,6 +1652,7 @@ function renderTransporterMasterTable(rows) {
 }
 
 function renderAll() {
+  const renderStart = performance.now();
   renderCrossFilterBar();
   const rows = getFilteredRows();
   const logs = getFilteredLogsDirect();
@@ -1577,23 +1661,24 @@ function renderAll() {
   renderKPIsAndCalculator(rows, logs);
   renderCanvasChart(rows);
   renderTable();
+  FAST_PERF.lastRenderMs = performance.now() - renderStart;
+  updatePerformanceBadges(FAST_PERF.lastLoadMs, FAST_PERF.lastRenderMs);
 }
 
 function bindDatePair(id) {
   const el = document.getElementById(id), txt = document.getElementById(`${id}Text`), btn = document.querySelector(`[data-picker-for="${id}"]`);
   if (btn && el) btn.addEventListener('click', () => el.showPicker ? el.showPicker() : el.click());
-  if (el) el.addEventListener('change', () => { if (txt) txt.value = el.value ? fmtDateDMY(el.value) : ''; renderAll(); });
-  if (txt) txt.addEventListener('change', () => { const iso = parseDMYToISO(txt.value); if (iso && el) { el.value = iso; renderAll(); } });
+  if (el) el.addEventListener('change', () => { if (txt) txt.value = el.value ? fmtDateDMY(el.value) : ''; scheduleRenderAll(); });
+  if (txt) txt.addEventListener('change', () => { const iso = parseDMYToISO(txt.value); if (iso && el) { el.value = iso; scheduleRenderAll(); } });
 }
 
 document.getElementById('syncBtn').addEventListener('click', syncLiveData);
 document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
-document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => { crossFilters.clear(); renderAll(); });
+document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => { crossFilters.clear(); scheduleRenderAll(); });
 document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
 document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
 document.getElementById('fileInput').addEventListener('change', (e) => { handleFileUpload(e.target.files); e.target.value = ''; });
-document.getElementById('calcQty').addEventListener('input', renderAll);
-
+document.getElementById('calcQty').addEventListener('input', scheduleRenderAll);
 document.querySelectorAll('#laneTableThead th[data-sort]').forEach(th => th.addEventListener('click', () => {
   const k = th.getAttribute('data-sort');
   if (tableState.sortKey === k) tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
