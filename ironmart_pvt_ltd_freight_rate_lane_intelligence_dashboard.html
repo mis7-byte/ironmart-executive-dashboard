@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<title>Ironmart Pvt Ltd — Freight Rate &amp; Lane Intelligence</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.20.2/dist/xlsx.full.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+    }
+  }
+};
+</script>
+<style>
+/* Base typography and touch targets */
+body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+* { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Custom scrollbars for wide operational tables */
+.table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+.table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+/* Responsive mobile overrides */
+@media (max-width: 640px) {
+  body { font-size: 14px; }
+  .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .filter-grid > div { min-width: 0; }
+  .filter-grid label { font-size: 10px !important; }
+  .filter-grid select, .filter-grid input, .filter-grid button { font-size: 12px !important; padding: 6px 8px !important; }
+  header { position: static !important; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* Print / PDF layout */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; font-size: 9.5pt; }
+  section, .card-section { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+  .table-scroll { overflow: visible !important; max-height: none !important; }
+}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Embedded JSON Configuration & Export Schema -->
+<script id="dashboard-config" type="application/json">
+{
+  "brand": "Ironmart Freight",
+  "title": "Freight Rate & Lane Intelligence Dashboard",
+  "freightWorkbook": {
+    "id": "1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4",
+    "gid": "551758089",
+    "tabs": {
+      "freightLog": "FreightLog",
+      "freightLogAlt": "Freight_Log",
+      "lanes": "TransporterLanes"
+    }
+  },
+  "masterWorkbook": {
+    "id": "1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI",
+    "gid": "137464113",
+    "tabs": {
+      "transporter": "Transporter",
+      "customers": "Customers",
+      "suppliers": "Suppliers"
+    }
+  },
+  "crossFilterLabels": {
+    "transporterName": "Transporter",
+    "fromState": "From State",
+    "fromCity": "From City",
+    "fromLocation": "From Location",
+    "toState": "To State",
+    "toCity": "To City",
+    "toLocation": "To Location",
+    "fromPincode": "From Pincode",
+    "toPincode": "To Pincode",
+    "vehicleType": "Vehicle Type",
+    "capacity": "Capacity (MT)",
+    "freightType": "Freight Type",
+    "freightStatus": "Freight Status"
+  },
+  "csvHeaders": {
+    "lanes": [
+      "LaneID", "Transporter", "From_State", "From_City", "From_Location",
+      "To_State", "To_City", "To_Location", "Vehicle_Type", "Capacity_MT",
+      "Rate_Type", "Base_Rate"
+    ],
+    "freightLog": [
+      "Date", "VehicleNo", "Supplier", "From_State", "From_City", "From_Location",
+      "Customer", "To_State", "To_City", "To_Location", "Vehicle_Type", "Capacity_MT",
+      "InvoiceNo", "Freight_Type", "QTY", "Rate", "Amount", "Transporter",
+      "FreightStatus", "Paid_Date", "Remarks"
+    ],
+    "transporterMaster": [
+      "TransporterName", "State", "City", "Address", "Pincode",
+      "ContactNo", "Email", "TaxRegistrationType", "GST", "Pan"
+    ]
+  }
+}
+</script>
+
+<header class="bg-white/95 backdrop-blur border-b border-slate-200 shadow-2xs">
+  <div class="max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-950 text-amber-400 font-extrabold text-sm sm:text-base tracking-tight shrink-0">
+          Ironmart Freight
+        </div>
+        <div class="h-9 w-px bg-slate-200 shrink-0"></div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500">Freight + Lanes + Master</span>
+            <span class="text-slate-300 hidden sm:inline">|</span>
+            <span id="datasetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[260px] sm:max-w-none">
+              Ready to Sync
+            </span>
+          </div>
+          <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight mt-0.5">Freight Rate &amp; Lane Intelligence Dashboard</h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+        <button id="syncBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition active:scale-[0.98]">
+          <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Sync Data</span>
+        </button>
+        <label for="fileInput" title="Upload Excel (.xlsx, .xls) or CSV files" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 bg-white hover:bg-blue-50/40 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer transition active:scale-[0.98]">
+          <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span id="uploadFileName" class="max-w-[180px] truncate">Upload Excel / CSV</span>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" />
+        </label>
+        <button id="resetFiltersBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold active:scale-[0.98]">Reset</button>
+        <button id="exportPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-xs active:scale-[0.98]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Export PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MOBILE FILTER TOGGLE -->
+    <div class="flex items-center justify-between gap-2 lg:hidden no-print">
+      <button id="toggleFiltersBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5">
+        <span id="toggleFiltersLabel">Show Filters</span>
+      </button>
+    </div>
+
+    <!-- 15 FILTER CONTROLS -->
+    <div id="filterGrid" class="hidden lg:grid filter-grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 no-print">
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Date</label>
+        <div class="relative flex items-center">
+          <input id="filterDateFromText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-lg border border-slate-300 bg-white pl-2 pr-7 py-1.5 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          <input id="filterDateFrom" type="date" tabindex="-1" class="sr-only" />
+          <button type="button" data-picker-for="filterDateFrom" title="Pick From Date" class="date-picker-trigger absolute right-1.5 text-slate-400 hover:text-blue-800 p-0.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To Date</label>
+        <div class="relative flex items-center">
+          <input id="filterDateToText" type="text" placeholder="DD/MM/YYYY" maxlength="10" class="w-full rounded-lg border border-slate-300 bg-white pl-2 pr-7 py-1.5 text-xs sm:text-sm text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          <input id="filterDateTo" type="date" tabindex="-1" class="sr-only" />
+          <button type="button" data-picker-for="filterDateTo" title="Pick To Date" class="date-picker-trigger absolute right-1.5 text-slate-400 hover:text-blue-800 p-0.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">TransporterName</label><div id="filterTransporter" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From State</label><div id="filterFromState" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From City</label><div id="filterFromCity" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To State</label><div id="filterToState" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To City</label><div id="filterToCity" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Location</label><div id="filterFromLocation" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To Location</label><div id="filterToLocation" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">From Pincode</label><div id="filterFromPincode" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">To Pincode</label><div id="filterToPincode" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Vehicle Type</label><div id="filterVehicleType" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Vehicle Capacity (MT)</label><div id="filterCapacity" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Freight Type</label><div id="filterFreightType" class="relative"></div></div>
+      <div class="flex flex-col"><label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Freight Status</label><div id="filterFreightStatus" class="relative"></div></div>
+    </div>
+
+    <!-- ACTIVE CROSS-FILTER CHIPS BAR -->
+    <div id="crossFilterBar" class="hidden flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-blue-200 bg-blue-50/80 rounded-xl px-3 py-2 no-print">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 mr-1">Cross-Filters:</span>
+        <div id="crossFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+      <button id="clearCrossFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold shrink-0 transition">
+        Clear Cross-Filters
+      </button>
+    </div>
+
+    <div id="statusBanner" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 no-print">
+      <span id="statusBannerText"></span>
+      <button id="closeBannerBtn" type="button" class="opacity-70 hover:opacity-100 font-bold px-1">&times;</button>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+  <!-- KPI STRIP -->
+  <section class="kpi-strip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Count of Transporter</div>
+      <div id="kpiTransporterCount" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">-</div>
+      <div id="kpiTransporterSub" class="text-[11px] text-slate-500 mt-1">Matching route &amp; filters</div>
+    </div>
+    <div class="bg-blue-50/60 rounded-xl border border-blue-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-blue-900">Average Freight Rate</div>
+      <div id="kpiAvgRate" class="mt-1.5 text-2xl font-extrabold text-blue-950 tabular-nums">-</div>
+      <div id="kpiAvgRateSub" class="text-[11px] text-blue-800 mt-1">For selected route</div>
+    </div>
+    <div class="bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Lowest Freight Rate</div>
+      <div id="kpiLowestRate" class="mt-1.5 text-2xl font-extrabold text-emerald-900 tabular-nums">-</div>
+      <div id="kpiLowestRateSub" class="text-[11px] text-emerald-700 mt-1 truncate">Best available transporter</div>
+    </div>
+    <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-900">Last Freight Rate</div>
+      <div id="kpiLastRate" class="mt-1.5 text-2xl font-extrabold text-amber-950 tabular-nums">-</div>
+      <div id="kpiLastRateSub" class="text-[11px] text-amber-800 mt-1 truncate">Most recent logged trip</div>
+    </div>
+    <div class="bg-emerald-50/50 rounded-xl border border-emerald-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Paid Freight</div>
+      <div id="kpiPaidFreight" class="mt-1.5 text-2xl font-extrabold text-emerald-700 tabular-nums">-</div>
+      <div class="text-[11px] text-emerald-700 mt-1">Settled invoices</div>
+    </div>
+    <div class="bg-rose-50/50 rounded-xl border border-rose-200 p-4 shadow-2xs">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-800">Unpaid Freight</div>
+      <div id="kpiUnpaidFreight" class="mt-1.5 text-2xl font-extrabold text-rose-700 tabular-nums">-</div>
+      <div class="text-[11px] text-rose-700 mt-1">Pending invoices</div>
+    </div>
+  </section>
+
+  <!-- CALCULATOR + CANVAS CHART -->
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+    <div class="card-section xl:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between space-y-4">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Route Freight Calculator</h2>
+            <p class="text-[11px] text-slate-500">Fixed = flat trip rate • Calculated = Rate &times; Qty</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-900 border border-blue-200">LIVE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="flex flex-col col-span-2">
+            <label for="calcQty" class="text-[10px] font-semibold uppercase text-slate-500 mb-1">Material Qty (MT)</label>
+            <input id="calcQty" type="number" min="0" step="0.01" value="25" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-800" />
+          </div>
+        </div>
+      </div>
+      <div class="rounded-xl bg-slate-900 text-white p-3.5 space-y-1">
+        <div class="flex items-center justify-between text-[11px] text-slate-300">
+          <span>Estimated Total (Best/Avg Rate)</span>
+          <span id="calcBasisLabel" class="font-semibold text-amber-300">Qty: 25 MT</span>
+        </div>
+        <div id="calcEstimateAmount" class="text-xl font-extrabold tabular-nums">₹0</div>
+      </div>
+    </div>
+
+    <div class="card-section xl:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Transporter Rate Comparison by Type (Route View)</h2>
+          <p class="text-[11px] text-slate-500">Click any bar to cross-filter by TransporterName • Color indicates Fixed vs. Calculated</p>
+        </div>
+        <span id="chartRouteBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">All Routes</span>
+      </div>
+      <div class="relative h-72 w-full">
+        <canvas id="routeRateCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRANSPORTERLANES TABLE -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">TransporterLanes</h2>
+        <p class="text-xs text-slate-500">Click column headers to sort • All lane records (including distinct LaneIDs &amp; rates) preserved.</p>
+      </div>
+      <div class="flex items-center gap-2 no-print">
+        <span id="laneTableCount" class="text-xs font-semibold text-slate-600 mr-1">0 lanes</span>
+        <button id="exportLanesCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">Export CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[460px]">
+      <table class="min-w-full text-left text-xs">
+        <thead id="laneTableThead" class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="laneId">LaneID <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="transporterName">Transporter <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="fromState">From_State <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="fromCity">From_City <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="fromLocation">From_Location <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="toState">To_State <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="toCity">To_City <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="toLocation">To_Location <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="vehicleType">Vehicle_Type <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none whitespace-nowrap" data-sort="capacity">Capacity_MT <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" data-sort="freightType">Rate_Type <span class="sort-ind">⇅</span></th>
+            <th class="py-3 px-3 text-right cursor-pointer select-none whitespace-nowrap" data-sort="baseRate">Base_Rate <span class="sort-ind">▼</span></th>
+          </tr>
+        </thead>
+        <tbody id="laneTableTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+    <div id="lanePagination" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 no-print"></div>
+  </section>
+
+  <!-- FREIGHTLOG TABLE -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">FreightLog</h2>
+        <p class="text-xs text-slate-500">Trip ledger records matching active filters and cross-filters (including unmatched trip logs).</p>
+      </div>
+      <div class="flex items-center gap-2 no-print">
+        <span class="text-xs font-semibold text-slate-600 mr-1"><span id="freightLogCount">0</span> trip records</span>
+        <button id="exportFreightLogCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">Export CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[480px]">
+      <table class="min-w-full text-left text-xs tabular-nums">
+        <thead class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-3 px-3 whitespace-nowrap">Date</th>
+            <th class="py-3 px-3 whitespace-nowrap">VehicleNo</th>
+            <th class="py-3 px-3 whitespace-nowrap">Supplier</th>
+            <th class="py-3 px-3 whitespace-nowrap">From_State</th>
+            <th class="py-3 px-3 whitespace-nowrap">From_City</th>
+            <th class="py-3 px-3 whitespace-nowrap">From_Location</th>
+            <th class="py-3 px-3 whitespace-nowrap">Customer</th>
+            <th class="py-3 px-3 whitespace-nowrap">To_State</th>
+            <th class="py-3 px-3 whitespace-nowrap">To_City</th>
+            <th class="py-3 px-3 whitespace-nowrap">To_Location</th>
+            <th class="py-3 px-3 whitespace-nowrap">Vehicle_Type</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Capacity_MT</th>
+            <th class="py-3 px-3 whitespace-nowrap">InvoiceNo</th>
+            <th class="py-3 px-3 whitespace-nowrap">Freight_Type</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">QTY</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Rate</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Amount</th>
+            <th class="py-3 px-3 whitespace-nowrap">Transporter</th>
+            <th class="py-3 px-3 whitespace-nowrap">FreightStatus</th>
+            <th class="py-3 px-3 whitespace-nowrap">Paid_Date</th>
+            <th class="py-3 px-3 whitespace-nowrap">Remarks</th>
+          </tr>
+        </thead>
+        <tbody id="freightLogTbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TRANSPORTER MASTER TABLE -->
+  <section class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Transporter</h2>
+        <p class="text-xs text-slate-500">Synced / uploaded master profiles for transporters matching active filters.</p>
+      </div>
+      <div class="flex items-center gap-2 no-print">
+        <span class="text-xs font-semibold text-slate-600 mr-1"><span id="transporterMasterCount">0</span> transporters</span>
+        <button id="exportTransporterCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">Export CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll overflow-x-auto max-h-[420px]">
+      <table class="min-w-full text-left text-xs">
+        <thead class="bg-slate-900 text-white font-semibold uppercase tracking-wider sticky top-0 z-10">
+          <tr>
+            <th class="py-3 px-3 whitespace-nowrap">TransporterName</th>
+            <th class="py-3 px-3 whitespace-nowrap">State</th>
+            <th class="py-3 px-3 whitespace-nowrap">City</th>
+            <th class="py-3 px-3 whitespace-nowrap">Address</th>
+            <th class="py-3 px-3 whitespace-nowrap">Pincode</th>
+            <th class="py-3 px-3 whitespace-nowrap">ContactNo</th>
+            <th class="py-3 px-3 whitespace-nowrap">Email</th>
+            <th class="py-3 px-3 whitespace-nowrap">TaxRegistrationType</th>
+            <th class="py-3 px-3 whitespace-nowrap">GST</th>
+            <th class="py-3 px-3 whitespace-nowrap">Pan</th>
+          </tr>
+        </thead>
+        <tbody id="transporterMasterTbody" class="divide-y divide-slate-100 text-slate-700 tabular-nums"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-slate-200 bg-white py-4 px-6 mt-8">
+  <div class="max-w-[1800px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <span>Ironmart Pvt Ltd • Freight Rate &amp; Lane Intelligence</span>
+    <span id="footerStatsText">Ready</span>
+  </div>
+</footer>
+
+<script>
+// =================== EMBEDDED JSON CONFIG LOADER ===================
+function loadDashboardConfig() {
+  const fallback = {
+    freightWorkbook: {
+      id: '1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4',
+      gid: '551758089',
+      tabs: { freightLog: 'FreightLog', freightLogAlt: 'Freight_Log', lanes: 'TransporterLanes' }
+    },
+    masterWorkbook: {
+      id: '1PumO7KJXypAB18xk1FK_Ir-LvFwOKoHLeSMvoJhirNI',
+      gid: '137464113',
+      tabs: { transporter: 'Transporter', customers: 'Customers', suppliers: 'Suppliers' }
+    },
+    crossFilterLabels: {
+      transporterName: 'Transporter', fromState: 'From State', fromCity: 'From City',
+      fromLocation: 'From Location', toState: 'To State', toCity: 'To City',
+      toLocation: 'To Location', fromPincode: 'From Pincode', toPincode: 'To Pincode',
+      vehicleType: 'Vehicle Type', capacity: 'Capacity (MT)', freightType: 'Freight Type',
+      freightStatus: 'Freight Status'
+    },
+    csvHeaders: {
+      lanes: ['LaneID', 'Transporter', 'From_State', 'From_City', 'From_Location', 'To_State', 'To_City', 'To_Location', 'Vehicle_Type', 'Capacity_MT', 'Rate_Type', 'Base_Rate'],
+      freightLog: ['Date', 'VehicleNo', 'Supplier', 'From_State', 'From_City', 'From_Location', 'Customer', 'To_State', 'To_City', 'To_Location', 'Vehicle_Type', 'Capacity_MT', 'InvoiceNo', 'Freight_Type', 'QTY', 'Rate', 'Amount', 'Transporter', 'FreightStatus', 'Paid_Date', 'Remarks'],
+      transporterMaster: ['TransporterName', 'State', 'City', 'Address', 'Pincode', 'ContactNo', 'Email', 'TaxRegistrationType', 'GST', 'Pan']
+    }
+  };
+  try {
+    const raw = document.getElementById('dashboard-config')?.textContent || '';
+    const parsed = JSON.parse(raw);
+    return {
+      ...fallback,
+      ...parsed,
+      freightWorkbook: { ...fallback.freightWorkbook, ...(parsed.freightWorkbook || {}), tabs: { ...fallback.freightWorkbook.tabs, ...(parsed.freightWorkbook?.tabs || {}) } },
+      masterWorkbook: { ...fallback.masterWorkbook, ...(parsed.masterWorkbook || {}), tabs: { ...fallback.masterWorkbook.tabs, ...(parsed.masterWorkbook?.tabs || {}) } },
+      crossFilterLabels: { ...fallback.crossFilterLabels, ...(parsed.crossFilterLabels || {}) },
+      csvHeaders: { ...fallback.csvHeaders, ...(parsed.csvHeaders || {}) }
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+const DASHBOARD_CONFIG = loadDashboardConfig();
+const FREIGHT_BOOK_ID = DASHBOARD_CONFIG.freightWorkbook.id;
+const FREIGHT_GID = DASHBOARD_CONFIG.freightWorkbook.gid;
+const MASTER_BOOK_ID = DASHBOARD_CONFIG.masterWorkbook.id;
+const MASTER_GID = DASHBOARD_CONFIG.masterWorkbook.gid;
+const TABS = { ...DASHBOARD_CONFIG.freightWorkbook.tabs, ...DASHBOARD_CONFIG.masterWorkbook.tabs };
+const CROSS_FILTER_LABELS = DASHBOARD_CONFIG.crossFilterLabels;
+
+function buildTabCsvUrl(bookId, tabName, gid = '') {
+  if (tabName) return `https://docs.google.com/spreadsheets/d/${bookId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+  return `https://docs.google.com/spreadsheets/d/${bookId}/export?format=csv&gid=${gid}`;
+}
+
+// =================== FALLBACK SAMPLE DATA ===================
+const SAMPLE_TRANSPORTERS = [
+  { TransporterID: 'TR-01', TransporterName: 'NEW ATUL ROAD CARRIER', State: 'CHHATTISGARH', City: 'RAIPUR', Pincode: '492001', ContactNo: '9827100001' },
+  { TransporterID: 'TR-02', TransporterName: 'BHARAT ROADLINES', State: 'CHHATTISGARH', City: 'RAIPUR', Pincode: '492001', ContactNo: '9827100002' },
+  { TransporterID: 'TR-03', TransporterName: 'MAHAMAYA LOGISTICS', State: 'MAHARASHTRA', City: 'NAGPUR', Pincode: '440001', ContactNo: '9827100003' },
+  { TransporterID: 'TR-04', TransporterName: 'SHREE BALAJI CARGO', State: 'ODISHA', City: 'ROURKELA', Pincode: '769001', ContactNo: '9827100004' },
+  { TransporterID: 'TR-05', TransporterName: 'DECCAN EXPRESS FLEET', State: 'TELANGANA', City: 'HYDERABAD', Pincode: '500001', ContactNo: '9827100005' }
+];
+
+const SAMPLE_LANES = [
+  { LaneID: '656dd8dd', Transporter: 'NEW ATUL ROAD CARRIER', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'SILTARA', From_Pincode: '492001', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 0, Rate_Type: 'Calculated', Base_Rate: 150 },
+  { LaneID: '3b40f122', Transporter: 'NEW ATUL ROAD CARRIER', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'SILTARA', From_Pincode: '492001', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 0, Rate_Type: 'Calculated', Base_Rate: 180 },
+  { LaneID: 'f449016c', Transporter: 'NEW ATUL ROAD CARRIER', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'WRS', From_Pincode: '492001', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 0, Rate_Type: 'Calculated', Base_Rate: 250 },
+  { LaneID: '51023c7e', Transporter: 'NEW ATUL ROAD CARRIER', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'WRS', From_Pincode: '492001', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 0, Rate_Type: 'Calculated', Base_Rate: 350 },
+  { LaneID: 'LN-01', Transporter: 'BHARAT ROADLINES', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'URLA INDUSTRIAL AREA', From_Pincode: '492001', To_State: 'MAHARASHTRA', To_City: 'NAGPUR', To_Location: 'KALAMBOLI YARD', To_Pincode: '440001', Vehicle_Type: 'TRAILER', Capacity_MT: 32, Rate_Type: 'Fixed', Base_Rate: 48000 },
+  { LaneID: 'LN-02', Transporter: 'MAHAMAYA LOGISTICS', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'SILTARA', From_Pincode: '492001', To_State: 'MAHARASHTRA', To_City: 'NAGPUR', To_Location: 'HINGNA MIDC', To_Pincode: '440010', Vehicle_Type: 'TRUCK', Capacity_MT: 25, Rate_Type: 'Calculated', Base_Rate: 1850 }
+];
+
+const SAMPLE_FREIGHT_LOG = [
+  { FreightID: 'FR-101', Date: '2026-12-28', VehicleNo: 'CG04JD1101', Supplier: 'IRONMART ROLLING', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'SILTARA', From_Pincode: '492001', Customer: 'GUMA YARD', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 25, InvoiceNo: 'INV-9001', Freight_Type: 'Calculated', QTY: 25, Rate: 150, Amount: 3750, Transporter: 'NEW ATUL ROAD CARRIER', FreightStatus: 'Paid', Paid_Date: '2026-12-28', Remarks: 'POD Verified' },
+  { FreightID: 'FR-102', Date: '2026-12-28', VehicleNo: 'CG04JD1102', Supplier: 'IRONMART ROLLING', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'WRS', From_Pincode: '492001', Customer: 'GUMA YARD', To_State: 'CHHATTISGARH', To_City: 'RAIPUR', To_Location: 'GUMA', To_Pincode: '492003', Vehicle_Type: 'TRAILER', Capacity_MT: 25, InvoiceNo: 'INV-9002', Freight_Type: 'Calculated', QTY: 25, Rate: 250, Amount: 6250, Transporter: 'NEW ATUL ROAD CARRIER', FreightStatus: 'Unpaid', Paid_Date: '', Remarks: 'Pending bill submission' },
+  { FreightID: 'FR-103', Date: '2026-11-12', VehicleNo: 'CG04JD1103', Supplier: 'IRONMART ROLLING', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'URLA INDUSTRIAL AREA', From_Pincode: '492001', Customer: 'VIDARBHA STEELS', To_State: 'MAHARASHTRA', To_City: 'NAGPUR', To_Location: 'KALAMBOLI YARD', To_Pincode: '440001', Vehicle_Type: 'TRAILER', Capacity_MT: 32, InvoiceNo: 'INV-9044', Freight_Type: 'Fixed', QTY: 30, Rate: 47500, Amount: 47500, Transporter: 'BHARAT ROADLINES', FreightStatus: 'Paid', Paid_Date: '2026-11-18', Remarks: 'NEFT Cleared' },
+  { FreightID: 'FR-104', Date: '2026-12-05', VehicleNo: 'MH31AB4420', Supplier: 'IRONMART ROLLING', From_State: 'CHHATTISGARH', From_City: 'RAIPUR', From_Location: 'SILTARA', From_Pincode: '492001', Customer: 'NAGPUR PIPES', To_State: 'MAHARASHTRA', To_City: 'NAGPUR', To_Location: 'HINGNA MIDC', To_Pincode: '440010', Vehicle_Type: 'TRUCK', Capacity_MT: 25, InvoiceNo: 'INV-9088', Freight_Type: 'Calculated', QTY: 24, Rate: 1800, Amount: 43200, Transporter: 'MAHAMAYA LOGISTICS', FreightStatus: 'Unpaid', Paid_Date: '', Remarks: 'Due in 15 days' }
+];
+
+// =================== STATE ===================
+let transportersMaster = [];
+let customersMaster = [];
+let suppliersMaster = [];
+let lanesData = [];
+let freightLogData = [];
+let enrichedRows = [];
+let allNormalizedLogs = [];
+let routeChart = null;
+const multiSelects = {};
+const crossFilters = new Map();
+const PAGE_SIZE = 50;
+const tableState = { page: 1, sortKey: 'freightRate', sortDir: 'asc', data: [], filteredLogs: [] };
+
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// =================== HELPERS ===================
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmt(n, d = 0) {
+  return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function num(v, fb = 0) {
+  if (v === null || v === undefined || v === '') return fb;
+  const n = parseFloat(String(v).replace(/[,₹\s]/g, ''));
+  return Number.isFinite(n) ? n : fb;
+}
+function getField(row, keys, fallback = '') {
+  if (!row || typeof row !== 'object') return fallback;
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
+  }
+  const norm = {};
+  for (const rk of Object.keys(row)) {
+    const nk = rk.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (nk && (norm[nk] === undefined || String(norm[nk]).trim() === '')) norm[nk] = row[rk];
+  }
+  for (const k of keys) {
+    const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (norm[nk] !== undefined && norm[nk] !== null && String(norm[nk]).trim() !== '') return norm[nk];
+  }
+  return fallback;
+}
+function parseDateISO(raw) {
+  if (!raw) return '';
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, '0')}-${String(raw.getDate()).padStart(2, '0')}`;
+  }
+  const s = String(raw).trim();
+  const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+  const dmy = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (dmy) {
+    const a = parseInt(dmy[1], 10), b = parseInt(dmy[2], 10), y = dmy[3];
+    if (a > 12) return `${y}-${String(b).padStart(2, '0')}-${String(a).padStart(2, '0')}`;
+    return `${y}-${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`;
+  }
+  const dt = new Date(s);
+  return Number.isNaN(dt.getTime()) ? '' : dt.toISOString().slice(0, 10);
+}
+function fmtDateDMY(iso) {
+  if (!iso) return '-';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+function parseDMYToISO(str) {
+  const m = String(str || '').trim().match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (!m) return '';
+  return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+const HEADER_TOKENS = new Set([
+  'TIMESTAMP', 'LANEID', 'FREIGHTID', 'TRANSPORTER', 'TRANSPORTERNAME', 'TRANSPORTER_NAME',
+  'FROM_STATE', 'FROMSTATE', 'FROM STATE', 'FROM_CITY', 'FROMCITY', 'FROM CITY',
+  'FROM_LOCATION', 'FROMLOCATION', 'FROM LOCATION', 'FROM_PLACE', 'FROMPLACE',
+  'TO_STATE', 'TOSTATE', 'TO STATE', 'TO_CITY', 'TOCITY', 'TO CITY',
+  'TO_LOCATION', 'TOLOCATION', 'TO LOCATION', 'TO_PLACE', 'TOPLACE',
+  'VEHICLE_TYPE', 'VEHICLETYPE', 'VEHICLE TYPE', 'CAPACITY_MT', 'CAPACITY',
+  'RATE_TYPE', 'RATETYPE', 'FREIGHT_TYPE', 'FREIGHTTYPE', 'BASE_RATE', 'BASERATE',
+  'RATE', 'AMOUNT', 'QTY', 'INVOICENO', 'SUPPLIER', 'CUSTOMER', 'FREIGHTSTATUS',
+  'PAID_DATE', 'REMARKS', 'USER', 'STATE', 'CITY', 'ADDRESS', 'PINCODE', 'CONTACTNO',
+  'EMAIL', 'TAXREGISTRATIONTYPE', 'GST', 'PAN', 'DATE', 'VEHICLENO'
+]);
+function isHeaderLikeValue(val) {
+  const s = String(val ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+  return !s || HEADER_TOKENS.has(s) || HEADER_TOKENS.has(s.replace(/\s+/g, '_'));
+}
+function isHeaderRow(row, kind = 'lane') {
+  if (!row || typeof row !== 'object') return true;
+  if (kind === 'lane') {
+    const tr = String(getField(row, ['Transporter', 'TransporterName', 'transporter'], '')).trim().toUpperCase();
+    const fs = String(getField(row, ['From_State', 'FromState'], '')).trim().toUpperCase();
+    const ts = String(getField(row, ['To_State', 'ToState'], '')).trim().toUpperCase();
+    const rt = String(getField(row, ['Rate_Type', 'Freight_Type'], '')).trim().toUpperCase();
+    if (HEADER_TOKENS.has(tr) || tr === 'RATE' || (fs === 'FROM_STATE' && ts === 'TO_STATE') || rt === 'RATE_TYPE') return true;
+  } else if (kind === 'log') {
+    const tr = String(getField(row, ['Transporter', 'TransporterName', 'transporter'], '')).trim().toUpperCase();
+    const dt = String(getField(row, ['Date', 'date'], '')).trim().toUpperCase();
+    const inv = String(getField(row, ['InvoiceNo', 'Invoice_No'], '')).trim().toUpperCase();
+    if (tr === 'TRANSPORTER' && (dt === 'DATE' || inv === 'INVOICENO')) return true;
+  } else if (kind === 'transporter') {
+    const nm = String(getField(row, ['TransporterName', 'Name'], '')).trim().toUpperCase();
+    const st = String(getField(row, ['State'], '')).trim().toUpperCase();
+    if (nm === 'TRANSPORTERNAME' && st === 'STATE') return true;
+  }
+  return false;
+}
+function normalizeLocationName(raw, knownCitiesSet = null) {
+  const orig = String(raw ?? '').trim().toUpperCase();
+  if (!orig || isHeaderLikeValue(orig)) return '';
+  let cleaned = orig
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\b\d{6}\b/g, ' ')
+    .replace(/\b(MIDC|GIDC|SIDCO|SEZ|INDUSTRIAL\s*AREA|IND\.?\s*AREA|PHASE[-\s]*\d+|UNIT[-\s]*\d+|PLOT[-\s]*\d+|NEAR|OPP\.?|DIST\.?|DISTRICT|TEHSIL|TALUKA|YARD|DEPOT)\b/g, ' ')
+    .replace(/[^A-Z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (knownCitiesSet && knownCitiesSet.size) {
+    if (knownCitiesSet.has(cleaned)) return cleaned;
+    const parts = cleaned.split(/\s*-\s*|\s*,\s*/).map(p => p.trim()).filter(Boolean);
+    for (const p of parts) {
+      if (knownCitiesSet.has(p)) return p;
+    }
+    for (const city of knownCitiesSet) {
+      if (city.length >= 3 && cleaned.includes(city)) return city;
+    }
+  }
+  return cleaned || orig;
+}
+function cleanLocationText(raw) {
+  const s = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (!s || s === '-' || s === 'NA' || s === 'N/A' || s === 'NULL' || s === 'UNDEFINED' || isHeaderLikeValue(s)) return '';
+  return s;
+}
+function cleanPincode(raw) {
+  const s = String(raw ?? '').trim().replace(/\s+/g, '');
+  if (!s || isHeaderLikeValue(s)) return '';
+  const m = s.match(/\d{6}/);
+  return m ? m[0] : s;
+}
+function showBanner(msg, type = 'info') {
+  const b = document.getElementById('statusBanner'), t = document.getElementById('statusBannerText');
+  b.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 no-print border ';
+  if (type === 'success') b.className += 'bg-emerald-50 text-emerald-900 border-emerald-200';
+  else if (type === 'error') b.className += 'bg-rose-50 text-rose-900 border-rose-200';
+  else b.className += 'bg-blue-50 text-blue-900 border-blue-200';
+  t.textContent = msg;
+}
+function hideBanner() { document.getElementById('statusBanner').classList.add('hidden'); }
+
+// =================== MULTI-SELECT ===================
+class CustomMultiSelect {
+  constructor(containerId, placeholder, onChange) {
+    this.containerId = containerId;
+    this.placeholder = placeholder;
+    this.onChange = onChange;
+    this.selected = new Set();
+    this.options = [];
+    this.searchQuery = '';
+    this.isOpen = false;
+    this.render();
+  }
+  render() {
+    const el = document.getElementById(this.containerId);
+    if (!el) return;
+    el.innerHTML = `
+      <div class="ms-wrapper relative w-full">
+        <button type="button" class="ms-btn w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-800 flex justify-between items-center text-left">
+          <span class="ms-label truncate font-medium">${this.placeholder}</span>
+          <svg class="w-4 h-4 text-slate-400 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div class="ms-dropdown hidden absolute right-0 sm:left-0 sm:right-auto z-50 mt-1 w-72 max-w-[92vw] bg-white border border-slate-300 rounded-xl shadow-2xl overflow-hidden">
+          <div class="p-2 border-b border-slate-200 bg-slate-50 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" class="ms-select-all text-[10px] font-bold text-emerald-700 uppercase">Select Shown</button>
+                <span class="text-slate-300">|</span>
+                <button type="button" class="ms-clear text-[10px] font-bold text-blue-600 uppercase">Clear</button>
+              </div>
+              <button type="button" class="ms-close text-slate-500 font-bold px-1">&times;</button>
+            </div>
+            <input type="text" class="ms-search w-full rounded-md border border-slate-300 px-2 py-1 text-xs" placeholder="Search..." />
+          </div>
+          <div class="ms-list p-1.5 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>`;
+    const btn = el.querySelector('.ms-btn');
+    const dropdown = el.querySelector('.ms-dropdown');
+    const search = el.querySelector('.ms-search');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.ms-dropdown').forEach(d => { if (d !== dropdown) d.classList.add('hidden'); });
+      this.isOpen = !this.isOpen;
+      dropdown.classList.toggle('hidden', !this.isOpen);
+      if (this.isOpen) setTimeout(() => search.focus(), 10);
+    });
+    el.querySelector('.ms-close').addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
+    document.addEventListener('click', (e) => { if (this.isOpen && !el.contains(e.target)) this.close(); });
+    el.querySelector('.ms-clear').addEventListener('click', (e) => { e.stopPropagation(); this.clear(); });
+    el.querySelector('.ms-select-all').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.getFilteredOptions().forEach(o => this.selected.add(o));
+      this.updateUI(true);
+      if (this.onChange) this.onChange();
+    });
+    search.addEventListener('input', (e) => { e.stopPropagation(); this.searchQuery = e.target.value.trim().toLowerCase(); this.renderList(); });
+    search.addEventListener('click', (e) => e.stopPropagation());
+    this.dom = { dropdown, list: el.querySelector('.ms-list'), label: el.querySelector('.ms-label'), search };
+  }
+  getFilteredOptions() {
+    return !this.searchQuery ? this.options : this.options.filter(o => String(o).toLowerCase().includes(this.searchQuery));
+  }
+  setOptions(opts) { this.options = opts; this.renderList(); }
+  renderList() {
+    if (!this.dom) return;
+    const filtered = this.getFilteredOptions();
+    if (!filtered.length) {
+      this.dom.list.innerHTML = `<div class="px-2 py-2 text-xs text-slate-400">No matches</div>`;
+      return;
+    }
+    this.dom.list.innerHTML = filtered.map(o => `<label class="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-slate-800 hover:bg-blue-50 cursor-pointer">
+      <input type="checkbox" value="${esc(o)}" ${this.selected.has(o) ? 'checked' : ''} class="ms-cb w-3.5 h-3.5 text-blue-800 rounded border-slate-300" />
+      <span class="truncate">${esc(o)}</span>
+    </label>`).join('');
+    this.dom.list.querySelectorAll('.ms-cb').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        if (cb.checked) this.selected.add(cb.value); else this.selected.delete(cb.value);
+        this.updateUI(false);
+        if (this.onChange) this.onChange();
+      });
+    });
+  }
+  getSelected() { return Array.from(this.selected); }
+  clear() { this.selected.clear(); this.updateUI(true); if (this.onChange) this.onChange(); }
+  close() { this.isOpen = false; if (this.dom) this.dom.dropdown.classList.add('hidden'); }
+  updateUI(rerender = false) {
+    if (!this.dom) return;
+    const n = this.selected.size;
+    this.dom.label.textContent = n === 0 ? this.placeholder : n === 1 ? Array.from(this.selected)[0] : `${n} selected`;
+    this.dom.label.classList.toggle('text-blue-900', n > 0);
+    this.dom.label.classList.toggle('font-bold', n > 0);
+    if (rerender) this.renderList();
+  }
+}
+
+// =================== DATA NORMALIZATION ===================
+function buildRecords(transporters, lanes, logs) {
+  const cleanTransporters = (transporters || []).filter(t => !isHeaderRow(t, 'transporter'));
+  const cleanLanes = (lanes || []).filter(ln => !isHeaderRow(ln, 'lane'));
+  const cleanLogs = (logs || []).filter(lg => !isHeaderRow(lg, 'log'));
+
+  const trMap = new Map();
+  const normalizedTransporters = [];
+
+  cleanTransporters.forEach(t => {
+    const name = String(getField(t, ['TransporterName', 'transporter_name', 'Name'], '')).trim().toUpperCase();
+    const id = String(getField(t, ['TransporterID', 'transporter_id', 'ID'], '')).trim().toUpperCase();
+    if (isHeaderLikeValue(name) || name === 'RATE') return;
+    const rec = {
+      id,
+      name,
+      state: String(getField(t, ['State', 'state'], '')).trim().toUpperCase(),
+      city: String(getField(t, ['City', 'city'], '')).trim().toUpperCase(),
+      address: String(getField(t, ['Address', 'address'], '')).trim(),
+      pincode: cleanPincode(getField(t, ['Pincode', 'pincode', 'Pin'], '')),
+      contact: String(getField(t, ['ContactNo', 'contact', 'Phone'], '')).trim(),
+      email: String(getField(t, ['Email', 'email'], '')).trim(),
+      taxRegistrationType: String(getField(t, ['TaxRegistrationType', 'Tax_Registration_Type', 'TaxType'], '')).trim(),
+      gst: String(getField(t, ['GST', 'gst', 'GSTIN'], '')).trim().toUpperCase(),
+      pan: String(getField(t, ['Pan', 'PAN', 'pan'], '')).trim().toUpperCase()
+    };
+    if (name || id) normalizedTransporters.push(rec);
+    if (name) trMap.set(name, rec);
+    if (id) trMap.set(id, rec);
+  });
+
+  const custById = new Map();
+  const custByName = new Map();
+  const custByStateCity = new Map();
+  const custPinToStates = new Map();
+  const custPinToCities = new Map();
+  const custKnownCities = new Set();
+
+  customersMaster.forEach(c => {
+    const id = String(getField(c, ['CustomerID', 'customer_id', 'ID'], '')).trim().toUpperCase();
+    const name = String(getField(c, ['CustomerName', 'customer_name', 'Name'], '')).trim().toUpperCase();
+    const state = String(getField(c, ['State', 'state'], '')).trim().toUpperCase();
+    const cityRaw = String(getField(c, ['City', 'city'], '')).trim().toUpperCase();
+    const city = normalizeLocationName(cityRaw) || cityRaw;
+    const pincode = cleanPincode(getField(c, ['Pincode', 'pincode', 'Pin'], ''));
+    if (isHeaderLikeValue(name) || isHeaderLikeValue(state)) return;
+    const rec = { id, name, state, city, pincode };
+    if (id) custById.set(id, rec);
+    if (name) custByName.set(name, rec);
+    if (city && !isHeaderLikeValue(city)) custKnownCities.add(city);
+    const scKey = `${state}|${city}`;
+    if ((state || city) && pincode && !custByStateCity.has(scKey)) custByStateCity.set(scKey, pincode);
+    if (pincode && state) {
+      if (!custPinToStates.has(pincode)) custPinToStates.set(pincode, new Set());
+      custPinToStates.get(pincode).add(state);
+    }
+    if (pincode && city) {
+      if (!custPinToCities.has(pincode)) custPinToCities.set(pincode, new Set());
+      custPinToCities.get(pincode).add(city);
+    }
+  });
+
+  const suppById = new Map();
+  const suppByName = new Map();
+  const suppByStateCity = new Map();
+  const suppPinToStates = new Map();
+  const suppPinToCities = new Map();
+  const suppKnownCities = new Set();
+
+  suppliersMaster.forEach(s => {
+    const id = String(getField(s, ['SupplierID', 'supplier_id', 'ID'], '')).trim().toUpperCase();
+    const name = String(getField(s, ['SupplierName', 'supplier_name', 'Name'], '')).trim().toUpperCase();
+    const state = String(getField(s, ['State', 'state'], '')).trim().toUpperCase();
+    const cityRaw = String(getField(s, ['City', 'city'], '')).trim().toUpperCase();
+    const city = normalizeLocationName(cityRaw) || cityRaw;
+    const pincode = cleanPincode(getField(s, ['Pincode', 'pincode', 'Pin'], ''));
+    if (isHeaderLikeValue(name) || isHeaderLikeValue(state)) return;
+    const rec = { id, name, state, city, pincode };
+    if (id) suppById.set(id, rec);
+    if (name) suppByName.set(name, rec);
+    if (city && !isHeaderLikeValue(city)) suppKnownCities.add(city);
+    const scKey = `${state}|${city}`;
+    if ((state || city) && pincode && !suppByStateCity.has(scKey)) suppByStateCity.set(scKey, pincode);
+    if (pincode && state) {
+      if (!suppPinToStates.has(pincode)) suppPinToStates.set(pincode, new Set());
+      suppPinToStates.get(pincode).add(state);
+    }
+    if (pincode && city) {
+      if (!suppPinToCities.has(pincode)) suppPinToCities.set(pincode, new Set());
+      suppPinToCities.get(pincode).add(city);
+    }
+  });
+
+  window.__suppPinToStates = suppPinToStates;
+  window.__custPinToStates = custPinToStates;
+  window.__suppPinToCities = suppPinToCities;
+  window.__custPinToCities = custPinToCities;
+
+  const resolveSupplier = (rawVal, state, city) => {
+    const val = String(rawVal || '').trim().toUpperCase();
+    const match = (val && (suppById.get(val) || suppByName.get(val))) || null;
+    if (match) {
+      return { name: match.name || val || '-', city: match.city || city, pincode: match.pincode || suppByStateCity.get(`${state}|${match.city || city}`) || '' };
+    }
+    return { name: val || '-', city, pincode: suppByStateCity.get(`${state}|${city}`) || '' };
+  };
+
+  const resolveCustomer = (rawVal, state, city) => {
+    const val = String(rawVal || '').trim().toUpperCase();
+    const match = (val && (custById.get(val) || custByName.get(val))) || null;
+    if (match) {
+      return { name: match.name || val || '-', city: match.city || city, pincode: match.pincode || custByStateCity.get(`${state}|${match.city || city}`) || '' };
+    }
+    return { name: val || '-', city, pincode: custByStateCity.get(`${state}|${city}`) || '' };
+  };
+
+  const normalizedLogs = cleanLogs.map((r, i) => {
+    const trRaw = String(getField(r, ['Transporter', 'TransporterName', 'transporter', 'Col_17'], 'UNASSIGNED')).trim().toUpperCase();
+    if (trRaw === 'RATE' || isHeaderLikeValue(trRaw)) return null;
+    const trMeta = trMap.get(trRaw) || {};
+    const freightTypeRaw = String(getField(r, ['Freight_Type', 'FreightType', 'Rate_Type', 'Col_13'], 'Calculated')).trim();
+    const freightType = freightTypeRaw.toLowerCase().startsWith('fix') ? 'Fixed' : 'Calculated';
+    const qty = num(getField(r, ['QTY', 'Qty', 'qty', 'Col_14'], 0), 0);
+    const rate = num(getField(r, ['Rate', 'rate', 'Col_15'], 0), 0);
+    const rawAmount = num(getField(r, ['Amount', 'amount', 'Col_16'], NaN), NaN);
+    const amount = Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : (freightType === 'Fixed' ? rate : rate * qty);
+    const statusRaw = String(getField(r, ['FreightStatus', 'Status', 'status', 'Col_18'], 'Unpaid')).trim();
+    const status = statusRaw.toLowerCase().includes('paid') && !statusRaw.toLowerCase().includes('unpaid') ? 'Paid' : 'Unpaid';
+
+    const fromStateRaw = String(getField(r, ['From_State', 'FromState', 'Col_5'], '')).trim().toUpperCase();
+    const fromState = isHeaderLikeValue(fromStateRaw) ? '' : fromStateRaw;
+    const fromCityRaw = String(getField(r, ['From_City', 'FromCity', 'Col_6'], '')).trim().toUpperCase();
+    const fromLocation = cleanLocationText(getField(r, ['From_Location', 'FromLocation', 'From_Place', 'FromPlace', 'Origin_Location', 'Pickup_Location'], ''));
+    const toStateRaw = String(getField(r, ['To_State', 'ToState', 'Col_8'], '')).trim().toUpperCase();
+    const toState = isHeaderLikeValue(toStateRaw) ? '' : toStateRaw;
+    const toCityRaw = String(getField(r, ['To_City', 'ToCity', 'Col_9'], '')).trim().toUpperCase();
+    const toLocation = cleanLocationText(getField(r, ['To_Location', 'ToLocation', 'To_Place', 'ToPlace', 'Destination_Location', 'Drop_Location'], ''));
+
+    const supplierRaw = String(getField(r, ['Supplier', 'SupplierName', 'Supplier_Name', 'Vendor', 'Col_4'], '-')).trim().toUpperCase();
+    const customerRaw = String(getField(r, ['Customer', 'CustomerName', 'Customer_Name', 'Client', 'Col_7'], '-')).trim().toUpperCase();
+    const fromCityNorm = normalizeLocationName(fromCityRaw, suppKnownCities) || '';
+    const toCityNorm = normalizeLocationName(toCityRaw, custKnownCities) || '';
+    const supplierInfo = resolveSupplier(supplierRaw, fromState, fromCityNorm);
+    const customerInfo = resolveCustomer(customerRaw, toState, toCityNorm);
+
+    const vehicleRaw = String(getField(r, ['VehicleNo', 'Vehicle_No', 'Vehicle No', 'TruckNo', 'Truck_No', 'Col_3'], '-')).trim().toUpperCase();
+    const invoiceRaw = getField(r, ['InvoiceNo', 'Invoice_No', 'Invoice No', 'InvoiceNumber', 'Invoice', 'Col_12'], '-');
+    const invoiceStr = (invoiceRaw === 0 || invoiceRaw === '0') ? '0' : String(invoiceRaw ?? '').trim();
+
+    return {
+      idx: i,
+      freightId: String(getField(r, ['FreightID', 'freight_id', 'Col_1'], `FR-${i + 1}`)).trim(),
+      date: parseDateISO(getField(r, ['Date', 'date', 'Timestamp', 'Col_2'], '')),
+      vehicleNo: vehicleRaw || '-',
+      supplier: supplierInfo.name,
+      customer: customerInfo.name,
+      invoiceNo: invoiceStr || '-',
+      fromState,
+      fromCity: supplierInfo.city || fromCityNorm,
+      fromLocation,
+      fromPincode: supplierInfo.pincode || cleanPincode(getField(r, ['From_Pincode', 'FromPincode', 'Origin_Pincode', 'Pincode'], '')),
+      toState,
+      toCity: customerInfo.city || toCityNorm,
+      toLocation,
+      toPincode: customerInfo.pincode || cleanPincode(getField(r, ['To_Pincode', 'ToPincode', 'Dest_Pincode', 'Destination_Pincode'], '')),
+      vehicleType: String(getField(r, ['Vehicle_Type', 'VehicleType', 'Col_10'], 'TRAILER')).trim().toUpperCase() || 'TRAILER',
+      capacity: num(getField(r, ['Capacity_MT', 'Capacity', 'VehicleCapacity', 'Col_11'], 0), 0),
+      freightType,
+      qty,
+      rate,
+      amount,
+      transporterName: trMeta.name || trRaw,
+      freightStatus: status,
+      paidDate: parseDateISO(getField(r, ['Paid_Date', 'PaidDate', 'Col_19'], '')),
+      remarks: String(getField(r, ['Remarks', 'remarks', 'Col_20'], '-')).trim() || '-'
+    };
+  }).filter(Boolean);
+
+  const seenLogIds = new Set();
+  const dedupedLogs = normalizedLogs.filter(lg => {
+    const idKey = lg.freightId && !/^FR-\d+$/i.test(lg.freightId)
+      ? `ID|${lg.freightId.toUpperCase()}`
+      : `ROW|${lg.idx}|${lg.transporterName}|${lg.date}|${lg.invoiceNo}|${lg.vehicleNo}|${lg.amount}`;
+    if (seenLogIds.has(idKey)) return false;
+    seenLogIds.add(idKey);
+    return true;
+  });
+  allNormalizedLogs = dedupedLogs;
+
+  const combined = [];
+  const seenKeys = new Set();
+  const normType = (v) => String(v || '').trim().toLowerCase().startsWith('fix') ? 'Fixed' : 'Calculated';
+
+  // Include baseRate and laneId in signature so distinct rates/lanes are never collapsed
+  const makeRouteSig = (laneId, tr, fs, fc, fl, ts, tc, tl, vt, cap, ft, rate) => {
+    const lid = String(laneId || '').trim().toUpperCase();
+    const base = `${String(tr || '').trim().toUpperCase()}|${String(fs || '').trim().toUpperCase()}|${String(fc || '').trim().toUpperCase()}|${String(fl || '').trim().toUpperCase()}|${String(ts || '').trim().toUpperCase()}|${String(tc || '').trim().toUpperCase()}|${String(tl || '').trim().toUpperCase()}|${String(vt || '').trim().toUpperCase()}|${num(cap, 0)}|${normType(ft)}|${num(rate, 0)}`;
+    return lid ? `LANE|${lid}|${base}` : `ROUTE|${base}`;
+  };
+
+  const usedLogIds = new Set();
+
+  cleanLanes.forEach((ln, i) => {
+    const trRaw = String(getField(ln, ['Transporter', 'TransporterName', 'transporter'], 'UNASSIGNED')).trim().toUpperCase();
+    if (trRaw === 'RATE' || isHeaderLikeValue(trRaw)) return;
+    const trMeta = trMap.get(trRaw) || {};
+    const transporterName = trMeta.name || trRaw;
+    const fromStateRaw = String(getField(ln, ['From_State', 'FromState'], '')).trim().toUpperCase();
+    const fromState = isHeaderLikeValue(fromStateRaw) ? '' : fromStateRaw;
+    const fromCityRaw = String(getField(ln, ['From_City', 'FromCity'], '')).trim().toUpperCase();
+    const fromCity = normalizeLocationName(fromCityRaw, suppKnownCities) || '';
+    const fromLocationLane = cleanLocationText(getField(ln, ['From_Location', 'FromLocation', 'From_Place', 'FromPlace', 'Origin_Location', 'Pickup_Location'], ''));
+    const toStateRaw = String(getField(ln, ['To_State', 'ToState'], '')).trim().toUpperCase();
+    const toState = isHeaderLikeValue(toStateRaw) ? '' : toStateRaw;
+    const toCityRaw = String(getField(ln, ['To_City', 'ToCity'], '')).trim().toUpperCase();
+    const toCity = normalizeLocationName(toCityRaw, custKnownCities) || '';
+    const toLocationLane = cleanLocationText(getField(ln, ['To_Location', 'ToLocation', 'To_Place', 'ToPlace', 'Destination_Location', 'Drop_Location'], ''));
+    const vehicleTypeRaw = String(getField(ln, ['Vehicle_Type', 'VehicleType'], 'TRAILER')).trim().toUpperCase();
+    const vehicleType = isHeaderLikeValue(vehicleTypeRaw) ? 'TRAILER' : (vehicleTypeRaw || 'TRAILER');
+    const capacity = num(getField(ln, ['Capacity_MT', 'Capacity'], 0), 0);
+    const freightType = normType(getField(ln, ['Rate_Type', 'Freight_Type'], 'Calculated'));
+    const baseRate = num(getField(ln, ['Base_Rate', 'Rate'], 0), 0);
+
+    const matchingLogs = dedupedLogs.filter(lg =>
+      lg.transporterName === transporterName &&
+      lg.freightType === freightType &&
+      (!fromState || !lg.fromState || lg.fromState === fromState) &&
+      (!fromCity || !lg.fromCity || lg.fromCity === fromCity) &&
+      (!fromLocationLane || !lg.fromLocation || lg.fromLocation === fromLocationLane) &&
+      (!toState || !lg.toState || lg.toState === toState) &&
+      (!toCity || !lg.toCity || lg.toCity === toCity) &&
+      (!toLocationLane || !lg.toLocation || lg.toLocation === toLocationLane) &&
+      (!capacity || !lg.capacity || lg.capacity === capacity)
+    ).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.idx - a.idx);
+    matchingLogs.forEach(lg => usedLogIds.add(lg.freightId));
+
+    const lastLog = matchingLogs[0] || null;
+    const effectiveRate = baseRate > 0 ? baseRate : (lastLog ? lastLog.rate : 0);
+    const rawLaneId = String(getField(ln, ['LaneID', 'lane_id'], '')).trim();
+    const laneId = rawLaneId || `LN-${i + 1}`;
+    const fromLocation = fromLocationLane || (lastLog ? lastLog.fromLocation : '') || '';
+    const toLocation = toLocationLane || (lastLog ? lastLog.toLocation : '') || '';
+
+    const routeSig = makeRouteSig(rawLaneId, transporterName, fromState, fromCity, fromLocation, toState, toCity, toLocation, vehicleType, capacity, freightType, baseRate);
+    const key = rawLaneId ? `LANE|${rawLaneId.toUpperCase()}|${baseRate}|${i}` : `${routeSig}|${i}`;
+    if (seenKeys.has(routeSig)) return;
+    seenKeys.add(routeSig);
+
+    const resolvedFromPin = (lastLog && lastLog.fromPincode) || suppByStateCity.get(`${fromState}|${fromCity}`) || cleanPincode(getField(ln, ['From_Pincode', 'FromPincode', 'Origin_Pincode', 'Pincode'], ''));
+    const resolvedToPin = (lastLog && lastLog.toPincode) || custByStateCity.get(`${toState}|${toCity}`) || cleanPincode(getField(ln, ['To_Pincode', 'ToPincode', 'Dest_Pincode', 'Destination_Pincode'], ''));
+
+    combined.push({
+      key, laneId,
+      date: lastLog ? lastLog.date : parseDateISO(getField(ln, ['Timestamp'], '')),
+      transporterName, fromState, fromCity, fromLocation, fromPincode: resolvedFromPin,
+      toState, toCity, toLocation, toPincode: resolvedToPin,
+      vehicleType, capacity, freightType, baseRate,
+      freightRate: effectiveRate,
+      lastRate: lastLog ? lastLog.rate : baseRate,
+      lastDate: lastLog ? lastLog.date : '',
+      transporterMeta: trMeta,
+      logs: matchingLogs
+    });
+  });
+
+  dedupedLogs.forEach(lg => {
+    if (usedLogIds.has(lg.freightId)) return;
+    const routeSig = makeRouteSig('', lg.transporterName, lg.fromState, lg.fromCity, lg.fromLocation, lg.toState, lg.toCity, lg.toLocation, lg.vehicleType, lg.capacity, lg.freightType, lg.rate);
+    if (seenKeys.has(routeSig)) return;
+    seenKeys.add(routeSig);
+    combined.push({
+      key: `LOG-${lg.freightId}`, laneId: `LOG-${lg.freightId}`, date: lg.date,
+      transporterName: lg.transporterName, fromState: lg.fromState, fromCity: lg.fromCity,
+      fromLocation: lg.fromLocation || '', fromPincode: lg.fromPincode || suppByStateCity.get(`${lg.fromState}|${lg.fromCity}`) || '',
+      toState: lg.toState, toCity: lg.toCity, toLocation: lg.toLocation || '',
+      toPincode: lg.toPincode || custByStateCity.get(`${lg.toState}|${lg.toCity}`) || '',
+      vehicleType: lg.vehicleType, capacity: lg.capacity, freightType: lg.freightType,
+      baseRate: lg.rate, freightRate: lg.rate, lastRate: lg.rate, lastDate: lg.date,
+      transporterMeta: trMap.get(lg.transporterName) || {}, logs: [lg]
+    });
+  });
+
+  window.__normalizedTransportersMaster = normalizedTransporters;
+  return combined;
+}
+
+// =================== CSV & SHEET PARSING ===================
+function sheetToJsonSafe(wb, sheetName) {
+  if (!wb || !sheetName || !wb.Sheets || !wb.Sheets[sheetName]) return [];
+  try { return XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' }); } catch (_) { return []; }
+}
+
+function parseCsvFallback(text) {
+  const rows = [];
+  let row = [], cur = '', inQuotes = false;
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i], next = clean[i + 1];
+    if (ch === '"') { if (inQuotes && next === '"') { cur += '"'; i++; } else inQuotes = !inQuotes; }
+    else if (ch === ',' && !inQuotes) { row.push(cur.trim()); cur = ''; }
+    else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cur.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      row = []; cur = '';
+    } else cur += ch;
+  }
+  if (cur.length > 0 || row.length > 0) { row.push(cur.trim()); if (row.some(cell => cell !== '')) rows.push(row); }
+  if (!rows.length) return [];
+  const headers = rows[0].map((h, idx) => h || `Col_${idx}`);
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ''; });
+    return obj;
+  });
+}
+
+function fetchTabGvizJsonp(bookId, tabName) {
+  return new Promise((resolve, reject) => {
+    const cb = 'gvizCb_' + Math.random().toString(36).slice(2, 9);
+    const script = document.createElement('script');
+    const url = `https://docs.google.com/spreadsheets/d/${bookId}/gviz/tq?sheet=${encodeURIComponent(tabName)}&tqx=responseHandler:${cb}&_t=${Date.now()}`;
+    const timer = setTimeout(() => { cleanup(); reject(new Error(`Timeout loading ${tabName}`)); }, 8000);
+    function cleanup() { clearTimeout(timer); delete window[cb]; if (script.parentNode) script.parentNode.removeChild(script); }
+    window[cb] = (resp) => {
+      cleanup();
+      if (!resp || resp.status === 'error' || !resp.table) return reject(new Error(`Invalid response for ${tabName}`));
+      const cols = (resp.table.cols || []).map((c, idx) => (c.label && c.label.trim()) ? c.label.trim() : `Col_${idx}`);
+      const rows = (resp.table.rows || []).map(r => {
+        const obj = {};
+        (r.c || []).forEach((cell, idx) => { obj[cols[idx] || `Col_${idx}`] = cell && cell.v !== null && cell.v !== undefined ? cell.v : ''; });
+        return obj;
+      });
+      resolve(rows);
+    };
+    script.src = url;
+    script.onerror = () => { cleanup(); reject(new Error(`JSONP error for ${tabName}`)); };
+    document.body.appendChild(script);
+  });
+}
+
+async function fetchTabCsv(bookId, tabName, gid = '') {
+  const candidates = [];
+  if (tabName) candidates.push(`${buildTabCsvUrl(bookId, tabName, '')}&_t=${Date.now()}`);
+  if (gid) candidates.push(`${buildTabCsvUrl(bookId, '', gid)}&_t=${Date.now()}`);
+  let lastErr = new Error('Unable to fetch remote workbook.');
+  for (const url of candidates) {
+    try {
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) { lastErr = new Error(`HTTP ${resp.status}`); continue; }
+      const csv = await resp.text();
+      if (!csv || csv.trim().startsWith('<!DOCTYPE html') || csv.includes('accounts.google.com')) { lastErr = new Error('Workbook is private or returned HTML.'); continue; }
+      const rows = (typeof XLSX !== 'undefined' && XLSX.read)
+        ? sheetToJsonSafe(XLSX.read(csv, { type: 'string', raw: true }), XLSX.read(csv, { type: 'string', raw: true }).SheetNames[0])
+        : parseCsvFallback(csv);
+      if (rows.length) return rows;
+    } catch (err) { lastErr = err; }
+  }
+  if (tabName) {
+    try { const jsonpRows = await fetchTabGvizJsonp(bookId, tabName); if (jsonpRows.length) return jsonpRows; } catch (err) { lastErr = err; }
+  }
+  throw lastErr;
+}
+
+function applyAllData(trRows, lnRows, logRows, badgeText, bannerMsg, bannerType, custRows = null, suppRows = null) {
+  transportersMaster = trRows;
+  if (Array.isArray(custRows)) customersMaster = custRows;
+  if (Array.isArray(suppRows)) suppliersMaster = suppRows;
+  lanesData = lnRows;
+  freightLogData = logRows;
+  enrichedRows = buildRecords(trRows, lnRows, logRows);
+  const badge = document.getElementById('datasetBadge');
+  badge.textContent = badgeText;
+  badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold border truncate ${
+    bannerType === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'
+  }`;
+  if (bannerMsg) showBanner(bannerMsg, bannerType || 'info');
+  else hideBanner();
+  populateFilters();
+  resetFilters();
+}
+
+async function syncLiveData() {
+  const icon = document.getElementById('syncIcon');
+  if (icon) icon.classList.add('animate-spin');
+  showBanner('Syncing live Freight and Master sheets...', 'info');
+  try {
+    const fetchLogWithFallback = async () => {
+      try { const r = await fetchTabCsv(FREIGHT_BOOK_ID, TABS.freightLog, FREIGHT_GID); if (r.length) return r; } catch (_) {}
+      return fetchTabCsv(FREIGHT_BOOK_ID, TABS.freightLogAlt, FREIGHT_GID);
+    };
+    const results = await Promise.allSettled([
+      fetchLogWithFallback(),
+      fetchTabCsv(FREIGHT_BOOK_ID, TABS.lanes, FREIGHT_GID),
+      fetchTabCsv(MASTER_BOOK_ID, TABS.transporter, MASTER_GID),
+      fetchTabCsv(MASTER_BOOK_ID, TABS.customers, MASTER_GID),
+      fetchTabCsv(MASTER_BOOK_ID, TABS.suppliers, MASTER_GID)
+    ]);
+    const val = (i) => (results[i]?.status === 'fulfilled' ? results[i].value : []);
+    const [logRows, lnRows, trRows, custRows, suppRows] = [val(0), val(1), val(2), val(3), val(4)];
+    if (logRows.length || lnRows.length || trRows.length) {
+      applyAllData(
+        trRows.length ? trRows : SAMPLE_TRANSPORTERS,
+        lnRows.length ? lnRows : SAMPLE_LANES,
+        logRows,
+        `Live Sync • ${fmt(lnRows.length || SAMPLE_LANES.length)} lanes`,
+        `Synced ${fmt(logRows.length)} FreightLog rows, ${fmt(lnRows.length)} lanes, and ${fmt(trRows.length)} transporters.`,
+        'success', custRows, suppRows
+      );
+    } else {
+      applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, 'Live sync unavailable. Loaded sample freight dataset.', 'error');
+    }
+  } catch (err) {
+    applyAllData(SAMPLE_TRANSPORTERS, SAMPLE_LANES, SAMPLE_FREIGHT_LOG, `Sample Preview • ${SAMPLE_LANES.length} lanes`, `Live sync unavailable (${err.message}). Loaded sample freight dataset.`, 'error');
+  } finally {
+    if (icon) icon.classList.remove('animate-spin');
+  }
+}
+
+function handleFileUpload(fileList) {
+  const files = Array.from(fileList || []).filter(Boolean);
+  if (!files.length) return;
+  let trRows = [...transportersMaster], custRows = [...customersMaster], suppRows = [...suppliersMaster];
+  let lnRows = [...lanesData], logRows = [...freightLogData], replacedAny = false;
+  const loadedNames = [];
+
+  const detectCsvKind = (filename, rows) => {
+    const fn = String(filename || '').toLowerCase(), sample = rows[0] || {};
+    if (fn.includes('master') || fn.includes('transporter') || fn.includes('customer') || fn.includes('supplier')) {
+      if (fn.includes('customer') || getField(sample, ['CustomerID', 'CustomerName'], '') !== '') return 'customers';
+      if (fn.includes('supplier') || getField(sample, ['SupplierID', 'SupplierName'], '') !== '') return 'suppliers';
+      return 'transporters';
+    }
+    if (fn.includes('lane') || getField(sample, ['LaneID', 'Base_Rate', 'Rate_Type'], '') !== '') return 'lanes';
+    return 'logs';
+  };
+
+  const readSingleFile = (file) => new Promise((resolve, reject) => {
+    const isCsv = /\.csv$/i.test(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        if (isCsv || typeof XLSX === 'undefined' || !XLSX.read) {
+          const text = typeof e.target.result === 'string' ? e.target.result : new TextDecoder().decode(new Uint8Array(e.target.result));
+          const rows = parseCsvFallback(text);
+          if (!rows.length) return reject(new Error(`"${file.name}" is empty.`));
+          resolve({ name: file.name, kind: detectCsvKind(file.name, rows), rows });
+        } else {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
+          const getSheet = (name) => {
+            const found = wb.SheetNames.find(n => n.toLowerCase() === name.toLowerCase()) || wb.SheetNames.find(n => n.toLowerCase().includes(name.toLowerCase()));
+            return found ? sheetToJsonSafe(wb, found) : [];
+          };
+          const sheets = {
+            transporters: getSheet('Transporter'), customers: getSheet('Customers'), suppliers: getSheet('Suppliers'),
+            lanes: getSheet('TransporterLanes'), logs: getSheet('FreightLog').length ? getSheet('FreightLog') : getSheet('Freight_Log')
+          };
+          if (!sheets.transporters.length && !sheets.lanes.length && !sheets.logs.length && wb.SheetNames.length) {
+            const firstRows = sheetToJsonSafe(wb, wb.SheetNames[0]);
+            sheets[detectCsvKind(file.name, firstRows)] = firstRows;
+          }
+          resolve({ name: file.name, kind: 'workbook', sheets });
+        }
+      } catch (err) { reject(err); }
+    };
+    reader.onerror = () => reject(new Error(`Failed to read "${file.name}".`));
+    if (isCsv) reader.readAsText(file); else reader.readAsArrayBuffer(file);
+  });
+
+  Promise.all(files.map(readSingleFile)).then(results => {
+    results.forEach(res => {
+      loadedNames.push(res.name);
+      if (res.kind === 'workbook') {
+        if (res.sheets.transporters.length) { trRows = res.sheets.transporters; replacedAny = true; }
+        if (res.sheets.customers.length) { custRows = res.sheets.customers; replacedAny = true; }
+        if (res.sheets.suppliers.length) { suppRows = res.sheets.suppliers; replacedAny = true; }
+        if (res.sheets.lanes.length) { lnRows = res.sheets.lanes; replacedAny = true; }
+        if (res.sheets.logs.length) { logRows = res.sheets.logs; replacedAny = true; }
+      } else {
+        replacedAny = true;
+        if (res.kind === 'transporters') trRows = res.rows;
+        else if (res.kind === 'customers') custRows = res.rows;
+        else if (res.kind === 'suppliers') suppRows = res.rows;
+        else if (res.kind === 'lanes') lnRows = res.rows;
+        else logRows = res.rows;
+      }
+    });
+    if (!replacedAny) throw new Error('No recognizable rows found in uploaded files.');
+    document.getElementById('uploadFileName').textContent = loadedNames.length === 1 ? loadedNames[0] : `${loadedNames.length} files uploaded`;
+    applyAllData(trRows, lnRows, logRows, `${loadedNames.length === 1 ? loadedNames[0] : `${loadedNames.length} files`} • ${fmt(enrichedRows.length)} lanes`, `Loaded ${loadedNames.join(', ')}.`, 'success', custRows, suppRows);
+  }).catch(err => showBanner(`Upload error: ${err.message}`, 'error'));
+}
+
+// =================== FILTERS & STRICT STATE/CITY MATCHING ===================
+function populateFilters() {
+  const uniq = (fn) => [...new Set(enrichedRows.map(fn).filter(v => v !== undefined && v !== null && String(v).trim() !== '' && !isHeaderLikeValue(v)))]
+    .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+
+  if (!multiSelects.transporterName) {
+    const onChange = () => renderAll();
+    multiSelects.transporterName = new CustomMultiSelect('filterTransporter', 'All Transporters', onChange);
+    multiSelects.fromState = new CustomMultiSelect('filterFromState', 'All From States', onChange);
+    multiSelects.fromCity = new CustomMultiSelect('filterFromCity', 'All From Cities', onChange);
+    multiSelects.toState = new CustomMultiSelect('filterToState', 'All To States', onChange);
+    multiSelects.toCity = new CustomMultiSelect('filterToCity', 'All To Cities', onChange);
+    multiSelects.fromLocation = new CustomMultiSelect('filterFromLocation', 'All From Locations', onChange);
+    multiSelects.toLocation = new CustomMultiSelect('filterToLocation', 'All To Locations', onChange);
+    multiSelects.fromPincode = new CustomMultiSelect('filterFromPincode', 'All From Pincodes', onChange);
+    multiSelects.toPincode = new CustomMultiSelect('filterToPincode', 'All To Pincodes', onChange);
+    multiSelects.vehicleType = new CustomMultiSelect('filterVehicleType', 'All Vehicles', onChange);
+    multiSelects.capacity = new CustomMultiSelect('filterCapacity', 'All Capacities', onChange);
+    multiSelects.freightType = new CustomMultiSelect('filterFreightType', 'All Freight Types', onChange);
+    multiSelects.freightStatus = new CustomMultiSelect('filterFreightStatus', 'All Freight Status', onChange);
+  }
+
+  multiSelects.transporterName.setOptions(uniq(r => r.transporterName));
+  multiSelects.fromState.setOptions([...new Set([...suppliersMaster.map(s => String(getField(s, ['State', 'state'], '')).trim().toUpperCase()), ...enrichedRows.map(r => r.fromState)]).values()].filter(v => v && !isHeaderLikeValue(v)).sort());
+  multiSelects.fromCity.setOptions([...new Set([...suppliersMaster.map(s => normalizeLocationName(String(getField(s, ['City', 'city'], '')).trim().toUpperCase())), ...enrichedRows.map(r => r.fromCity)]).values()].filter(v => v && !isHeaderLikeValue(v)).sort());
+  multiSelects.toState.setOptions([...new Set([...customersMaster.map(c => String(getField(c, ['State', 'state'], '')).trim().toUpperCase()), ...enrichedRows.map(r => r.toState)]).values()].filter(v => v && !isHeaderLikeValue(v)).sort());
+  multiSelects.toCity.setOptions([...new Set([...customersMaster.map(c => normalizeLocationName(String(getField(c, ['City', 'city'], '')).trim().toUpperCase())), ...enrichedRows.map(r => r.toCity)]).values()].filter(v => v && !isHeaderLikeValue(v)).sort());
+  multiSelects.fromLocation.setOptions([...new Set([...enrichedRows.map(r => cleanLocationText(r.fromLocation)), ...allNormalizedLogs.map(lg => cleanLocationText(lg.fromLocation))]).values()].filter(Boolean).sort());
+  multiSelects.toLocation.setOptions([...new Set([...enrichedRows.map(r => cleanLocationText(r.toLocation)), ...allNormalizedLogs.map(lg => cleanLocationText(lg.toLocation))]).values()].filter(Boolean).sort());
+  multiSelects.fromPincode.setOptions([...new Set([...suppliersMaster.map(s => cleanPincode(getField(s, ['Pincode', 'pincode', 'Pin'], ''))), ...enrichedRows.map(r => cleanPincode(r.fromPincode))]).values()].filter(v => v && !isHeaderLikeValue(v)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  multiSelects.toPincode.setOptions([...new Set([...customersMaster.map(c => cleanPincode(getField(c, ['Pincode', 'pincode', 'Pin'], ''))), ...enrichedRows.map(r => cleanPincode(r.toPincode))]).values()].filter(v => v && !isHeaderLikeValue(v)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  multiSelects.vehicleType.setOptions(uniq(r => r.vehicleType));
+  multiSelects.capacity.setOptions(uniq(r => r.capacity > 0 ? String(r.capacity) : ''));
+  multiSelects.freightType.setOptions(uniq(r => r.freightType));
+  multiSelects.freightStatus.setOptions(['Paid', 'Unpaid']);
+}
+
+function setDatePair(id, iso) {
+  const el = document.getElementById(id), txt = document.getElementById(`${id}Text`);
+  if (el) el.value = iso || '';
+  if (txt) txt.value = iso ? fmtDateDMY(iso) : '';
+}
+
+function resetFilters() {
+  setDatePair('filterDateFrom', '');
+  setDatePair('filterDateTo', '');
+  Object.values(multiSelects).forEach(ms => ms && ms.clear());
+  crossFilters.clear();
+  renderAll();
+}
+
+function toggleCrossFilter(dim, val) {
+  if (!dim || val === undefined || val === null || String(val).trim() === '') return;
+  const v = String(val);
+  if (!crossFilters.has(dim)) crossFilters.set(dim, new Set([v]));
+  else { const s = crossFilters.get(dim); if (s.has(v)) { s.delete(v); if (!s.size) crossFilters.delete(dim); } else s.add(v); }
+  renderAll();
+}
+
+function renderCrossFilterBar() {
+  const bar = document.getElementById('crossFilterBar'), chips = document.getElementById('crossFilterChips'), entries = [];
+  crossFilters.forEach((set, dim) => set.forEach(val => entries.push({ dim, label: CROSS_FILTER_LABELS[dim] || dim, val })));
+  if (!entries.length) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+  bar.classList.remove('hidden'); bar.classList.add('flex');
+  chips.innerHTML = entries.map(e => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-blue-950 border border-blue-300 text-xs font-semibold"><span class="text-blue-700 font-bold">${esc(e.label)}:</span><span>${esc(e.val)}</span><button type="button" data-dim="${esc(e.dim)}" data-val="${esc(e.val)}" class="cf-rm ml-0.5 text-blue-700 hover:text-rose-700 font-extrabold">&times;</button></span>`).join('');
+  chips.querySelectorAll('.cf-rm').forEach(btn => btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const d = btn.getAttribute('data-dim'), v = btn.getAttribute('data-val');
+    if (crossFilters.has(d)) { crossFilters.get(d).delete(v); if (!crossFilters.get(d).size) crossFilters.delete(d); }
+    renderAll();
+  }));
+}
+
+function matchesCommonFilters(item, isLog = false) {
+  const dFrom = document.getElementById('filterDateFrom').value;
+  const dTo = document.getElementById('filterDateTo').value;
+  const sel = (k) => multiSelects[k] ? multiSelects[k].getSelected() : [];
+  const trSel = sel('transporterName'), fsSel = sel('fromState'), fcSel = sel('fromCity');
+  const flSel = sel('fromLocation'), tlSel = sel('toLocation');
+  const tsSel = sel('toState'), tcSel = sel('toCity'), fpSel = sel('fromPincode'), tpSel = sel('toPincode');
+  const vtSel = sel('vehicleType'), capSel = sel('capacity'), ftSel = sel('freightType'), stSel = sel('freightStatus');
+
+  if (dFrom && item.date && item.date < dFrom) return false;
+  if (dTo && item.date && item.date > dTo) return false;
+  if (trSel.length && !trSel.includes(item.transporterName)) return false;
+
+  // Strict State/City checks: pincode fallback only applies when the state/city field itself is blank
+  if (fsSel.length) {
+    const fromStateVal = String(item.fromState || '').trim().toUpperCase();
+    const directMatch = fromStateVal ? fsSel.includes(fromStateVal) : false;
+    const pinStateMatch = !fromStateVal && item.fromPincode && fsSel.some(st => window.__suppPinToStates?.get(item.fromPincode)?.has(st));
+    if (!directMatch && !pinStateMatch) return false;
+  }
+  if (fcSel.length) {
+    const fromCityVal = String(item.fromCity || '').trim().toUpperCase();
+    const directMatch = fromCityVal ? fcSel.includes(fromCityVal) : false;
+    const pinCityMatch = !fromCityVal && item.fromPincode && fcSel.some(ct => window.__suppPinToCities?.get(item.fromPincode)?.has(ct));
+    if (!directMatch && !pinCityMatch) return false;
+  }
+  if (tsSel.length) {
+    const toStateVal = String(item.toState || '').trim().toUpperCase();
+    const directMatch = toStateVal ? tsSel.includes(toStateVal) : false;
+    const pinStateMatch = !toStateVal && item.toPincode && tsSel.some(st => window.__custPinToStates?.get(item.toPincode)?.has(st));
+    if (!directMatch && !pinStateMatch) return false;
+  }
+  if (tcSel.length) {
+    const toCityVal = String(item.toCity || '').trim().toUpperCase();
+    const directMatch = toCityVal ? tcSel.includes(toCityVal) : false;
+    const pinCityMatch = !toCityVal && item.toPincode && tcSel.some(ct => window.__custPinToCities?.get(item.toPincode)?.has(ct));
+    if (!directMatch && !pinCityMatch) return false;
+  }
+
+  if (isLog) {
+    if (flSel.length && !flSel.includes(cleanLocationText(item.fromLocation))) return false;
+    if (tlSel.length && !tlSel.includes(cleanLocationText(item.toLocation))) return false;
+    if (fpSel.length && !fpSel.includes(cleanPincode(item.fromPincode))) return false;
+    if (tpSel.length && !tpSel.includes(cleanPincode(item.toPincode))) return false;
+    if (stSel.length && !stSel.includes(item.freightStatus)) return false;
+  } else {
+    if (flSel.length && !flSel.includes(cleanLocationText(item.fromLocation)) && !(item.logs || []).some(lg => flSel.includes(cleanLocationText(lg.fromLocation)))) return false;
+    if (tlSel.length && !tlSel.includes(cleanLocationText(item.toLocation)) && !(item.logs || []).some(lg => tlSel.includes(cleanLocationText(lg.toLocation)))) return false;
+    if (fpSel.length && !fpSel.includes(cleanPincode(item.fromPincode)) && !(item.logs || []).some(lg => fpSel.includes(cleanPincode(lg.fromPincode)))) return false;
+    if (tpSel.length && !tpSel.includes(cleanPincode(item.toPincode)) && !(item.logs || []).some(lg => tpSel.includes(cleanPincode(lg.toPincode)))) return false;
+    if (stSel.length && item.logs?.length && !item.logs.some(lg => stSel.includes(lg.freightStatus))) return false;
+  }
+
+  if (vtSel.length && !vtSel.includes(item.vehicleType)) return false;
+  if (capSel.length && !capSel.includes(String(item.capacity))) return false;
+  if (ftSel.length && !ftSel.includes(item.freightType)) return false;
+
+  for (const [dim, set] of crossFilters.entries()) {
+    if (!set.size) continue;
+    if (dim === 'freightStatus') {
+      if (isLog) { if (!set.has(item.freightStatus)) return false; }
+      else if (item.logs?.length && !item.logs.some(lg => set.has(lg.freightStatus))) return false;
+      continue;
+    }
+    const rv = dim === 'capacity' ? String(item.capacity) : String(item[dim] ?? '');
+    if (!set.has(rv)) return false;
+  }
+  return true;
+}
+
+function getFilteredRows() { return enrichedRows.filter(r => matchesCommonFilters(r, false)); }
+function getFilteredLogsDirect() { return allNormalizedLogs.filter(lg => matchesCommonFilters(lg, true)); }
+
+// =================== KPIs, CALCULATOR & CANVAS CHART ===================
+function calcEstimate(row, qty) { return row.freightType === 'Fixed' ? row.freightRate : row.freightRate * qty; }
+
+function renderKPIsAndCalculator(rows, logs) {
+  const qty = Math.max(0, num(document.getElementById('calcQty').value, 0));
+  const statusSel = multiSelects.freightStatus ? multiSelects.freightStatus.getSelected() : [];
+  const statusFilter = statusSel.length === 1 ? statusSel[0].toUpperCase() : (statusSel.length > 1 ? 'MULTI' : 'ALL');
+
+  const uniqueTransporters = new Set([...rows.map(r => r.transporterName).filter(Boolean), ...logs.map(l => l.transporterName).filter(Boolean)]);
+  const validRates = rows.map(r => r.freightRate).filter(v => Number.isFinite(v) && v > 0);
+  const avgRate = validRates.length ? validRates.reduce((s, v) => s + v, 0) / validRates.length : 0;
+
+  let lowestRow = null;
+  rows.forEach(r => { if (r.freightRate > 0 && (!lowestRow || r.freightRate < lowestRow.freightRate)) lowestRow = r; });
+
+  const lastLog = logs.filter(l => l.rate > 0).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.idx - a.idx)[0] || null;
+  const lastRate = lastLog ? lastLog.rate : (rows[0]?.lastRate || 0);
+
+  document.getElementById('kpiTransporterCount').textContent = fmt(uniqueTransporters.size);
+  document.getElementById('kpiAvgRate').textContent = avgRate > 0 ? `₹${fmt(avgRate, 2)}` : '-';
+  document.getElementById('kpiLowestRate').textContent = lowestRow ? `₹${fmt(lowestRow.freightRate, 2)}` : '-';
+  document.getElementById('kpiLowestRateSub').textContent = lowestRow ? `${lowestRow.transporterName} (${lowestRow.freightType})` : 'No rate data';
+  document.getElementById('kpiLastRate').textContent = lastRate > 0 ? `₹${fmt(lastRate, 2)}` : '-';
+  document.getElementById('kpiLastRateSub').textContent = lastLog ? `${lastLog.transporterName} • ${fmtDateDMY(lastLog.date)}` : 'No trip history';
+
+  let paidSum = 0, unpaidSum = 0;
+  logs.forEach(lg => { if (lg.freightStatus === 'Paid') paidSum += lg.amount; else unpaidSum += lg.amount; });
+  document.getElementById('kpiPaidFreight').textContent = `₹${fmt(paidSum, 0)}`;
+  document.getElementById('kpiUnpaidFreight').textContent = `₹${fmt(unpaidSum, 0)}`;
+
+  const bestQuote = rows.map(r => ({ row: r, total: calcEstimate(r, qty) })).filter(x => x.total > 0).sort((a, b) => a.total - b.total)[0] || null;
+  document.getElementById('calcBasisLabel').textContent = bestQuote ? `Best: ${bestQuote.row.transporterName} (${bestQuote.row.freightType}) • ${fmt(qty, 2)} MT` : `Qty: ${fmt(qty, 2)} MT • ${statusFilter}`;
+  document.getElementById('calcEstimateAmount').textContent = `₹${fmt(bestQuote ? bestQuote.total : 0, 2)}`;
+}
+
+function renderCanvasChart(rows) {
+  const ctx = document.getElementById('routeRateCanvas').getContext('2d');
+  if (routeChart) routeChart.destroy();
+  const qty = Math.max(0, num(document.getElementById('calcQty').value, 0));
+  const citiesFrom = [...new Set(rows.map(r => r.fromCity).filter(Boolean))];
+  const citiesTo = [...new Set(rows.map(r => r.toCity).filter(Boolean))];
+  document.getElementById('chartRouteBadge').textContent = (citiesFrom.length === 1 && citiesTo.length === 1) ? `${citiesFrom[0]} → ${citiesTo[0]}` : `${fmt(rows.length)} lane quotes`;
+
+  const top = rows.map(r => ({ ...r, chartAmount: calcEstimate(r, qty) })).sort((a, b) => a.chartAmount - b.chartAmount).slice(0, 12);
+  routeChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top.map(r => `${r.transporterName} (${r.laneId} • ${r.freightType})`),
+      datasets: [{ label: `Estimated Freight for ${fmt(qty, 0)} MT (₹)`, data: top.map(r => r.chartAmount), backgroundColor: top.map(r => r.freightType === 'Fixed' ? '#1E3A8A' : '#0F766E'), borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onHover: (ev, els) => { if (ev?.native?.target) ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      onClick: (ev, els) => { if (els.length && top[els[0].index]) toggleCrossFilter('transporterName', top[els[0].index].transporterName); },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          color: '#fff', backgroundColor: 'rgba(15, 23, 42, 0.85)', borderRadius: 4,
+          padding: { top: 2, bottom: 2, left: 5, right: 5 }, font: { weight: 'bold', size: 10 },
+          formatter: (v, c) => {
+            const r = top[c.dataIndex];
+            if (!r) return `₹${fmt(v, 0)}`;
+            return r.freightType === 'Calculated' ? `₹${fmt(v, 0)} (${fmt(r.freightRate, 0)}×${fmt(qty, 0)})` : `₹${fmt(v, 0)} • Fixed`;
+          }
+        },
+        tooltip: {
+          callbacks: {
+            afterLabel: (c) => {
+              const r = top[c.dataIndex];
+              if (!r) return '';
+              return `${r.freightType === 'Calculated' ? `Rate: ₹${fmt(r.freightRate, 2)}/MT × ${fmt(qty, 2)} MT` : `Flat Trip Rate: ₹${fmt(r.freightRate, 2)}`} | LaneID: ${r.laneId} | Route: ${r.fromCity} → ${r.toCity}`;
+            }
+          }
+        }
+      },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+// =================== TABLES & CSV EXPORT ===================
+function compareVals(a, b, dir) {
+  const m = dir === 'asc' ? 1 : -1;
+  if (a === b) return 0;
+  if (typeof a === 'number' && typeof b === 'number') return (a - b) * m;
+  return String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true }) * m;
+}
+
+function renderTable() {
+  const prepared = [...tableState.data].sort((a, b) => compareVals(a[tableState.sortKey], b[tableState.sortKey], tableState.sortDir));
+  document.getElementById('laneTableCount').textContent = `${fmt(prepared.length)} lanes`;
+  const totalPages = Math.max(1, Math.ceil(prepared.length / PAGE_SIZE));
+  if (tableState.page > totalPages) tableState.page = totalPages;
+  const start = (tableState.page - 1) * PAGE_SIZE;
+  const pageRows = prepared.slice(start, start + PAGE_SIZE);
+
+  const tbody = document.getElementById('laneTableTbody');
+  tbody.innerHTML = pageRows.length ? pageRows.map(r => `
+    <tr class="hover:bg-blue-50/60">
+      <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${esc(r.laneId)}</td>
+      <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${esc(r.transporterName)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(r.fromState)}</td>
+      <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${esc(r.fromCity)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(r.fromLocation || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(r.toState)}</td>
+      <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${esc(r.toCity)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(r.toLocation || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(r.vehicleType)}</td>
+      <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmt(r.capacity, 1)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${r.freightType === 'Fixed' ? 'bg-blue-100 text-blue-900' : 'bg-teal-100 text-teal-900'}">${esc(r.freightType)}</span></td>
+      <td class="py-2.5 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">₹${fmt(r.baseRate, 2)}</td>
+    </tr>`).join('') : `<tr><td colspan="12" class="py-8 text-center text-slate-400">No transporter lanes match the current filters.</td></tr>`;
+
+  document.getElementById('lanePagination').innerHTML = `
+    <div>Showing ${fmt(prepared.length ? start + 1 : 0)}–${fmt(Math.min(prepared.length, start + PAGE_SIZE))} of ${fmt(prepared.length)} lanes</div>
+    <div class="flex items-center gap-1.5">
+      <button id="pgPrev" ${tableState.page <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40">Prev</button>
+      <span class="px-2 font-semibold">Page ${tableState.page} / ${totalPages}</span>
+      <button id="pgNext" ${tableState.page >= totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-slate-300 bg-white font-semibold disabled:opacity-40">Next</button>
+    </div>`;
+  document.getElementById('pgPrev')?.addEventListener('click', () => { tableState.page = Math.max(1, tableState.page - 1); renderTable(); });
+  document.getElementById('pgNext')?.addEventListener('click', () => { tableState.page = Math.min(totalPages, tableState.page + 1); renderTable(); });
+
+  renderFreightLogTable(tableState.filteredLogs);
+  document.getElementById('footerStatsText').textContent = `${fmt(prepared.length)} lanes • ${fmt(tableState.filteredLogs.length)} freight logs • ${fmt(new Set(prepared.map(r => r.transporterName)).size)} transporters`;
+  renderTransporterMasterTable(prepared);
+}
+
+function getFilteredTransporterMasterRows(rows) {
+  const activeNames = new Set(rows.map(r => r.transporterName).filter(Boolean));
+  const allMaster = Array.isArray(window.__normalizedTransportersMaster) ? window.__normalizedTransportersMaster : [];
+  return activeNames.size && rows.length < enrichedRows.length ? allMaster.filter(t => activeNames.has(t.name)) : allMaster;
+}
+
+function triggerCsvDownload(filename, headers, matrix) {
+  const lines = [headers.map(h => `"${String(h ?? '').replace(/"/g, '""')}"`).join(','), ...matrix.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function renderFreightLogTable(flatLogs) {
+  const tbody = document.getElementById('freightLogTbody');
+  document.getElementById('freightLogCount').textContent = fmt(flatLogs.length);
+  tbody.innerHTML = flatLogs.length ? flatLogs.map(lg => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(fmtDateDMY(lg.date))}</td>
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${esc(lg.vehicleNo)}</td>
+      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${esc(lg.supplier)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.fromState)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.fromCity)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.fromLocation || '-')}</td>
+      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${esc(lg.customer)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.toState)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.toCity)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.toLocation || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.vehicleType)}</td>
+      <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmt(lg.capacity, 1)}</td>
+      <td class="py-2.5 px-3 font-mono text-blue-900 font-bold whitespace-nowrap">${esc(lg.invoiceNo)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(lg.freightType)}</td>
+      <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmt(lg.qty, 2)}</td>
+      <td class="py-2.5 px-3 text-right whitespace-nowrap">₹${fmt(lg.rate, 2)}</td>
+      <td class="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">₹${fmt(lg.amount, 2)}</td>
+      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${esc(lg.transporterName)}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${lg.freightStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${esc(lg.freightStatus)}</span></td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(fmtDateDMY(lg.paidDate))}</td>
+      <td class="py-2.5 px-3">${esc(lg.remarks)}</td>
+    </tr>`).join('') : `<tr><td colspan="21" class="py-8 text-center text-slate-400">No FreightLog records match the current filters.</td></tr>`;
+}
+
+function renderTransporterMasterTable(rows) {
+  const filteredMaster = getFilteredTransporterMasterRows(rows);
+  document.getElementById('transporterMasterCount').textContent = fmt(filteredMaster.length);
+  document.getElementById('transporterMasterTbody').innerHTML = filteredMaster.length ? filteredMaster.map(t => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${esc(t.name || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(t.state || '-')}</td>
+      <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${esc(t.city || '-')}</td>
+      <td class="py-2.5 px-3 min-w-[220px]">${esc(t.address || '-')}</td>
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${esc(t.pincode || '-')}</td>
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${esc(t.contact || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(t.email || '-')}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">${esc(t.taxRegistrationType || '-')}</td>
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${esc(t.gst || '-')}</td>
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${esc(t.pan || '-')}</td>
+    </tr>`).join('') : `<tr><td colspan="10" class="py-8 text-center text-slate-400">No transporter master records available.</td></tr>`;
+}
+
+function renderAll() {
+  renderCrossFilterBar();
+  const rows = getFilteredRows();
+  const logs = getFilteredLogsDirect();
+  tableState.data = rows;
+  tableState.filteredLogs = logs;
+  renderKPIsAndCalculator(rows, logs);
+  renderCanvasChart(rows);
+  renderTable();
+}
+
+function bindDatePair(id) {
+  const el = document.getElementById(id), txt = document.getElementById(`${id}Text`), btn = document.querySelector(`[data-picker-for="${id}"]`);
+  if (btn && el) btn.addEventListener('click', () => el.showPicker ? el.showPicker() : el.click());
+  if (el) el.addEventListener('change', () => { if (txt) txt.value = el.value ? fmtDateDMY(el.value) : ''; renderAll(); });
+  if (txt) txt.addEventListener('change', () => { const iso = parseDMYToISO(txt.value); if (iso && el) { el.value = iso; renderAll(); } });
+}
+
+document.getElementById('syncBtn').addEventListener('click', syncLiveData);
+document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+document.getElementById('clearCrossFiltersBtn').addEventListener('click', () => { crossFilters.clear(); renderAll(); });
+document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
+document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
+document.getElementById('fileInput').addEventListener('change', (e) => { handleFileUpload(e.target.files); e.target.value = ''; });
+document.getElementById('calcQty').addEventListener('input', renderAll);
+
+document.querySelectorAll('#laneTableThead th[data-sort]').forEach(th => th.addEventListener('click', () => {
+  const k = th.getAttribute('data-sort');
+  if (tableState.sortKey === k) tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
+  else { tableState.sortKey = k; tableState.sortDir = 'asc'; }
+  renderTable();
+}));
+
+document.getElementById('exportLanesCsvBtn').addEventListener('click', () => triggerCsvDownload('Ironmart_TransporterLanes.csv', DASHBOARD_CONFIG.csvHeaders.lanes, tableState.data.map(r => [r.laneId, r.transporterName, r.fromState, r.fromCity, r.fromLocation, r.toState, r.toCity, r.toLocation, r.vehicleType, r.capacity, r.freightType, r.baseRate])));
+document.getElementById('exportFreightLogCsvBtn').addEventListener('click', () => triggerCsvDownload('Ironmart_FreightLog.csv', DASHBOARD_CONFIG.csvHeaders.freightLog, (tableState.filteredLogs || []).map(lg => [fmtDateDMY(lg.date), lg.vehicleNo, lg.supplier, lg.fromState, lg.fromCity, lg.fromLocation, lg.customer, lg.toState, lg.toCity, lg.toLocation, lg.vehicleType, lg.capacity, lg.invoiceNo, lg.freightType, lg.qty, lg.rate, lg.amount, lg.transporterName, lg.freightStatus, fmtDateDMY(lg.paidDate), lg.remarks])));
+document.getElementById('exportTransporterCsvBtn').addEventListener('click', () => triggerCsvDownload('Ironmart_Transporter_Master.csv', DASHBOARD_CONFIG.csvHeaders.transporterMaster, getFilteredTransporterMasterRows(tableState.data).map(t => [t.name, t.state, t.city, t.address, t.pincode, t.contact, t.email, t.taxRegistrationType, t.gst, t.pan])));
+
+document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+  const g = document.getElementById('filterGrid');
+  const hidden = g.classList.toggle('hidden');
+  document.getElementById('toggleFiltersLabel').textContent = hidden ? 'Show Filters' : 'Hide Filters';
+});
+
+bindDatePair('filterDateFrom');
+bindDatePair('filterDateTo');
+window.addEventListener('DOMContentLoaded', syncLiveData);
+</script>
+</body>
+</html>
