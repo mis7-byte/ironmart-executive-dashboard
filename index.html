@@ -887,7 +887,7 @@
       border-radius: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
       border: 1px solid #e2e8f0;
-      max-width: 1160px;
+      max-width: 1320px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -918,10 +918,11 @@
       letter-spacing: 0.4px;
     }
 
+    /* Responsive 7-card quick-launch grid */
     .quick-cards {
       display: grid;
-      grid-template-columns: repeat(6, minmax(145px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(7, minmax(135px, 1fr));
+      gap: 12px;
       margin-top: 32px;
       width: 100%;
     }
@@ -930,7 +931,7 @@
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 16px;
+      padding: 16px 14px;
       cursor: pointer;
       transition: all 0.2s ease;
     }
@@ -962,8 +963,151 @@
       background: #ffffff;
     }
 
-    @media (max-width: 1200px) {
-      .quick-cards { grid-template-columns: repeat(3, 1fr); }
+    /* FALLBACK FREIGHT VIEW (when freight.html is not present locally) */
+    #freightFallbackView {
+      display: none;
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: #f8fafc;
+    }
+
+    .freight-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    .freight-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+
+    .freight-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #18181b;
+    }
+
+    .freight-sub {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .freight-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .freight-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #18181b;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .freight-btn.primary {
+      background: var(--brand-orange);
+      border-color: var(--brand-orange);
+      color: #ffffff;
+    }
+
+    .freight-btn:hover {
+      opacity: 0.92;
+    }
+
+    .freight-notice {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-left: 4px solid var(--brand-orange);
+      color: #7c2d12;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+
+    .freight-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .freight-search {
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .freight-search:focus {
+      border-color: var(--brand-orange);
+    }
+
+    .freight-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+
+    table.freight-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.freight-table th,
+    table.freight-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    table.freight-table th {
+      background: #18181b;
+      color: #ffffff;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+
+    table.freight-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    @media (max-width: 1320px) {
+      .quick-cards { grid-template-columns: repeat(4, 1fr); }
     }
 
     @media (max-width: 900px) {
@@ -1194,6 +1338,20 @@
             <span class="nav-label">Invoice</span>
           </a>
         </li>
+
+        <li id="navLiFreight">
+          <a class="nav-item" data-type="module" data-module="freight" data-src="freight.html" data-title="Freight Management">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="16" height="12" rx="1"></rect>
+                <path d="M18 9h3l2 3v4h-5"></path>
+                <circle cx="6.5" cy="18.5" r="2"></circle>
+                <circle cx="18.5" cy="18.5" r="2"></circle>
+              </svg>
+            </span>
+            <span class="nav-label">Freight</span>
+          </a>
+        </li>
       </ul>
 
       <div class="sidebar-footer">
@@ -1262,12 +1420,59 @@
                 <div class="quick-card-title">🧾 Invoice</div>
                 <div class="quick-card-desc">ERP sales invoice &amp; retention</div>
               </div>
+              <div class="quick-card" id="cardFreight" onclick="navigateTo('freight.html')">
+                <div class="quick-card-title">🚛 Freight</div>
+                <div class="quick-card-desc">Rates, lanes &amp; transport logs</div>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- MODULE VIEWPORT (Loads module HTML files seamlessly) -->
         <iframe id="moduleFrame" title="Dashboard Module"></iframe>
+
+        <!-- EMBEDDED FALLBACK FREIGHT VIEW (Shown if freight.html is not present locally) -->
+        <section id="freightFallbackView" aria-label="Freight Module Fallback">
+          <div class="freight-shell">
+            <div class="freight-header">
+              <div>
+                <h2 class="freight-title">🚛 Freight Management</h2>
+                <p class="freight-sub">Connected to Google Sheet ID: <code>1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4</code> (gid: 0)</p>
+              </div>
+              <div class="freight-actions">
+                <button type="button" class="freight-btn primary" onclick="loadFreightFallbackSheet(true)">Refresh Sheet</button>
+                <a
+                  class="freight-btn"
+                  href="https://docs.google.com/spreadsheets/d/1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4/edit?gid=0#gid=0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >Open Google Sheet</a>
+              </div>
+            </div>
+
+            <div id="freightFallbackNotice" class="freight-notice">
+              <code>freight.html</code> was not found in this workspace, so the live Freight Sheet viewer is running as a fallback. Create <code>freight.html</code> alongside <code>index.html</code> to use your custom Freight dashboard.
+            </div>
+
+            <div class="freight-toolbar">
+              <input
+                type="text"
+                id="freightSearchInput"
+                class="freight-search"
+                placeholder="Search freight rows..."
+                oninput="renderFreightFallbackTable()"
+              />
+              <span id="freightRowCount" style="font-size: 12px; color: #64748b; font-weight: 600;">Loading...</span>
+            </div>
+
+            <div class="freight-table-wrap">
+              <table class="freight-table" id="freightFallbackTable">
+                <thead><tr id="freightTableHead"></tr></thead>
+                <tbody id="freightTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -1293,7 +1498,7 @@
             <span>■</span>
             <span>Stop</span>
           </button>
-          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable, IMS & ERP databases">
+          <button type="button" id="iraRefreshDbBtn" class="voice-action-btn voice-sync-btn" onclick="refreshAllDatabaseCaches(true)" title="Sync Enquiry, Receivable, IMS, ERP & Freight databases">
             <span>⚡</span>
             <span>Sync DB</span>
           </button>
@@ -1323,6 +1528,7 @@
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Closing Stock For CO10BR050R')">SKU Stock</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Invoice')">Open Invoice</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Order to Dispatch')">Open Dispatch</button>
+          <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open Freight')">Open Freight</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Open IMS')">Open IMS</button>
           <button type="button" class="voice-chip-btn" onclick="runIraCommandText('Reset filters on the current dashboard')">Reset Filters</button>
         </div>
@@ -1331,7 +1537,7 @@
       <div id="voiceTranscriptBox" class="voice-transcript-box">
         <div class="voice-msg agent">
           <div class="voice-msg-role">IRA</div>
-          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Open Invoice</strong>, <strong>Closing Stock For CO10BR050R</strong>, or <strong>Open Order to Dispatch</strong>). No API key is required for live IMS &amp; dashboard controller queries.
+          Ask about any SKU, cutoff date, or dashboard action (for example: <strong>Open Invoice</strong>, <strong>Open Freight</strong>, <strong>Closing Stock For CO10BR050R</strong>, or <strong>Open Order to Dispatch</strong>). No API key is required for live IMS &amp; dashboard controller queries.
         </div>
       </div>
 
@@ -1372,6 +1578,21 @@
       }
     });
 
+    // Expose Freight Google Sheet configuration for child frames & controllers
+    window.FREIGHT_SHEET_CONFIG = Object.freeze({
+      spreadsheetId: '1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4',
+      gid: 0,
+      sheetName: 'freight',
+      moduleFile: 'freight.html',
+      sheetUrl: 'https://docs.google.com/spreadsheets/d/1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4/edit?gid=0#gid=0',
+      getCsvUrl() {
+        return `https://docs.google.com/spreadsheets/d/${this.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${this.gid}`;
+      },
+      getGvizJsonUrl(cbName) {
+        return `https://docs.google.com/spreadsheets/d/${this.spreadsheetId}/gviz/tq?gid=${this.gid}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+      }
+    });
+
     function fmtDateDMYFast(isoStr) {
       if (!isoStr || isoStr === '-') return isoStr || '-';
       const m = String(isoStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1405,7 +1626,7 @@
         DATE: 1, FROM: 1, WITH: 1, FOR: 1, THE: 1, AND: 1, SHOW: 1, GET: 1,
         IMS: 1, IN: 1, OUT: 1, MANUAL: 1, FORM: 1, SHEET: 1, REORDER: 1,
         RECEIVABLE: 1, ENQUIRY: 1, OPEN: 1, FILTER: 1, RESET: 1, DASHBOARD: 1,
-        ORDER: 1, DISPATCH: 1, INVOICE: 1, ERP: 1
+        ORDER: 1, DISPATCH: 1, INVOICE: 1, ERP: 1, FREIGHT: 1
       };
       for (let i = 0; i < matches.length; i++) {
         if (!stopWords[matches[i]]) return matches[i];
@@ -1463,6 +1684,8 @@
         window.navigateTo('enquiry.html');
       } else if (/\bopen\s+gatepass\b/.test(q) && typeof window.navigateTo === 'function') {
         window.navigateTo('gatepass.html');
+      } else if (/\bopen\s+freight\b/.test(q) && typeof window.navigateTo === 'function') {
+        window.navigateTo('freight.html');
       } else if (/\breset\s+filters?\b/.test(q)) {
         const frame = document.getElementById('moduleFrame');
         try {
@@ -1547,11 +1770,14 @@
       const apiKey = getConfiguredApiKey();
       const qLower = String(question || '').toLowerCase();
       const isInvoiceNav = /\bopen\s+(invoice|erp(\s+dashboard)?|sales\s+invoice)\b/.test(qLower);
+      const isFreightNav = /\bopen\s+freight\b/.test(qLower);
       const baseAnswer = snap && snap.answer
         ? snap.answer
         : (isInvoiceNav
             ? 'Opening ERP Sales Invoice Analytics (ERP Dashboard.html, Sheet: ERP).'
-            : 'Unable to reach the Dashboard Controller Web App right now. Please check your deployment URL and sheet permissions.');
+            : (isFreightNav
+                ? 'Opening Freight Management (freight.html, Google Sheet: 1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4).'
+                : 'Unable to reach the Dashboard Controller Web App right now. Please check your deployment URL and sheet permissions.'));
 
       if (!apiKey || !snap) {
         appendVoiceMessage('agent', baseAnswer);
@@ -1606,6 +1832,9 @@
       try {
         frame?.contentWindow?.document?.getElementById('syncSheetBtn')?.click();
       } catch (_e) {}
+      if (document.getElementById('freightFallbackView')?.style.display === 'block') {
+        loadFreightFallbackSheet(false);
+      }
       if (announce) {
         appendVoiceMessage('agent', snap && snap.ok ? 'Synced live data from Dashboard Controller.' : 'Could not sync Dashboard Controller.');
       }
@@ -1722,11 +1951,14 @@
     const navItems = document.querySelectorAll('.nav-item');
     const homeView = document.getElementById('homeView');
     const moduleFrame = document.getElementById('moduleFrame');
+    const freightFallbackView = document.getElementById('freightFallbackView');
     const currentTitle = document.getElementById('currentTitle');
     const loginScreen = document.getElementById('loginScreen');
     const portalShell = document.getElementById('portalShell');
 
     let currentSession = null;
+    let freightFallbackData = { cols: [], rows: [] };
+    let activeModuleSrc = '';
 
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener('click', () => {
@@ -1847,6 +2079,7 @@
       const imsAllowed = isFullAccess || parseBool(getColumnValue(row, 'ims'));
       const dispatchAllowed = isFullAccess || parseBool(getColumnValue(row, 'ordertodispatch'));
       const invoiceAllowed = isFullAccess || parseBool(getColumnValue(row, 'invoice') || getColumnValue(row, 'erp'));
+      const freightAllowed = isFullAccess || parseBool(getColumnValue(row, 'freight'));
       const rawVoiceCell = getColumnValue(row, 'voice_agent') || getColumnValue(row, 'director_voice');
       const voiceAllowed = isFullAccess || parseBool(rawVoiceCell);
 
@@ -1859,6 +2092,7 @@
         ordertodispatch: dispatchAllowed,
         invoice: invoiceAllowed,
         erp: invoiceAllowed,
+        freight: freightAllowed,
         voiceAgent: voiceAllowed
       };
 
@@ -1869,6 +2103,7 @@
         ims: imsAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
         orderToDispatch: dispatchAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
         invoice: invoiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+        freight: freightAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
         voiceAgent: voiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none'
       };
 
@@ -1897,6 +2132,7 @@
       const imsAllowed = isFullAccess || parseBool(perms.ims);
       const dispatchAllowed = isFullAccess || parseBool(perms.orderToDispatch ?? perms.ordertodispatch);
       const invoiceAllowed = isFullAccess || parseBool(perms.invoice ?? perms.erp);
+      const freightAllowed = isFullAccess || parseBool(perms.freight);
       const voiceAllowed = isFullAccess || parseBool(perms.voiceAgent);
 
       return {
@@ -1912,6 +2148,7 @@
           ordertodispatch: dispatchAllowed,
           invoice: invoiceAllowed,
           erp: invoiceAllowed,
+          freight: freightAllowed,
           voiceAgent: voiceAllowed
         },
         accessLevels: {
@@ -1921,9 +2158,23 @@
           ims: imsAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
           orderToDispatch: dispatchAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
           invoice: invoiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
+          freight: freightAllowed ? (isFullAccess ? 'full' : 'view') : 'none',
           voiceAgent: voiceAllowed ? (isFullAccess ? 'full' : 'view') : 'none'
         }
       };
+    }
+
+    function hasAnyPageAccess(session) {
+      const p = session && session.permissions ? session.permissions : {};
+      return Boolean(
+        p.enquiry ||
+        p.receivables ||
+        p.gatepass ||
+        p.ims ||
+        p.orderToDispatch ||
+        p.invoice ||
+        p.freight
+      );
     }
 
     window.hasVoiceAgentAccess = function() {
@@ -1935,21 +2186,144 @@
       try {
         moduleFrame.contentWindow.postMessage({
           type: 'PORTAL_SESSION',
-          session: currentSession
+          session: currentSession,
+          freightConfig: window.FREIGHT_SHEET_CONFIG
         }, '*');
       } catch (_e) {}
     }
 
     if (moduleFrame) {
       moduleFrame.addEventListener('load', () => {
+        // Detect if a missing local file rendered a 404/error page inside the iframe for Freight
+        if (activeModuleSrc === 'freight.html') {
+          try {
+            const doc = moduleFrame.contentDocument;
+            const text = (doc && doc.body ? doc.body.innerText : '').trim();
+            if (!doc || !doc.body || /cannot get \/freight\.html|404|not found/i.test(text)) {
+              showFreightFallback();
+              return;
+            }
+          } catch (_e) {
+            // Cross-origin or sandboxed check fallback
+          }
+        }
         postSessionToModuleFrame();
       });
+
+      moduleFrame.addEventListener('error', () => {
+        if (activeModuleSrc === 'freight.html') {
+          showFreightFallback();
+        }
+      });
+    }
+
+    function renderFreightFallbackTable() {
+      const headEl = document.getElementById('freightTableHead');
+      const bodyEl = document.getElementById('freightTableBody');
+      const countEl = document.getElementById('freightRowCount');
+      const query = (document.getElementById('freightSearchInput')?.value || '').trim().toLowerCase();
+
+      if (!headEl || !bodyEl) return;
+
+      const cols = freightFallbackData.cols || [];
+      const rows = freightFallbackData.rows || [];
+
+      headEl.innerHTML = cols.map(c => `<th>${escapeHtml(c)}</th>`).join('');
+
+      const filtered = query
+        ? rows.filter(r => cols.some(c => String(r[c] ?? '').toLowerCase().includes(query)))
+        : rows;
+
+      bodyEl.innerHTML = filtered.slice(0, 250).map(r =>
+        `<tr>${cols.map(c => `<td>${escapeHtml(String(r[c] ?? ''))}</td>`).join('')}</tr>`
+      ).join('');
+
+      if (countEl) {
+        countEl.textContent = `Showing ${Math.min(filtered.length, 250)} of ${filtered.length} rows`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadFreightFallbackSheet(forceNotice = false) {
+      const countEl = document.getElementById('freightRowCount');
+      if (countEl) countEl.textContent = 'Syncing Freight Sheet...';
+
+      const cbName = 'freightGvizCb_' + Math.random().toString(36).substring(2, 9);
+      const script = document.createElement('script');
+      const url = window.FREIGHT_SHEET_CONFIG.getGvizJsonUrl(cbName);
+
+      const timer = setTimeout(() => {
+        cleanup();
+        if (countEl) countEl.textContent = 'Timed out loading Freight Sheet';
+      }, 12000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (_e) {}
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function(response) {
+        cleanup();
+        if (!response || response.status === 'error') {
+          if (countEl) countEl.textContent = 'Unable to read Freight Sheet (check sharing permissions)';
+          return;
+        }
+        try {
+          const cols = (response.table.cols || []).map((c, i) => (c.label && c.label.trim()) ? c.label.trim() : `Column_${i + 1}`);
+          const rows = (response.table.rows || []).map(r => {
+            const obj = {};
+            (r.c || []).forEach((cell, i) => {
+              obj[cols[i]] = cell ? (cell.f ?? cell.v ?? '') : '';
+            });
+            return obj;
+          });
+          freightFallbackData = { cols, rows };
+          renderFreightFallbackTable();
+          if (forceNotice) {
+            const notice = document.getElementById('freightFallbackNotice');
+            if (notice) {
+              notice.textContent = `Synced ${rows.length} rows from Freight Google Sheet (1TEWjVN5sIZi_1fZhck8NcatbcvGEEXKgnwhXcRyENk4).`;
+            }
+          }
+        } catch (_err) {
+          if (countEl) countEl.textContent = 'Error parsing Freight Sheet';
+        }
+      };
+
+      script.src = url;
+      script.onerror = function() {
+        cleanup();
+        if (countEl) countEl.textContent = 'Failed to load Freight Sheet';
+      };
+      document.body.appendChild(script);
+    }
+
+    function showFreightFallback() {
+      if (moduleFrame) moduleFrame.style.display = 'none';
+      if (homeView) homeView.style.display = 'none';
+      if (freightFallbackView) freightFallbackView.style.display = 'block';
+      loadFreightFallbackSheet(false);
+    }
+
+    function hideAllModuleViews() {
+      if (homeView) homeView.style.display = 'none';
+      if (moduleFrame) moduleFrame.style.display = 'none';
+      if (freightFallbackView) freightFallbackView.style.display = 'none';
     }
 
     function applyRoleVisibility(session) {
       const perms = session.permissions;
       const canDispatch = Boolean(perms.orderToDispatch || perms.ordertodispatch);
       const canInvoice = Boolean(perms.invoice || perms.erp);
+      const canFreight = Boolean(perms.freight);
 
       document.getElementById('navLiEnquiry').style.display = perms.enquiry ? '' : 'none';
       document.getElementById('navLiReceivable').style.display = perms.receivables ? '' : 'none';
@@ -1957,6 +2331,7 @@
       document.getElementById('navLiIms').style.display = perms.ims ? '' : 'none';
       document.getElementById('navLiOrderToDispatch').style.display = canDispatch ? '' : 'none';
       document.getElementById('navLiInvoice').style.display = canInvoice ? '' : 'none';
+      document.getElementById('navLiFreight').style.display = canFreight ? '' : 'none';
 
       document.getElementById('cardEnquiry').style.display = perms.enquiry ? '' : 'none';
       document.getElementById('cardReceivable').style.display = perms.receivables ? '' : 'none';
@@ -1964,6 +2339,7 @@
       document.getElementById('cardIms').style.display = perms.ims ? '' : 'none';
       document.getElementById('cardOrderToDispatch').style.display = canDispatch ? '' : 'none';
       document.getElementById('cardInvoice').style.display = canInvoice ? '' : 'none';
+      document.getElementById('cardFreight').style.display = canFreight ? '' : 'none';
 
       const voiceBtn = document.getElementById('voiceAgentBtn');
       if (voiceBtn) {
@@ -2000,10 +2376,9 @@
       navItems.forEach(nav => nav.classList.remove('active'));
       if (homeNav) homeNav.classList.add('active');
       if (currentTitle) currentTitle.textContent = 'Home Overview';
-      if (moduleFrame) {
-        moduleFrame.style.display = 'none';
-        moduleFrame.src = '';
-      }
+      activeModuleSrc = '';
+      hideAllModuleViews();
+      if (moduleFrame) moduleFrame.src = '';
       if (homeView) homeView.style.display = 'flex';
       try {
         window.location.hash = 'home';
@@ -2054,7 +2429,8 @@
         invoice: { key: 'invoice', src: 'ERP Dashboard.html' },
         erp: { key: 'invoice', src: 'ERP Dashboard.html' },
         erp_dashboard: { key: 'invoice', src: 'ERP Dashboard.html' },
-        'erp dashboard': { key: 'invoice', src: 'ERP Dashboard.html' }
+        'erp dashboard': { key: 'invoice', src: 'ERP Dashboard.html' },
+        freight: { key: 'freight', src: 'freight.html' }
       };
 
       if (moduleMap[cleanHash] && hasModuleAccess(moduleMap[cleanHash].key)) {
@@ -2070,14 +2446,13 @@
       }
       currentSession = null;
       window.currentSession = null;
+      activeModuleSrc = '';
       try {
         sessionStorage.removeItem(SESSION_KEY);
       } catch (e) {}
 
-      if (moduleFrame) {
-        moduleFrame.style.display = 'none';
-        moduleFrame.src = '';
-      }
+      hideAllModuleViews();
+      if (moduleFrame) moduleFrame.src = '';
       if (homeView) homeView.style.display = 'flex';
       if (portalShell) portalShell.classList.remove('active');
       if (loginScreen) loginScreen.classList.remove('hidden');
@@ -2116,15 +2491,7 @@
         }
 
         const session = buildSessionFromRow(match);
-        const anyPageAllowed =
-          session.permissions.enquiry ||
-          session.permissions.receivables ||
-          session.permissions.gatepass ||
-          session.permissions.ims ||
-          session.permissions.orderToDispatch ||
-          session.permissions.invoice;
-
-        if (!anyPageAllowed) {
+        if (!hasAnyPageAccess(session)) {
           showLoginError(`No page access enabled for role "${session.role}". Please contact your administrator.`);
           return;
         }
@@ -2158,17 +2525,17 @@
         if (currentTitle) currentTitle.textContent = title;
 
         if (type === 'home') {
-          if (moduleFrame) {
-            moduleFrame.style.display = 'none';
-            moduleFrame.src = '';
-          }
+          activeModuleSrc = '';
+          hideAllModuleViews();
+          if (moduleFrame) moduleFrame.src = '';
           if (homeView) homeView.style.display = 'flex';
           try {
             window.location.hash = 'home';
           } catch (_e) {}
         } else {
           const src = item.getAttribute('data-src');
-          if (homeView) homeView.style.display = 'none';
+          activeModuleSrc = src;
+          hideAllModuleViews();
           if (moduleFrame) {
             moduleFrame.style.display = 'block';
             moduleFrame.src = src;
@@ -2177,6 +2544,21 @@
             const hashSlug = src === 'ERP Dashboard.html' ? 'invoice' : src.replace('.html', '');
             window.location.hash = hashSlug;
           } catch (_e) {}
+
+          // If running from file:// or if freight.html is absent, probe and fall back gracefully
+          if (src === 'freight.html' && window.location.protocol !== 'file:') {
+            fetch(src, { method: 'HEAD', cache: 'no-store' })
+              .then(resp => {
+                if (!resp.ok && activeModuleSrc === 'freight.html') {
+                  showFreightFallback();
+                }
+              })
+              .catch(() => {
+                if (activeModuleSrc === 'freight.html') {
+                  showFreightFallback();
+                }
+              });
+          }
         }
       });
     });
@@ -2198,14 +2580,7 @@
           const match = rows.find(r => String(getColumnValue(r, 'login_id') || '').trim().toLowerCase() === cachedSession.loginId.toLowerCase());
           if (match) {
             const refreshed = buildSessionFromRow(match);
-            const anyPageAllowed =
-              refreshed.permissions.enquiry ||
-              refreshed.permissions.receivables ||
-              refreshed.permissions.gatepass ||
-              refreshed.permissions.ims ||
-              refreshed.permissions.orderToDispatch ||
-              refreshed.permissions.invoice;
-            if (!anyPageAllowed) {
+            if (!hasAnyPageAccess(refreshed)) {
               window.logoutUser();
               return;
             }
