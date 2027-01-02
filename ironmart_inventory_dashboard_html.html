@@ -112,7 +112,12 @@ tailwind.config = {
         </div>
         <div class="h-9 w-px bg-slate-200 shrink-0"></div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight">Inventory Executive Dashboard</h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-slate-900 leading-tight">Inventory Executive Dashboard</h1>
+            <span id="perfTimingBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-900 border border-blue-200 tabular-nums">
+              Load: 0.00s &bull; Render: 0.00s
+            </span>
+          </div>
           <p class="text-xs text-slate-500 truncate">IMS Closing Stock + Reverse Ledger Valuation (In/Out Manual) + Item Bifurcation</p>
         </div>
       </div>
@@ -433,7 +438,7 @@ tailwind.config = {
     <div class="card-section bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h2 class="text-sm font-bold text-slate-900">IN vs OUT Movement Trend</h2>
-        <span class="text-[10px] font-semibold text-slate-400 uppercase">Manual Ledger</span>
+        <span id="movementTrendBadge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full uppercase tabular-nums truncate max-w-[60%]">Last 7 Days</span>
       </div>
       <div class="relative h-64 w-full"><canvas id="chartMovementTrend"></canvas></div>
     </div>
@@ -707,6 +712,7 @@ const SUMMARY_SHEET_TO_REMARK = Object.fromEntries(
   DAILY_SUMMARY_TABS.map(t => [t.key, t.mappedRemark])
 );
 
+// =================== CORE STATE & FAST LOOKUP MAPS ===================
 let baseStockItems = [];
 let movementRows = [];
 let computedStockRows = [];
@@ -720,12 +726,21 @@ let currentRecoRows = [];
 let activeDailySheetFilter = 'ALL';
 let activeRecoStatusFilter = 'ALL';
 let lastSyncDisplay = 'Never';
+let lastLoadTimeMs = 0;
+let lastRenderTimeMs = 0;
+let maxMovementDateGlobal = '';
 let currentPage = 1;
 const PAGE_SIZE = 25;
 let sortState = { key: 'qty', dir: 'desc' };
 let remarksSortState = { key: 'date', dir: 'desc' };
 let dailySortState = { key: 'date', dir: 'desc' };
 let recoSortState = { key: 'absDiff', dir: 'desc' };
+
+// Pre-indexed lookup maps (modeled on ERP Dashboard single-pass indexing)
+let imsByNormSku = new Map();
+let skuToItemMap = new Map();
+let movementBySkuMap = new Map();
+let dailyBySkuMap = new Map();
 
 const REMARKS_DEFINITIONS = [
   { key: 'Opening', label: 'Opening', desc: 'Opening stock balance (No Summary Sheet)' },
@@ -831,6 +846,27 @@ function normalizeRemarkCanonical(rawRemark) {
   return matched ? matched.key : s;
 }
 
+function debounce(fn, waitMs = 140) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), waitMs);
+  };
+}
+
+function updateTimingDisplay(loadMs = lastLoadTimeMs, renderMs = lastRenderTimeMs) {
+  const loadSec = (Number(loadMs || 0) / 1000).toFixed(2);
+  const renderSec = (Number(renderMs || 0) / 1000).toFixed(2);
+  const badge = document.getElementById('perfTimingBadge');
+  if (badge) {
+    badge.textContent = `Load: ${loadSec}s • Render: ${renderSec}s`;
+  }
+  const footerStats = document.getElementById('footerStatsText');
+  if (footerStats && footerStats.dataset.baseSummary) {
+    footerStats.textContent = `${footerStats.dataset.baseSummary} • Load: ${loadSec}s • Render: ${renderSec}s`;
+  }
+}
+
 function updateLastSyncDisplay(timestampLabel, isLive = true) {
   lastSyncDisplay = timestampLabel;
   const badgeEl = document.getElementById('headerLastSyncBadge');
@@ -888,12 +924,8 @@ function parseDateISO(raw) {
     const first = parseInt(dmyMatch[1], 10);
     const second = parseInt(dmyMatch[2], 10);
     const year = dmyMatch[3];
-    if (first > 12) {
-      return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
-    }
-    if (second > 12) {
-      return `${year}-${String(first).padStart(2, '0')}-${String(second).padStart(2, '0')}`;
-    }
+    if (first > 12) return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
+    if (second > 12) return `${year}-${String(first).padStart(2, '0')}-${String(second).padStart(2, '0')}`;
     return `${year}-${String(second).padStart(2, '0')}-${String(first).padStart(2, '0')}`;
   }
 
@@ -922,6 +954,14 @@ function parseDMYToISO(dmyStr) {
   const dt = new Date(Date.UTC(year, month - 1, day));
   if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return '';
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function addDaysISO(isoStr, deltaDays) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const dt = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)));
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
 }
 
 function setDateFilterPair(isoInputId, isoVal) {
@@ -1004,27 +1044,13 @@ function bifurcateItemName(rawItemName, rawCategory) {
   const isCoil = /\b(COIL|COILS|COILCHQ)\b/i.test(rawCatUpper);
 
   if (!isSheetOrPlate && !isCoil) {
-    return {
-      category: rawCatUpper,
-      grade: '-',
-      thickness: '-',
-      width: '-',
-      length: '-'
-    };
+    return { category: rawCatUpper, grade: '-', thickness: '-', width: '-', length: '-' };
   }
-
   if (!itemName) {
-    return {
-      category: rawCatUpper,
-      grade: '-',
-      thickness: '-',
-      width: '-',
-      length: '-'
-    };
+    return { category: rawCatUpper, grade: '-', thickness: '-', width: '-', length: '-' };
   }
 
   const upperName = itemName.toUpperCase();
-
   let thickness = '-';
   const thkMatches = [...itemName.matchAll(/(\d+(?:\.\d+)?)\s*MM(?:\b|(?=[A-Z0-9]))/gi)];
   if (thkMatches.length > 0) {
@@ -1042,7 +1068,6 @@ function bifurcateItemName(rawItemName, rawCategory) {
     length = '-';
     const allNums = [...itemName.matchAll(/(\d+(?:\.\d+)?)(?:\s*(MM))?/gi)];
     let widthMatch = null;
-
     if (thkMatches.length >= 2) {
       widthMatch = thkMatches[1];
       width = String(parseFloat(widthMatch[1]));
@@ -1062,9 +1087,7 @@ function bifurcateItemName(rawItemName, rawCategory) {
     if (gMatch) {
       grade = gMatch[1].replace(/\s+/g, ' ').toUpperCase();
     } else {
-      const cutIndex = widthMatch
-        ? widthMatch.index
-        : (thkMatches.length > 0 ? thkMatches[0].index : itemName.length);
+      const cutIndex = widthMatch ? widthMatch.index : (thkMatches.length > 0 ? thkMatches[0].index : itemName.length);
       const beforePart = itemName.slice(0, cutIndex)
         .replace(/\b(?:COIL|COILS|COILCHQ)\b/gi, ' ')
         .replace(/\b\d+(?:\.\d+)?\s*MM\b/gi, ' ')
@@ -1072,14 +1095,7 @@ function bifurcateItemName(rawItemName, rawCategory) {
         .trim();
       grade = beforePart ? beforePart.toUpperCase() : '-';
     }
-
-    return {
-      category: rawCatUpper,
-      grade,
-      thickness,
-      width,
-      length
-    };
+    return { category: rawCatUpper, grade, thickness, width, length };
   }
 
   const dimPairMatch = itemName.match(/(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
@@ -1100,11 +1116,9 @@ function bifurcateItemName(rawItemName, rawCategory) {
     : '';
 
   const gMatch = upperName.match(knownGradeRegex);
-  if (wordsBeforeNumber) {
-    grade = wordsBeforeNumber.toUpperCase();
-  } else if (gMatch) {
-    grade = gMatch[1].replace(/\s+/g, ' ').toUpperCase();
-  } else if (dimPairMatch) {
+  if (wordsBeforeNumber) grade = wordsBeforeNumber.toUpperCase();
+  else if (gMatch) grade = gMatch[1].replace(/\s+/g, ' ').toUpperCase();
+  else if (dimPairMatch) {
     const betweenPart = itemName.slice(
       thkMatches.length ? (thkMatches[0].index + thkMatches[0][0].length) : 0,
       dimPairMatch.index
@@ -1112,38 +1126,24 @@ function bifurcateItemName(rawItemName, rawCategory) {
     grade = betweenPart ? betweenPart.toUpperCase() : '-';
   }
 
-  return {
-    category: rawCatUpper,
-    grade,
-    thickness,
-    width,
-    length
-  };
+  return { category: rawCatUpper, grade, thickness, width, length };
 }
 
 // =================== FLEXIBLE COLUMN EXTRACTION ===================
 function getRowField(row, keys, fallbackIdx = null) {
   for (const k of keys) {
-    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
-      return row[k];
-    }
+    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
   }
   const normMap = {};
   for (const rawKey of Object.keys(row)) {
     const cleanKey = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!(cleanKey in normMap)) {
-      normMap[cleanKey] = row[rawKey];
-    }
+    if (!(cleanKey in normMap)) normMap[cleanKey] = row[rawKey];
   }
   for (const k of keys) {
     const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (normMap[nk] !== undefined && normMap[nk] !== null && String(normMap[nk]).trim() !== '') {
-      return normMap[nk];
-    }
+    if (normMap[nk] !== undefined && normMap[nk] !== null && String(normMap[nk]).trim() !== '') return normMap[nk];
   }
-  if (fallbackIdx !== null && Array.isArray(row.__rawArray)) {
-    return row.__rawArray[fallbackIdx];
-  }
+  if (fallbackIdx !== null && Array.isArray(row.__rawArray)) return row.__rawArray[fallbackIdx];
   return '';
 }
 
@@ -1154,28 +1154,17 @@ function sheetToObjectsWithRawIndex(ws) {
   let headerRowIdx = 0;
   for (let i = 0; i < Math.min(10, aoa.length); i++) {
     const nonEmpty = (aoa[i] || []).filter(c => String(c ?? '').trim() !== '').length;
-    if (nonEmpty >= 2) {
-      headerRowIdx = i;
-      break;
-    }
+    if (nonEmpty >= 2) { headerRowIdx = i; break; }
   }
 
-  const rawHeaders = (aoa[headerRowIdx] || []).map((h, idx) => {
-    const s = String(h ?? '').trim();
-    return s || `COL_${idx + 1}`;
-  });
-
+  const rawHeaders = (aoa[headerRowIdx] || []).map((h, idx) => String(h ?? '').trim() || `COL_${idx + 1}`);
   const rows = [];
   for (let r = headerRowIdx + 1; r < aoa.length; r++) {
     const arr = aoa[r] || [];
-    const hasAnyVal = arr.some(v => v !== null && v !== undefined && String(v).trim() !== '');
-    if (!hasAnyVal) continue;
-
+    if (!arr.some(v => v !== null && v !== undefined && String(v).trim() !== '')) continue;
     const obj = { __rawArray: arr };
     rawHeaders.forEach((h, cIdx) => {
-      if (!(h in obj)) {
-        obj[h] = arr[cIdx] ?? '';
-      }
+      if (!(h in obj)) obj[h] = arr[cIdx] ?? '';
       obj[`__col_${cIdx}`] = arr[cIdx] ?? '';
     });
     rows.push(obj);
@@ -1185,6 +1174,8 @@ function sheetToObjectsWithRawIndex(ws) {
 
 function parseImsAndMovements(imsRawRows, ioRawRows) {
   const itemMap = new Map();
+  const nextSkuMap = new Map();
+  const nextImsByNorm = new Map();
 
   imsRawRows.forEach((row, idx) => {
     const sku = String(getRowField(row, ['SKU', 'Sku', 'sku', 'Item Code', 'Code', '__col_0'], 0)).trim();
@@ -1200,9 +1191,11 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
     const effectiveName = itemName || effectiveSku;
     const bifurcated = bifurcateItemName(effectiveName, category);
 
-    if (!itemMap.has(effectiveSku)) {
-      itemMap.set(effectiveSku, {
+    let itemObj = itemMap.get(effectiveSku);
+    if (!itemObj) {
+      itemObj = {
         sku: effectiveSku,
+        skuNorm: normalizeSkuKey(effectiveSku),
         itemName: effectiveName,
         category: bifurcated.category,
         grade: bifurcated.grade,
@@ -1210,14 +1203,21 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
         width: bifurcated.width,
         length: bifurcated.length,
         latestClosingStock: closingStock
-      });
+      };
+      itemMap.set(effectiveSku, itemObj);
+      nextSkuMap.set(effectiveSku, itemObj);
+      if (itemObj.skuNorm && !nextImsByNorm.has(itemObj.skuNorm)) {
+        nextImsByNorm.set(itemObj.skuNorm, itemObj);
+      }
     } else {
-      const existing = itemMap.get(effectiveSku);
-      existing.latestClosingStock += closingStock;
+      itemObj.latestClosingStock += closingStock;
     }
   });
 
   const movements = [];
+  const nextMovementBySku = new Map();
+  let maxMoveDate = '';
+
   ioRawRows.forEach((row, idx) => {
     const rawDate1 = getRowField(row, ['Date', 'date', 'Entry Date', '__col_0'], 0);
     const rawDate2 = getRowField(row, ['__col_3'], 3);
@@ -1240,10 +1240,12 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
 
     if (direction === 'UNKNOWN') return;
 
+    const skuNorm = normalizeSkuKey(skuRaw);
     if (skuRaw && !itemMap.has(skuRaw)) {
       const bifurcated = bifurcateItemName(itemName || skuRaw, 'UNSPECIFIED');
-      itemMap.set(skuRaw, {
+      const synthetic = {
         sku: skuRaw,
+        skuNorm,
         itemName: itemName || skuRaw,
         category: bifurcated.category,
         grade: bifurcated.grade,
@@ -1251,15 +1253,20 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
         width: bifurcated.width,
         length: bifurcated.length,
         latestClosingStock: 0
-      });
+      };
+      itemMap.set(skuRaw, synthetic);
+      nextSkuMap.set(skuRaw, synthetic);
+      if (skuNorm && !nextImsByNorm.has(skuNorm)) nextImsByNorm.set(skuNorm, synthetic);
     }
 
+    if (dateISO && dateISO > maxMoveDate) maxMoveDate = dateISO;
+
     const mappedItem = skuRaw ? itemMap.get(skuRaw) : null;
-    movements.push({
+    const movObj = {
       id: idx + 1,
       date: dateISO,
       sku: skuRaw,
-      skuNorm: normalizeSkuKey(skuRaw),
+      skuNorm,
       direction,
       qty,
       itemName: itemName || (mappedItem ? mappedItem.itemName : skuRaw),
@@ -1270,27 +1277,30 @@ function parseImsAndMovements(imsRawRows, ioRawRows) {
       length: mappedItem ? mappedItem.length : '-',
       remarksRaw,
       remarkCanonical
-    });
+    };
+    movements.push(movObj);
+
+    if (skuNorm) {
+      if (!nextMovementBySku.has(skuNorm)) nextMovementBySku.set(skuNorm, []);
+      nextMovementBySku.get(skuNorm).push(movObj);
+    }
   });
 
   movements.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     items: [...itemMap.values()],
-    movements
+    movements,
+    maxMoveDate,
+    skuToItemMap: nextSkuMap,
+    imsByNormSku: nextImsByNorm,
+    movementBySkuMap: nextMovementBySku
   };
 }
 
-function parseDailySummaryRows(sheetRowsByTab, imsItems) {
-  const imsByNormSku = new Map();
-  imsItems.forEach(it => {
-    const normKey = normalizeSkuKey(it.sku);
-    if (normKey && !imsByNormSku.has(normKey)) {
-      imsByNormSku.set(normKey, it);
-    }
-  });
-
+function parseDailySummaryRows(sheetRowsByTab, imsLookupMap) {
   const parsedRows = [];
+  const nextDailyBySku = new Map();
 
   for (const tabMeta of DAILY_SUMMARY_TABS) {
     const rawList = sheetRowsByTab[tabMeta.key] || [];
@@ -1299,7 +1309,7 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
       const rawSkuCell = cleanDisplayText(getRowField(row, ['SKU', 'Sku', 'sku', 'Item Code', 'Code', 'ITEM_CODE', 'ITEM CODE'], null), '');
       const skuDisplay = rawSkuCell ? rawSkuCell.toUpperCase() : '';
       const skuNorm = normalizeSkuKey(skuDisplay);
-      const matchedIms = skuNorm ? imsByNormSku.get(skuNorm) : null;
+      const matchedIms = skuNorm ? imsLookupMap.get(skuNorm) : null;
 
       const rawCat = cleanDisplayText(getRowField(row, ['CATEGORY', 'Category', 'category'], null), '');
       const rawThk = cleanDisplayText(getRowField(row, ['THICKNESS', 'Thickness', 'thickness'], null), '');
@@ -1338,9 +1348,7 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
       const specLine = [rawCat, rawGrade, rawThk, (rawW && rawL) ? `${rawW}X${rawL}` : (rawW || rawL)]
         .filter(Boolean)
         .join(' ');
-      const itemName = matchedIms
-        ? matchedIms.itemName
-        : (specLine || (skuDisplay ? `SKU ${skuDisplay}` : ''));
+      const itemName = matchedIms ? matchedIms.itemName : (specLine || (skuDisplay ? `SKU ${skuDisplay}` : ''));
 
       const partyRef = [
         supplierName ? `Supplier: ${supplierName}` : '',
@@ -1350,7 +1358,7 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
 
       if (!skuNorm && !specLine && !partyRef.replace(/-/g, '').trim() && qty === 0 && pcs === 0) return;
 
-      parsedRows.push({
+      const dRow = {
         id: `${tabMeta.key}-${idx + 1}`,
         sheetName: tabMeta.key,
         mappedRemark: tabMeta.mappedRemark,
@@ -1365,50 +1373,48 @@ function parseDailySummaryRows(sheetRowsByTab, imsItems) {
         pcs,
         qty,
         remarks
-      });
+      };
+      parsedRows.push(dRow);
+
+      if (skuNorm) {
+        if (!nextDailyBySku.has(skuNorm)) nextDailyBySku.set(skuNorm, []);
+        nextDailyBySku.get(skuNorm).push(dRow);
+      }
     });
   }
 
   parsedRows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  return parsedRows;
+  return { rows: parsedRows, dailyBySkuMap: nextDailyBySku };
 }
 
 // =================== REVERSE STOCK CALCULATION ===================
 function computeStockForDates(items, movements, fromDate, toDate) {
-  const allMoveDates = movements.map(m => m.date).filter(Boolean).sort();
-  const maxMovementDate = allMoveDates[allMoveDates.length - 1] || '';
-  const effectiveCutoff = toDate || maxMovementDate || '';
+  const effectiveCutoff = toDate || maxMovementDateGlobal || '';
 
   const postCutoffDeltaBySku = new Map();
   const postCutoffInBySku = new Map();
   const postCutoffOutBySku = new Map();
-
   const periodInBySku = new Map();
   const periodOutBySku = new Map();
 
-  movements.forEach(m => {
-    if (!m.sku || !m.date) return;
+  for (let i = 0; i < movements.length; i++) {
+    const m = movements[i];
+    if (!m.sku || !m.date) continue;
 
     if (effectiveCutoff && m.date > effectiveCutoff) {
       const sign = m.direction === 'IN' ? 1 : -1;
       postCutoffDeltaBySku.set(m.sku, (postCutoffDeltaBySku.get(m.sku) || 0) + sign * m.qty);
-      if (m.direction === 'IN') {
-        postCutoffInBySku.set(m.sku, (postCutoffInBySku.get(m.sku) || 0) + m.qty);
-      } else if (m.direction === 'OUT') {
-        postCutoffOutBySku.set(m.sku, (postCutoffOutBySku.get(m.sku) || 0) + m.qty);
-      }
+      if (m.direction === 'IN') postCutoffInBySku.set(m.sku, (postCutoffInBySku.get(m.sku) || 0) + m.qty);
+      else if (m.direction === 'OUT') postCutoffOutBySku.set(m.sku, (postCutoffOutBySku.get(m.sku) || 0) + m.qty);
     }
 
     const afterFrom = !fromDate || m.date >= fromDate;
     const beforeTo = !toDate || m.date <= toDate;
     if (afterFrom && beforeTo) {
-      if (m.direction === 'IN') {
-        periodInBySku.set(m.sku, (periodInBySku.get(m.sku) || 0) + m.qty);
-      } else if (m.direction === 'OUT') {
-        periodOutBySku.set(m.sku, (periodOutBySku.get(m.sku) || 0) + m.qty);
-      }
+      if (m.direction === 'IN') periodInBySku.set(m.sku, (periodInBySku.get(m.sku) || 0) + m.qty);
+      else if (m.direction === 'OUT') periodOutBySku.set(m.sku, (periodOutBySku.get(m.sku) || 0) + m.qty);
     }
-  });
+  }
 
   return items.map(it => {
     const postDelta = postCutoffDeltaBySku.get(it.sku) || 0;
@@ -1417,11 +1423,9 @@ function computeStockForDates(items, movements, fromDate, toDate) {
     const periodIn = periodInBySku.get(it.sku) || 0;
     const periodOut = periodOutBySku.get(it.sku) || 0;
 
-    const reverseQty = it.latestClosingStock - postDelta;
-
     return {
       ...it,
-      qty: reverseQty,
+      qty: it.latestClosingStock - postDelta,
       postIn,
       postOut,
       periodIn,
@@ -1555,10 +1559,7 @@ class CustomMultiSelect {
     closeBtn.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
     document.addEventListener('click', (e) => { if (this.isOpen && !el.contains(e.target)) this.close(); });
 
-    clearBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.clear();
-    });
+    clearBtn.addEventListener('click', (e) => { e.stopPropagation(); this.clear(); });
 
     selectAllBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1651,101 +1652,118 @@ class CustomMultiSelect {
   }
 }
 
-// =================== DATA FETCHING & UPLOAD ===================
+// =================== PARALLEL DATA FETCHING & LOAD PIPELINE ===================
+async function fetchCsvFromUrl(url, label) {
+  const resp = await fetch(url, { cache: 'no-store' });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} while reading "${label}"`);
+  const csvText = await resp.text();
+  if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
+    throw new Error(`"${label}" requires public/link view permission.`);
+  }
+  const wb = XLSX.read(csvText, { type: 'string', raw: true });
+  return sheetToObjectsWithRawIndex(wb.Sheets[wb.SheetNames[0]]);
+}
+
 async function fetchSheetTabCsv(tabName, fallbackGid = '', spreadsheetId = GOOGLE_SHEET_ID) {
   const candidates = Array.isArray(tabName) ? tabName : [tabName];
   const endpoints = [];
+  const ts = Date.now();
 
   candidates.forEach(name => {
-    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&_t=${Date.now()}`);
-    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&sheet=${encodeURIComponent(name)}&_t=${Date.now()}`);
+    endpoints.push({
+      label: name,
+      url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&_t=${ts}`
+    });
+    endpoints.push({
+      label: name,
+      url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&sheet=${encodeURIComponent(name)}&_t=${ts}`
+    });
   });
   if (fallbackGid) {
-    endpoints.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&gid=${encodeURIComponent(fallbackGid)}&_t=${Date.now()}`);
+    endpoints.push({
+      label: `${candidates[0]} (gid=${fallbackGid})`,
+      url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/export?format=csv&gid=${encodeURIComponent(fallbackGid)}&_t=${ts}`
+    });
   }
 
+  const results = await Promise.allSettled(endpoints.map(ep => fetchCsvFromUrl(ep.url, ep.label)));
   let lastErr = null;
-  for (const url of endpoints) {
-    try {
-      const resp = await fetch(url, { cache: 'no-store' });
-      if (!resp.ok) {
-        lastErr = new Error(`HTTP ${resp.status} while reading "${candidates[0]}"`);
-        continue;
-      }
-      const csvText = await resp.text();
-      if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
-        lastErr = new Error(`Sheet "${candidates[0]}" requires public/link view permission or sign-in.`);
-        continue;
-      }
-      const wb = XLSX.read(csvText, { type: 'string', raw: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = sheetToObjectsWithRawIndex(ws);
-      if (rows.length > 0) return rows;
-    } catch (err) {
-      lastErr = err;
+  for (const res of results) {
+    if (res.status === 'fulfilled' && Array.isArray(res.value) && res.value.length > 0) {
+      return res.value;
     }
+    if (res.status === 'rejected') lastErr = res.reason;
   }
   if (lastErr) throw lastErr;
   return [];
 }
 
-async function fetchDailySummaryWorkbook() {
+async function fetchDailySummaryWorkbookParallel() {
+  const ts = Date.now();
+  const tabJobs = DAILY_SUMMARY_TABS.map(async (tab) => {
+    const attemptList = [];
+    for (const variant of tab.variants) {
+      attemptList.push({
+        variant,
+        url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(variant)}&_t=${ts}`
+      });
+      attemptList.push({
+        variant,
+        url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/export?format=csv&sheet=${encodeURIComponent(variant)}&_t=${ts}`
+      });
+    }
+
+    const settled = await Promise.allSettled(
+      attemptList.map(a => fetchCsvFromUrl(a.url, a.variant).then(rows => ({ variant: a.variant, rows })))
+    );
+
+    for (const s of settled) {
+      if (s.status === 'fulfilled' && s.value.rows.length > 0) {
+        return {
+          key: tab.key,
+          rows: s.value.rows,
+          stat: { count: s.value.rows.length, variant: s.value.variant, error: '' }
+        };
+      }
+    }
+
+    const firstErr = settled.find(s => s.status === 'rejected');
+    return {
+      key: tab.key,
+      rows: [],
+      stat: {
+        count: 0,
+        variant: tab.key,
+        error: firstErr ? (firstErr.reason?.message || 'Fetch error') : 'Empty or restricted tab'
+      }
+    };
+  });
+
+  const completed = await Promise.all(tabJobs);
   const resultByTab = {};
   const statsByTab = {};
   let anyFetched = false;
 
-  for (const tab of DAILY_SUMMARY_TABS) {
-    let loadedRows = [];
-    let resolvedVariant = '';
-    let errorMsg = '';
-
-    for (const variant of tab.variants) {
-      const candidateUrls = [
-        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(variant)}&_t=${Date.now()}`,
-        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(DAILY_SUMMARY_SHEET_ID)}/export?format=csv&sheet=${encodeURIComponent(variant)}&_t=${Date.now()}`
-      ];
-
-      for (const url of candidateUrls) {
-        try {
-          const resp = await fetch(url, { cache: 'no-store' });
-          if (!resp.ok) {
-            errorMsg = `HTTP ${resp.status}`;
-            continue;
-          }
-          const csvText = await resp.text();
-          if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
-            errorMsg = 'Access/Auth required';
-            continue;
-          }
-          const wb = XLSX.read(csvText, { type: 'string', raw: true });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = sheetToObjectsWithRawIndex(ws);
-          if (rows.length > 0) {
-            loadedRows = rows;
-            resolvedVariant = variant;
-            anyFetched = true;
-            errorMsg = '';
-            break;
-          }
-        } catch (err) {
-          errorMsg = err.message || 'Fetch error';
-        }
-      }
-      if (loadedRows.length > 0) break;
-    }
-
-    resultByTab[tab.key] = loadedRows;
-    statsByTab[tab.key] = {
-      count: loadedRows.length,
-      variant: resolvedVariant || tab.key,
-      error: loadedRows.length === 0 ? (errorMsg || 'Empty or restricted tab') : ''
-    };
-  }
+  completed.forEach(item => {
+    resultByTab[item.key] = item.rows;
+    statsByTab[item.key] = item.stat;
+    if (item.rows.length > 0) anyFetched = true;
+  });
 
   return { resultByTab, statsByTab, anyFetched };
 }
 
-function applyLoadedDatasets(imsRawRows, ioRawRows, sourceLabel, statusType = 'success', syncStamp = '', dailyByTab = null, dailyStats = null) {
+function loadData({
+  sourceLabel,
+  imsRawRows,
+  ioRawRows,
+  dailyByTab = null,
+  dailyStats = null,
+  fetchDurationMs = 0,
+  syncStamp = '',
+  statusType = 'success'
+}) {
+  const loadStart = performance.now();
   const parsed = parseImsAndMovements(imsRawRows, ioRawRows);
   if (!parsed.items.length) {
     throw new Error('No IMS stock items found in dataset.');
@@ -1753,69 +1771,90 @@ function applyLoadedDatasets(imsRawRows, ioRawRows, sourceLabel, statusType = 's
 
   baseStockItems = parsed.items;
   movementRows = parsed.movements;
-  if (dailyByTab) {
-    rawDailyByTab = dailyByTab;
-  }
-  if (dailyStats) {
-    dailyFetchStats = dailyStats;
-  }
-  dailySummaryRows = parseDailySummaryRows(rawDailyByTab, baseStockItems);
+  maxMovementDateGlobal = parsed.maxMoveDate;
+  skuToItemMap = parsed.skuToItemMap;
+  imsByNormSku = parsed.imsByNormSku;
+  movementBySkuMap = parsed.movementBySkuMap;
+
+  if (dailyByTab) rawDailyByTab = dailyByTab;
+  if (dailyStats) dailyFetchStats = dailyStats;
+
+  const dailyParsed = parseDailySummaryRows(rawDailyByTab, imsByNormSku);
+  dailySummaryRows = dailyParsed.rows;
+  dailyBySkuMap = dailyParsed.dailyBySkuMap;
+
+  lastLoadTimeMs = Number(fetchDurationMs || 0) + (performance.now() - loadStart);
 
   const stamp = syncStamp || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   updateLastSyncDisplay(stamp, statusType !== 'error');
 
   populateFilterOptions();
   resetFilters(false);
-  showBanner(`${sourceLabel} • Last Time Sync: ${stamp} • ${fmt(baseStockItems.length, 0)} SKUs • ${fmt(movementRows.length, 0)} In/Out • ${fmt(dailySummaryRows.length, 0)} Daily Summary rows.`, statusType);
+  renderDashboard();
+
+  showBanner(
+    `${sourceLabel} • Last Time Sync: ${stamp} • ${fmt(baseStockItems.length, 0)} SKUs • ${fmt(movementRows.length, 0)} In/Out • ${fmt(dailySummaryRows.length, 0)} Daily Summary rows • Load: ${(lastLoadTimeMs / 1000).toFixed(2)}s • Render: ${(lastRenderTimeMs / 1000).toFixed(2)}s.`,
+    statusType
+  );
 }
 
 async function syncFromGoogleSheet() {
   const icon = document.getElementById('syncIcon');
   if (icon) icon.classList.add('animate-spin');
-  document.getElementById('footerStatsText').textContent = 'Syncing IMS, In/Out (Manual) & Daily Summary...';
+  document.getElementById('footerStatsText').textContent = 'Syncing IMS, In/Out (Manual) & Daily Summary in parallel...';
+  const fetchStart = performance.now();
 
   try {
-    let imsRows = [];
-    let ioRows = [];
-    let ioWarning = '';
+    const [imsRes, ioRes, dailyRes] = await Promise.allSettled([
+      fetchSheetTabCsv(SHEET_IMS, IMS_GID),
+      fetchSheetTabCsv(SHEET_IN_OUT),
+      fetchDailySummaryWorkbookParallel()
+    ]);
 
-    imsRows = await fetchSheetTabCsv(SHEET_IMS, IMS_GID);
-    try {
-      ioRows = await fetchSheetTabCsv(SHEET_IN_OUT);
-    } catch (_ioErr) {
-      ioWarning = ` (Note: "${SHEET_IN_OUT}" not accessible directly — showing IMS closing stock without ledger adjustments)`;
+    if (imsRes.status !== 'fulfilled' || !imsRes.value.length) {
+      throw imsRes.reason || new Error('IMS sheet unavailable');
     }
 
-    const dailyRes = await fetchDailySummaryWorkbook();
-    const dailyByTab = dailyRes.anyFetched ? dailyRes.resultByTab : getSampleDataset().dailySummaryByTab;
-    const dailyStats = dailyRes.anyFetched ? dailyRes.statsByTab : {};
-    const dailyNote = dailyRes.anyFetched ? '' : ' • Daily Summary using sample rows';
+    const imsRows = imsRes.value;
+    const ioRows = ioRes.status === 'fulfilled' ? ioRes.value : [];
+    const ioWarning = ioRes.status === 'fulfilled'
+      ? ''
+      : ` (Note: "${SHEET_IN_OUT}" not accessible directly — showing IMS closing stock without ledger adjustments)`;
 
+    const dailyOk = dailyRes.status === 'fulfilled' && dailyRes.value.anyFetched;
+    const sample = getSampleDataset();
+    const dailyByTab = dailyOk ? dailyRes.value.resultByTab : sample.dailySummaryByTab;
+    const dailyStats = dailyOk ? dailyRes.value.statsByTab : {};
+    const dailyNote = dailyOk ? '' : ' • Daily Summary using sample rows';
+
+    const fetchMs = performance.now() - fetchStart;
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    applyLoadedDatasets(
-      imsRows,
-      ioRows,
-      `Synced Data at ${nowTime}${ioWarning}${dailyNote}`,
-      ioWarning ? 'warning' : 'success',
-      nowTime,
+
+    loadData({
+      sourceLabel: `Synced Data at ${nowTime}${ioWarning}${dailyNote}`,
+      imsRawRows: imsRows,
+      ioRawRows: ioRows,
       dailyByTab,
-      dailyStats
-    );
-    document.getElementById('footerStatsText').textContent = `${fmt(baseStockItems.length, 0)} SKUs • Last Time Sync: ${nowTime}`;
+      dailyStats,
+      fetchDurationMs: fetchMs,
+      syncStamp: nowTime,
+      statusType: ioWarning ? 'warning' : 'success'
+    });
   } catch (err) {
+    const fetchMs = performance.now() - fetchStart;
     const sample = getSampleDataset();
     const fallbackTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    applyLoadedDatasets(
-      sample.imsRawRows,
-      sample.ioRawRows,
-      `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
-      'warning',
-      `${fallbackTime} (Sample)`,
-      sample.dailySummaryByTab,
-      {}
-    );
+    loadData({
+      sourceLabel: `Live Google Sheet fetch blocked (${err.message}). Loaded sample dataset — upload your Excel/CSV or share sheet publicly to sync live.`,
+      imsRawRows: sample.imsRawRows,
+      ioRawRows: sample.ioRawRows,
+      dailyByTab: sample.dailySummaryByTab,
+      dailyStats: {},
+      fetchDurationMs: fetchMs,
+      syncStamp: `${fallbackTime} (Sample)`,
+      statusType: 'warning'
+    });
     updateLastSyncDisplay(`${fallbackTime} (Sample)`, false);
-    document.getElementById('footerStatsText').textContent = `Sample Mode • Last Time Sync: ${fallbackTime}`;
   } finally {
     if (icon) icon.classList.remove('animate-spin');
   }
@@ -1823,6 +1862,7 @@ async function syncFromGoogleSheet() {
 
 function handleLocalFile(file) {
   if (!file) return;
+  const uploadStart = performance.now();
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
@@ -1853,15 +1893,16 @@ function handleLocalFile(file) {
 
       const loadedTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       document.getElementById('uploadFileName').textContent = file.name;
-      applyLoadedDatasets(
-        imsRows,
-        ioRows,
-        `Loaded "${file.name}" (IMS: ${imsTabName}${ioTabName ? `, Ledger: ${ioTabName}` : ''})`,
-        'success',
-        `${loadedTime} (${file.name})`,
+      loadData({
+        sourceLabel: `Loaded "${file.name}" (IMS: ${imsTabName}${ioTabName ? `, Ledger: ${ioTabName}` : ''})`,
+        imsRawRows: imsRows,
+        ioRawRows: ioRows,
         dailyByTab,
-        dailyStats
-      );
+        dailyStats,
+        fetchDurationMs: performance.now() - uploadStart,
+        syncStamp: `${loadedTime} (${file.name})`,
+        statusType: 'success'
+      });
     } catch (err) {
       showBanner(`Error parsing file: ${err.message}`, 'error');
     }
@@ -1877,7 +1918,7 @@ function populateFilterOptions() {
   if (!multiSelects.category) {
     const onFilterChange = () => {
       currentPage = 1;
-      recomputeAndRender();
+      renderDashboard();
     };
     multiSelects.category = new CustomMultiSelect('filterCategory', 'All Categories', onFilterChange);
     multiSelects.grade = new CustomMultiSelect('filterGrade', 'All Grades', onFilterChange);
@@ -1891,7 +1932,7 @@ function populateFilterOptions() {
       crossFilters.remarks = selectedList.length ? selectedList.join(', ') : '';
       syncTopRemarksDropdown(selectedList);
       currentPage = 1;
-      recomputeAndRender();
+      renderDashboard();
     });
   }
 
@@ -1908,13 +1949,7 @@ function populateFilterOptions() {
 function syncTopRemarksDropdown(selectedArray) {
   const topSel = document.getElementById('filterRemarksSelect');
   if (!topSel) return;
-  if (!selectedArray || selectedArray.length === 0) {
-    topSel.value = '';
-  } else if (selectedArray.length === 1) {
-    topSel.value = selectedArray[0];
-  } else {
-    topSel.value = '';
-  }
+  topSel.value = (selectedArray && selectedArray.length === 1) ? selectedArray[0] : '';
 }
 
 function setSelectedRemarksArray(arr) {
@@ -1928,22 +1963,16 @@ function setSelectedRemarksArray(arr) {
 }
 
 function getSelectedRemarksArray() {
-  if (multiSelects.remarks) {
-    return multiSelects.remarks.getSelected();
-  }
-  return [];
+  return multiSelects.remarks ? multiSelects.remarks.getSelected() : [];
 }
 
 function toggleRemarkSelection(remarkKey) {
   const current = new Set(getSelectedRemarksArray());
-  if (current.has(remarkKey)) {
-    current.delete(remarkKey);
-  } else {
-    current.add(remarkKey);
-  }
+  if (current.has(remarkKey)) current.delete(remarkKey);
+  else current.add(remarkKey);
   setSelectedRemarksArray([...current]);
   currentPage = 1;
-  recomputeAndRender();
+  renderDashboard();
 }
 
 function resetFilters(rerender = true) {
@@ -1966,7 +1995,7 @@ function resetFilters(rerender = true) {
   dailySortState = { key: 'date', dir: 'desc' };
   recoSortState = { key: 'absDiff', dir: 'desc' };
 
-  if (rerender) recomputeAndRender();
+  if (rerender) renderDashboard();
 }
 
 function setCrossFilter(field, value) {
@@ -1975,20 +2004,16 @@ function setCrossFilter(field, value) {
     toggleRemarkSelection(value);
     return;
   }
-  if (crossFilters[field] === value) {
-    crossFilters[field] = '';
-  } else {
-    crossFilters[field] = value;
-  }
+  crossFilters[field] = crossFilters[field] === value ? '' : value;
   currentPage = 1;
-  recomputeAndRender();
+  renderDashboard();
 }
 
 function clearAllCrossFilters(rerender = true) {
   Object.keys(crossFilters).forEach(k => { crossFilters[k] = ''; });
   setSelectedRemarksArray([]);
   currentPage = 1;
-  if (rerender) recomputeAndRender();
+  if (rerender) renderDashboard();
 }
 
 function renderCrossFilterBar() {
@@ -2019,7 +2044,7 @@ function renderCrossFilterBar() {
       crossFilters[k] = '';
       if (k === 'remarks') setSelectedRemarksArray([]);
       currentPage = 1;
-      recomputeAndRender();
+      renderDashboard();
     });
   });
 }
@@ -2035,33 +2060,38 @@ function getFilteredRows(dateAdjustedRows) {
   const activeRemarks = getSelectedRemarksArray();
   const quickSearch = document.getElementById('tableSearchInput').value.trim().toLowerCase();
 
+  const catSet = catSel.length ? new Set(catSel) : null;
+  const grSet = grSel.length ? new Set(grSel) : null;
+  const thkSet = thkSel.length ? new Set(thkSel) : null;
+  const itemSet = itemSel.length ? new Set(itemSel) : null;
+  const widthSet = widthSel.length ? new Set(widthSel) : null;
+  const lengthSet = lengthSel.length ? new Set(lengthSel) : null;
+  const skuSet = skuSel.length ? new Set(skuSel) : null;
+
   const fromDate = document.getElementById('filterDateFrom').value;
   const toDate = document.getElementById('filterDateTo').value;
   let remarkMatchedSkus = null;
 
   if (activeRemarks.length > 0) {
     const remarkSet = new Set(activeRemarks);
-    remarkMatchedSkus = new Set(
-      movementRows
-        .filter(m => {
-          if (!remarkSet.has(m.remarkCanonical)) return false;
-          if (fromDate && m.date && m.date < fromDate) return false;
-          if (toDate && m.date && m.date > toDate) return false;
-          return true;
-        })
-        .map(m => m.sku)
-        .filter(Boolean)
-    );
+    remarkMatchedSkus = new Set();
+    for (let i = 0; i < movementRows.length; i++) {
+      const m = movementRows[i];
+      if (!remarkSet.has(m.remarkCanonical)) continue;
+      if (fromDate && m.date && m.date < fromDate) continue;
+      if (toDate && m.date && m.date > toDate) continue;
+      if (m.sku) remarkMatchedSkus.add(m.sku);
+    }
   }
 
   return dateAdjustedRows.filter(r => {
-    if (catSel.length && !catSel.includes(r.category)) return false;
-    if (grSel.length && !grSel.includes(r.grade)) return false;
-    if (thkSel.length && !thkSel.includes(r.thickness)) return false;
-    if (itemSel.length && !itemSel.includes(r.itemName)) return false;
-    if (widthSel.length && !widthSel.includes(r.width)) return false;
-    if (lengthSel.length && !lengthSel.includes(r.length)) return false;
-    if (skuSel.length && !skuSel.includes(r.sku)) return false;
+    if (catSet && !catSet.has(r.category)) return false;
+    if (grSet && !grSet.has(r.grade)) return false;
+    if (thkSet && !thkSet.has(r.thickness)) return false;
+    if (itemSet && !itemSet.has(r.itemName)) return false;
+    if (widthSet && !widthSet.has(r.width)) return false;
+    if (lengthSet && !lengthSet.has(r.length)) return false;
+    if (skuSet && !skuSet.has(r.sku)) return false;
 
     if (remarkMatchedSkus && !remarkMatchedSkus.has(r.sku)) return false;
 
@@ -2083,14 +2113,12 @@ function getFilteredRows(dateAdjustedRows) {
 // =================== KPI RENDERING ===================
 function aggregateDimension(rows, field) {
   const map = new Map();
-  rows.forEach(r => {
-    const val = r[field];
-    if (val === undefined || val === null || val === '' || val === '-') return;
-    map.set(val, (map.get(val) || 0) + r.qty);
-  });
-  return [...map.entries()]
-    .map(([label, qty]) => ({ label, qty }))
-    .sort((a, b) => b.qty - a.qty);
+  for (let i = 0; i < rows.length; i++) {
+    const val = rows[i][field];
+    if (val === undefined || val === null || val === '' || val === '-') continue;
+    map.set(val, (map.get(val) || 0) + rows[i].qty);
+  }
+  return [...map.entries()].map(([label, qty]) => ({ label, qty })).sort((a, b) => b.qty - a.qty);
 }
 
 function renderDimensionKpiCard({ rows, field, countId, leaderValId, leaderNameId, listId, prefixLabel }) {
@@ -2111,7 +2139,8 @@ function renderDimensionKpiCard({ rows, field, countId, leaderValId, leaderNameI
   document.getElementById(leaderNameId).textContent = `Top ${prefixLabel}: ${top.label}`;
 
   const topThree = ranked.slice(0, 3);
-  document.getElementById(listId).innerHTML = topThree.map(item => {
+  const listEl = document.getElementById(listId);
+  listEl.innerHTML = topThree.map(item => {
     const pct = totalQty > 0 ? ((item.qty / totalQty) * 100).toFixed(0) : 0;
     const isActive = crossFilters[field] === item.label;
     return `
@@ -2122,7 +2151,7 @@ function renderDimensionKpiCard({ rows, field, countId, leaderValId, leaderNameI
     `;
   }).join('');
 
-  document.getElementById(listId).querySelectorAll('.dim-pill').forEach(btn => {
+  listEl.querySelectorAll('.dim-pill').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       setCrossFilter(btn.getAttribute('data-dim-field'), btn.getAttribute('data-dim-val'));
@@ -2131,13 +2160,17 @@ function renderDimensionKpiCard({ rows, field, countId, leaderValId, leaderNameI
 }
 
 function renderKPIs(rows, fromDate, toDate) {
-  const closingQty = rows.reduce((s, r) => s + r.qty, 0);
-  const latestImsQty = rows.reduce((s, r) => s + r.latestClosingStock, 0);
-  const periodIn = rows.reduce((s, r) => s + r.periodIn, 0);
-  const periodOut = rows.reduce((s, r) => s + r.periodOut, 0);
+  let closingQty = 0, latestImsQty = 0, periodIn = 0, periodOut = 0, postIn = 0, postOut = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    closingQty += r.qty;
+    latestImsQty += r.latestClosingStock;
+    periodIn += r.periodIn;
+    periodOut += r.periodOut;
+    postIn += r.postIn;
+    postOut += r.postOut;
+  }
   const periodNet = periodIn - periodOut;
-  const postIn = rows.reduce((s, r) => s + r.postIn, 0);
-  const postOut = rows.reduce((s, r) => s + r.postOut, 0);
   const impliedOpening = closingQty - periodNet;
 
   const valuationLabel = toDate ? `As of ${fmtDateDMY(toDate)}` : 'Latest Available Stock';
@@ -2160,34 +2193,16 @@ function renderKPIs(rows, fromDate, toDate) {
     ? `Valuation Cutoff Date: ${fmtDateDMY(toDate)} (post-cutoff movements reversed)`
     : 'Valuation Cutoff: Latest IMS Closing Stock';
 
-  renderDimensionKpiCard({
-    rows, field: 'category',
-    countId: 'kpiCatCount', leaderValId: 'kpiCatLeaderVal', leaderNameId: 'kpiCatLeaderName', listId: 'kpiCatBreakdown',
-    prefixLabel: 'Category'
-  });
-  renderDimensionKpiCard({
-    rows, field: 'grade',
-    countId: 'kpiGradeCount', leaderValId: 'kpiGradeLeaderVal', leaderNameId: 'kpiGradeLeaderName', listId: 'kpiGradeBreakdown',
-    prefixLabel: 'Grade'
-  });
-  renderDimensionKpiCard({
-    rows, field: 'thickness',
-    countId: 'kpiThkCount', leaderValId: 'kpiThkLeaderVal', leaderNameId: 'kpiThkLeaderName', listId: 'kpiThkBreakdown',
-    prefixLabel: 'Thickness'
-  });
-  renderDimensionKpiCard({
-    rows, field: 'width',
-    countId: 'kpiWidthCount', leaderValId: 'kpiWidthLeaderVal', leaderNameId: 'kpiWidthLeaderName', listId: 'kpiWidthBreakdown',
-    prefixLabel: 'Width'
-  });
-  renderDimensionKpiCard({
-    rows, field: 'length',
-    countId: 'kpiLengthCount', leaderValId: 'kpiLengthLeaderVal', leaderNameId: 'kpiLengthLeaderName', listId: 'kpiLengthBreakdown',
-    prefixLabel: 'Length'
-  });
+  renderDimensionKpiCard({ rows, field: 'category', countId: 'kpiCatCount', leaderValId: 'kpiCatLeaderVal', leaderNameId: 'kpiCatLeaderName', listId: 'kpiCatBreakdown', prefixLabel: 'Category' });
+  renderDimensionKpiCard({ rows, field: 'grade', countId: 'kpiGradeCount', leaderValId: 'kpiGradeLeaderVal', leaderNameId: 'kpiGradeLeaderName', listId: 'kpiGradeBreakdown', prefixLabel: 'Grade' });
+  renderDimensionKpiCard({ rows, field: 'thickness', countId: 'kpiThkCount', leaderValId: 'kpiThkLeaderVal', leaderNameId: 'kpiThkLeaderName', listId: 'kpiThkBreakdown', prefixLabel: 'Thickness' });
+  renderDimensionKpiCard({ rows, field: 'width', countId: 'kpiWidthCount', leaderValId: 'kpiWidthLeaderVal', leaderNameId: 'kpiWidthLeaderName', listId: 'kpiWidthBreakdown', prefixLabel: 'Width' });
+  renderDimensionKpiCard({ rows, field: 'length', countId: 'kpiLengthCount', leaderValId: 'kpiLengthLeaderVal', leaderNameId: 'kpiLengthLeaderName', listId: 'kpiLengthBreakdown', prefixLabel: 'Length' });
 
-  document.getElementById('footerStatsText').textContent =
-    `${fmt(rows.length, 0)} SKUs • Reverse Closing Stock: ${fmt(closingQty, 2)} • Period IN: ${fmt(periodIn, 2)} • Period OUT: ${fmt(periodOut, 2)}`;
+  const footerStats = document.getElementById('footerStatsText');
+  const baseSummary = `${fmt(rows.length, 0)} SKUs • Reverse Closing Stock: ${fmt(closingQty, 2)} • Period IN: ${fmt(periodIn, 2)} • Period OUT: ${fmt(periodOut, 2)}`;
+  footerStats.dataset.baseSummary = baseSummary;
+  updateTimingDisplay(lastLoadTimeMs, lastRenderTimeMs);
 }
 
 // =================== CHARTS WITH CROSS-FILTERING ===================
@@ -2202,7 +2217,6 @@ const CHART_DATALABEL = {
 };
 
 function mountBarChart(key, canvasId, items, colorHex, crossField, horizontal = false) {
-  if (charts[key]) charts[key].destroy();
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
@@ -2214,78 +2228,123 @@ function mountBarChart(key, canvasId, items, colorHex, crossField, horizontal = 
     return crossFilters[crossField] === lbl ? '#1d4ed8' : '#cbd5e1';
   });
 
+  if (charts[key]) {
+    charts[key].data.labels = labels;
+    charts[key].data.datasets[0].data = values;
+    charts[key].data.datasets[0].backgroundColor = bgColors;
+    charts[key].update('none');
+    return;
+  }
+
   charts[key] = new Chart(canvas.getContext('2d'), {
     type: 'bar',
-    data: {
-      labels,
-      datasets: [{
-        label: 'Qty',
-        data: values,
-        backgroundColor: bgColors,
-        borderRadius: 6
-      }]
-    },
+    data: { labels, datasets: [{ label: 'Qty', data: values, backgroundColor: bgColors, borderRadius: 6 }] },
     options: {
       indexAxis: horizontal ? 'y' : 'x',
       responsive: true,
       maintainAspectRatio: false,
       onClick: (_evt, elements) => {
         if (!crossField || !elements || !elements.length) return;
-        const idx = elements[0].index;
-        const clickedLabel = labels[idx];
+        const clickedLabel = labels[elements[0].index];
         if (clickedLabel) setCrossFilter(crossField, clickedLabel);
       },
-      plugins: {
-        legend: { display: false },
-        datalabels: CHART_DATALABEL
-      },
-      scales: horizontal
-        ? { x: { beginAtZero: true } }
-        : { y: { beginAtZero: true } }
+      plugins: { legend: { display: false }, datalabels: CHART_DATALABEL },
+      scales: horizontal ? { x: { beginAtZero: true } } : { y: { beginAtZero: true } }
     }
   });
 }
 
 function mountMovementChart(filteredSkus, fromDate, toDate) {
-  if (charts.movement) charts.movement.destroy();
   const canvas = document.getElementById('chartMovementTrend');
+  const badge = document.getElementById('movementTrendBadge');
   if (!canvas) return;
 
-  const allowedSkuSet = new Set(filteredSkus.map(r => r.sku));
+  const allowedSkuNormSet = new Set(filteredSkus.map(r => r.skuNorm || normalizeSkuKey(r.sku)).filter(Boolean));
   const activeRemarksSet = new Set(getSelectedRemarksArray());
-  const byDate = new Map();
 
-  movementRows.forEach(m => {
-    if (!m.date || !allowedSkuSet.has(m.sku)) return;
-    if (fromDate && m.date < fromDate) return;
-    if (toDate && m.date > toDate) return;
-    if (activeRemarksSet.size > 0 && !activeRemarksSet.has(m.remarkCanonical)) return;
+  // Collect all movements matching SKU/filter/remark cross-filters (before applying 7-day default window)
+  const candidateMoves = [];
+  let maxCandidateDate = '';
+  allowedSkuNormSet.forEach(skuNorm => {
+    const skuMoves = movementBySkuMap.get(skuNorm);
+    if (!skuMoves) return;
+    for (let i = 0; i < skuMoves.length; i++) {
+      const m = skuMoves[i];
+      if (!m.date) continue;
+      if (activeRemarksSet.size > 0 && !activeRemarksSet.has(m.remarkCanonical)) continue;
+      candidateMoves.push(m);
+      if (m.date > maxCandidateDate) maxCandidateDate = m.date;
+    }
+  });
+
+  const hasExplicitDateRange = Boolean(fromDate || toDate);
+  let effectiveFrom = fromDate || '';
+  let effectiveTo = toDate || '';
+
+  if (!hasExplicitDateRange) {
+    const anchorDate = maxCandidateDate || maxMovementDateGlobal || '';
+    if (anchorDate) {
+      effectiveTo = anchorDate;
+      effectiveFrom = addDaysISO(anchorDate, -6); // 7 inclusive days
+    }
+  }
+
+  const byDate = new Map();
+  for (let i = 0; i < candidateMoves.length; i++) {
+    const m = candidateMoves[i];
+    if (effectiveFrom && m.date < effectiveFrom) continue;
+    if (effectiveTo && m.date > effectiveTo) continue;
 
     if (!byDate.has(m.date)) byDate.set(m.date, { inQty: 0, outQty: 0 });
     const entry = byDate.get(m.date);
     if (m.direction === 'IN') entry.inQty += m.qty;
     else if (m.direction === 'OUT') entry.outQty += m.qty;
-  });
+  }
+
+  if (badge) {
+    if (hasExplicitDateRange) {
+      const rangeText = `${fromDate ? fmtDateDMY(fromDate) : 'Start'} - ${toDate ? fmtDateDMY(toDate) : 'Latest'}`;
+      badge.textContent = `Custom (${rangeText})`;
+      badge.title = `Filtered by From/To Date: ${rangeText}`;
+    } else if (effectiveFrom && effectiveTo) {
+      const rangeText = `${fmtDateDMY(effectiveFrom)} - ${fmtDateDMY(effectiveTo)}`;
+      badge.textContent = `Last 7 Days (${rangeText})`;
+      badge.title = `Default last 7 days ending at latest movement date: ${rangeText}`;
+    } else {
+      badge.textContent = 'Last 7 Days';
+      badge.title = 'Default last 7 days';
+    }
+  }
 
   const sortedDates = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const labels = sortedDates.map(([d]) => fmtDateDMY(d));
+  const inData = sortedDates.map(([, v]) => +v.inQty.toFixed(2));
+  const outData = sortedDates.map(([, v]) => +v.outQty.toFixed(2));
+
+  const compactLabelFormatter = (val) => {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+    if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
+    if (n >= 1000) return `${(n / 1000).toFixed(2)}k`;
+    return n >= 100 ? Math.round(n).toLocaleString('en-IN') : n.toFixed(1);
+  };
+
+  if (charts.movement) {
+    charts.movement.data.labels = labels;
+    charts.movement.data.datasets[0].data = inData;
+    charts.movement.data.datasets[1].data = outData;
+    charts.movement.update('none');
+    return;
+  }
 
   charts.movement = new Chart(canvas.getContext('2d'), {
     type: 'bar',
     data: {
-      labels: sortedDates.map(([d]) => fmtDateDMY(d)),
+      labels,
       datasets: [
-        {
-          label: 'IN Qty',
-          data: sortedDates.map(([, v]) => +v.inQty.toFixed(2)),
-          backgroundColor: '#15803d',
-          borderRadius: 4
-        },
-        {
-          label: 'OUT Qty',
-          data: sortedDates.map(([, v]) => +v.outQty.toFixed(2)),
-          backgroundColor: '#dc2626',
-          borderRadius: 4
-        }
+        { label: 'IN Qty', data: inData, backgroundColor: '#15803d', borderRadius: 4, maxBarThickness: 28 },
+        { label: 'OUT Qty', data: outData, backgroundColor: '#dc2626', borderRadius: 4, maxBarThickness: 28 }
       ]
     },
     options: {
@@ -2293,11 +2352,22 @@ function mountMovementChart(filteredSkus, fromDate, toDate) {
       maintainAspectRatio: false,
       plugins: {
         legend: { position: 'top', labels: { boxWidth: 10 } },
-        datalabels: { ...CHART_DATALABEL, formatter: (v) => v > 0 ? Math.round(v).toLocaleString('en-IN') : '' }
+        datalabels: {
+          ...CHART_DATALABEL,
+          anchor: 'end',
+          align: 'top',
+          offset: 2,
+          clamp: true,
+          display: (ctx) => {
+            const totalBars = ctx.chart.data.labels.length || 1;
+            const val = Number(ctx.dataset.data[ctx.dataIndex] || 0);
+            if (val <= 0) return false;
+            return totalBars <= 14;
+          },
+          formatter: compactLabelFormatter
+        }
       },
-      scales: {
-        y: { beginAtZero: true }
-      }
+      scales: { y: { beginAtZero: true, grace: '14%' } }
     }
   });
 }
@@ -2395,19 +2465,12 @@ function renderTable() {
 
   tbody.innerHTML = pageSlice.map(r => {
     const isRowSelected = crossFilters.sku === r.sku;
-    const qtyCls = r.qty < 0
-      ? 'text-rose-700 font-bold'
-      : r.qty === 0
-        ? 'text-slate-400 font-semibold'
-        : 'text-slate-900 font-bold';
-
+    const qtyCls = r.qty < 0 ? 'text-rose-700 font-bold' : r.qty === 0 ? 'text-slate-400 font-semibold' : 'text-slate-900 font-bold';
     return `
       <tr data-sku="${esc(r.sku)}" class="bif-row transition cursor-pointer ${isRowSelected ? 'bg-blue-100/80 hover:bg-blue-100' : 'hover:bg-blue-50/60'}">
         <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-blue-900 whitespace-nowrap">${esc(r.sku)}</td>
         <td class="py-2.5 px-3 font-medium text-slate-800">${esc(r.itemName)}</td>
-        <td class="py-2.5 px-3 whitespace-nowrap">
-          <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800">${esc(r.category)}</span>
-        </td>
+        <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800">${esc(r.category)}</span></td>
         <td class="py-2.5 px-3 font-semibold text-indigo-900 whitespace-nowrap">${esc(r.grade)}</td>
         <td class="py-2.5 px-3 text-teal-800 font-semibold whitespace-nowrap">${esc(r.thickness)}</td>
         <td class="py-2.5 px-3 text-slate-800 whitespace-nowrap">${esc(r.width)}</td>
@@ -2446,13 +2509,18 @@ function updateRemarksSortIndicators() {
 function renderRemarksSection(filteredStockRows, fromDate, toDate) {
   const activeRemarks = getSelectedRemarksArray();
   const activeRemarksSet = new Set(activeRemarks);
-  const visibleSkuSet = new Set(filteredStockRows.map(r => r.sku));
+  const visibleSkuNormSet = new Set(filteredStockRows.map(r => r.skuNorm || normalizeSkuKey(r.sku)).filter(Boolean));
 
-  const baseLedger = movementRows.filter(m => {
-    if (visibleSkuSet.size && !visibleSkuSet.has(m.sku)) return false;
-    if (fromDate && m.date && m.date < fromDate) return false;
-    if (toDate && m.date && m.date > toDate) return false;
-    return true;
+  const baseLedger = [];
+  visibleSkuNormSet.forEach(skuNorm => {
+    const skuMoves = movementBySkuMap.get(skuNorm);
+    if (!skuMoves) return;
+    for (let i = 0; i < skuMoves.length; i++) {
+      const m = skuMoves[i];
+      if (fromDate && m.date && m.date < fromDate) continue;
+      if (toDate && m.date && m.date > toDate) continue;
+      baseLedger.push(m);
+    }
   });
 
   const chipsBar = document.getElementById('remarksMultiChipsBar');
@@ -2467,9 +2535,7 @@ function renderRemarksSection(filteredStockRows, fromDate, toDate) {
   }).join('');
 
   chipsBar.querySelectorAll('.remark-chip-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      toggleRemarkSelection(btn.getAttribute('data-chip-remark'));
-    });
+    btn.addEventListener('click', () => toggleRemarkSelection(btn.getAttribute('data-chip-remark')));
   });
 
   const summaryGrid = document.getElementById('remarksSummaryGrid');
@@ -2490,9 +2556,7 @@ function renderRemarksSection(filteredStockRows, fromDate, toDate) {
   }).join('');
 
   summaryGrid.querySelectorAll('.remark-card-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      toggleRemarkSelection(btn.getAttribute('data-remark-key'));
-    });
+    btn.addEventListener('click', () => toggleRemarkSelection(btn.getAttribute('data-remark-key')));
   });
 
   const filteredLedger = activeRemarksSet.size > 0
@@ -2512,9 +2576,7 @@ function renderRemarksSection(filteredStockRows, fromDate, toDate) {
   }
 
   tbody.innerHTML = currentRemarksRows.slice(0, 200).map(m => {
-    const dirCls = m.direction === 'IN'
-      ? 'bg-emerald-100 text-emerald-800'
-      : 'bg-rose-100 text-rose-800';
+    const dirCls = m.direction === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
     return `
       <tr data-rsku="${esc(m.sku)}" class="rem-row hover:bg-blue-50/50 transition cursor-pointer">
         <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(m.date))}</td>
@@ -2552,7 +2614,7 @@ function updateDailySummarySortIndicators() {
 }
 
 function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
-  const visibleSkuNormSet = new Set(filteredStockRows.map(r => normalizeSkuKey(r.sku)).filter(Boolean));
+  const visibleSkuNormSet = new Set(filteredStockRows.map(r => r.skuNorm || normalizeSkuKey(r.sku)).filter(Boolean));
   const dsSearch = document.getElementById('dailySummarySearchInput').value.trim().toLowerCase();
   const onlyMatchedIms = Boolean(document.getElementById('dailyOnlyMatchedImsCheckbox')?.checked);
   const activeCrossSkuNorm = normalizeSkuKey(crossFilters.sku);
@@ -2580,20 +2642,16 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
 
   const diagEl = document.getElementById('dailySummaryDiagnosticsText');
   if (diagEl) {
-    const parts = DAILY_SUMMARY_TABS.map(t => {
-      const cnt = dateAndStockAligned.filter(r => r.sheetName === t.key).length;
-      return `${t.key}: ${cnt}`;
-    });
-    diagEl.textContent = parts.join(' • ');
+    diagEl.textContent = DAILY_SUMMARY_TABS
+      .map(t => `${t.key}: ${dateAndStockAligned.filter(r => r.sheetName === t.key).length}`)
+      .join(' • ');
   }
 
   const tabsContainer = document.getElementById('dailySummaryTabButtons');
   const tabButtons = [{ key: 'ALL', label: 'All Sheets' }, ...DAILY_SUMMARY_TABS.map(t => ({ key: t.key, label: t.label }))];
   tabsContainer.innerHTML = tabButtons.map(tb => {
     const isActive = activeDailySheetFilter === tb.key;
-    const cnt = tb.key === 'ALL'
-      ? dateAndStockAligned.length
-      : dateAndStockAligned.filter(r => r.sheetName === tb.key).length;
+    const cnt = tb.key === 'ALL' ? dateAndStockAligned.length : dateAndStockAligned.filter(r => r.sheetName === tb.key).length;
     return `
       <button type="button" data-ds-tab="${esc(tb.key)}" class="ds-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
         <span>${esc(tb.label)}</span>
@@ -2616,13 +2674,9 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
     const totalPcs = rowsForTab.reduce((s, r) => s + r.pcs, 0);
     const matchedCnt = rowsForTab.filter(r => r.matchedInIms).length;
     const isSelected = activeDailySheetFilter === tab.key;
-    const dirBadge = tab.defaultDir === 'IN'
-      ? 'bg-emerald-100 text-emerald-800'
-      : 'bg-rose-100 text-rose-800';
+    const dirBadge = tab.defaultDir === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
     const st = dailyFetchStats[tab.key];
-    const statusLine = st && st.error
-      ? `Status: ${st.error}`
-      : `${rowsForTab.length} entries • ${matchedCnt} IMS matched • ${fmt(totalPcs, 0)} PCS`;
+    const statusLine = st && st.error ? `Status: ${st.error}` : `${rowsForTab.length} entries • ${matchedCnt} IMS matched • ${fmt(totalPcs, 0)} PCS`;
 
     return `
       <button type="button" data-ds-card="${esc(tab.key)}" class="ds-card-btn p-3 rounded-xl border text-left transition cursor-pointer ${isSelected ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-400' : 'bg-slate-50/80 hover:bg-slate-100 border-slate-200'}">
@@ -2667,13 +2721,10 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
   }
 
   tbody.innerHTML = currentDailySummaryRows.slice(0, 250).map(r => {
-    const dirCls = r.direction === 'IN'
-      ? 'bg-emerald-100 text-emerald-800'
-      : 'bg-rose-100 text-rose-800';
+    const dirCls = r.direction === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
     const skuBadge = r.matchedInIms
       ? `<span class="font-mono text-[11px] font-bold text-blue-900" title="Matched in IMS">${esc(r.sku)}</span>`
       : `<span class="font-mono text-[11px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded" title="SKU not found in IMS">${esc(r.sku)}</span>`;
-
     return `
       <tr data-dssku="${esc(r.sku)}" class="ds-row hover:bg-blue-50/50 transition cursor-pointer">
         <td class="py-2 px-3 whitespace-nowrap">${esc(fmtDateDMY(r.date))}</td>
@@ -2698,17 +2749,8 @@ function renderDailySummarySection(filteredStockRows, fromDate, toDate) {
 }
 
 // =================== STOCK RECONCILIATION (MANUAL IN/OUT vs DAILY SUMMARY) ===================
-// Daily Summary sheets: PURCHASE, SALES, COIL_OUT, PRODUCTION_IN, GAS_CUTTING_OUT, GAS_CUTTING_IN
-// Manual Remarks: Opening, Sale, Purchase, Coil Out, Coil In, Plate Out, Plate In, Production In, Adjustment
-// Note: There is NO COIL_IN sheet; "Coil In" is a Remark in In/Out (Manual) corresponding to PURCHASE inward for that SKU.
 function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
-  const imsNameByNormSku = new Map();
-  baseStockItems.forEach(it => {
-    const k = normalizeSkuKey(it.sku);
-    if (k && !imsNameByNormSku.has(k)) imsNameByNormSku.set(k, it.itemName);
-  });
-
-  const visibleSkuNormSet = new Set(filteredStockRows.map(r => normalizeSkuKey(r.sku)).filter(Boolean));
+  const visibleSkuNormSet = new Set(filteredStockRows.map(r => r.skuNorm || normalizeSkuKey(r.sku)).filter(Boolean));
   const activeCrossSkuNorm = normalizeSkuKey(crossFilters.sku);
   const hasStockNarrowing =
     Boolean(activeCrossSkuNorm) ||
@@ -2727,12 +2769,13 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     const rKey = remarkKey || 'Unmapped';
     const key = `${skuNorm}__${direction}__${rKey}`;
     if (!buckets.has(key)) {
+      const imsItem = imsByNormSku.get(skuNorm);
       buckets.set(key, {
         latestDate: '',
         datesSet: new Set(),
         sku: skuDisplay || skuNorm,
         skuNorm,
-        itemName: imsNameByNormSku.get(skuNorm) || fallbackName || skuDisplay || skuNorm,
+        itemName: imsItem ? imsItem.itemName : (fallbackName || skuDisplay || skuNorm),
         direction,
         remarkKey: rKey,
         summaryQty: 0,
@@ -2741,8 +2784,6 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
         manualCount: 0,
         summarySheetsSet: new Set()
       });
-    } else if (fallbackName && buckets.get(key).itemName === buckets.get(key).sku) {
-      buckets.get(key).itemName = fallbackName;
     }
     return buckets.get(key);
   };
@@ -2750,65 +2791,68 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
   const trackDate = (b, dateISO) => {
     if (!dateISO) return;
     b.datesSet.add(dateISO);
-    if (!b.latestDate || dateISO > b.latestDate) {
-      b.latestDate = dateISO;
-    }
+    if (!b.latestDate || dateISO > b.latestDate) b.latestDate = dateISO;
   };
 
-  // Pre-collect manual IN quantities by SKU that use remark "Coil In"
   const manualCoilInQtyBySku = new Map();
-  movementRows.forEach(m => {
-    const skuNorm = normalizeSkuKey(m.sku);
-    if (!skuNorm) return;
-    if (fromDate && m.date && m.date < fromDate) return;
-    if (toDate && m.date && m.date > toDate) return;
-    if (activeCrossSkuNorm && skuNorm !== activeCrossSkuNorm) return;
-    if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
+  const alignedMovements = [];
+  const alignedDaily = [];
 
-    if (m.direction === 'IN' && m.remarkCanonical === 'Coil In') {
-      manualCoilInQtyBySku.set(skuNorm, (manualCoilInQtyBySku.get(skuNorm) || 0) + m.qty);
+  visibleSkuNormSet.forEach(skuNorm => {
+    if (activeCrossSkuNorm && skuNorm !== activeCrossSkuNorm) return;
+
+    const skuMoves = movementBySkuMap.get(skuNorm) || [];
+    for (let i = 0; i < skuMoves.length; i++) {
+      const m = skuMoves[i];
+      if (fromDate && m.date && m.date < fromDate) continue;
+      if (toDate && m.date && m.date > toDate) continue;
+      alignedMovements.push(m);
+      if (m.direction === 'IN' && m.remarkCanonical === 'Coil In') {
+        manualCoilInQtyBySku.set(skuNorm, (manualCoilInQtyBySku.get(skuNorm) || 0) + m.qty);
+      }
+    }
+
+    const skuDaily = dailyBySkuMap.get(skuNorm) || [];
+    for (let i = 0; i < skuDaily.length; i++) {
+      const d = skuDaily[i];
+      if (fromDate && d.date && d.date < fromDate) continue;
+      if (toDate && d.date && d.date > toDate) continue;
+      alignedDaily.push(d);
     }
   });
 
-  // Map Daily Summary sheets to Manual Remarks per SKU without double-counting
-  dailySummaryRows.forEach(d => {
-    if (!d.skuNorm) return;
-    if (fromDate && d.date && d.date < fromDate) return;
-    if (toDate && d.date && d.date > toDate) return;
-    if (activeCrossSkuNorm && d.skuNorm !== activeCrossSkuNorm) return;
-    if (hasStockNarrowing && !visibleSkuNormSet.has(d.skuNorm)) return;
+  if (!hasStockNarrowing) {
+    dailySummaryRows.forEach(d => {
+      if (!d.skuNorm || visibleSkuNormSet.has(d.skuNorm)) return;
+      if (fromDate && d.date && d.date < fromDate) return;
+      if (toDate && d.date && d.date > toDate) return;
+      alignedDaily.push(d);
+    });
+  }
 
+  for (let i = 0; i < alignedDaily.length; i++) {
+    const d = alignedDaily[i];
     const dir = d.direction === 'IN' ? 'IN' : 'OUT';
     let targetRemark = d.mappedRemark || SUMMARY_SHEET_TO_REMARK[d.sheetName] || 'Unmapped';
-
-    // If this SKU has "Coil In" entries in In/Out (Manual), route PURCHASE summary qty to "Coil In"
     if (d.sheetName === 'PURCHASE' && (manualCoilInQtyBySku.get(d.skuNorm) || 0) > 0) {
       targetRemark = 'Coil In';
     }
-
     const b = ensureBucket(d.skuNorm, d.sku, dir, targetRemark, d.itemName);
     trackDate(b, d.date);
     b.summaryQty += d.qty;
     b.summaryCount += 1;
     b.summarySheetsSet.add(d.sheetName);
-  });
+  }
 
-  // Add In/Out (Manual) entries into SKU + Direction + Remark buckets
-  movementRows.forEach(m => {
-    const skuNorm = normalizeSkuKey(m.sku);
-    if (!skuNorm) return;
-    if (fromDate && m.date && m.date < fromDate) return;
-    if (toDate && m.date && m.date > toDate) return;
-    if (activeCrossSkuNorm && skuNorm !== activeCrossSkuNorm) return;
-    if (hasStockNarrowing && !visibleSkuNormSet.has(skuNorm)) return;
-
+  for (let i = 0; i < alignedMovements.length; i++) {
+    const m = alignedMovements[i];
     const dir = m.direction === 'IN' ? 'IN' : 'OUT';
     const remarkKey = m.remarkCanonical || 'Other';
-    const b = ensureBucket(skuNorm, m.sku, dir, remarkKey, m.itemName);
+    const b = ensureBucket(m.skuNorm, m.sku, dir, remarkKey, m.itemName);
     trackDate(b, m.date);
     b.manualQty += m.qty;
     b.manualCount += 1;
-  });
+  }
 
   const EPS = 0.005;
   const rows = [];
@@ -2817,9 +2861,7 @@ function buildStockReconciliationRows(filteredStockRows, fromDate, toDate) {
     const diffQty = b.manualQty - b.summaryQty;
     const absDiff = Math.abs(diffQty);
     const noSummarySheetRemark = b.remarkKey === 'Adjustment' || b.remarkKey === 'Opening';
-    const summarySheets = noSummarySheetRemark
-      ? 'No Summary Sheet'
-      : ([...b.summarySheetsSet].join(', ') || '-');
+    const summarySheets = noSummarySheetRemark ? 'No Summary Sheet' : ([...b.summarySheetsSet].join(', ') || '-');
     const sortedDates = [...b.datesSet].sort();
     const dateRangeLabel = sortedDates.length === 0
       ? 'No Date'
@@ -2901,41 +2943,11 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
   const cardsEl = document.getElementById('recoSummaryCards');
   cardsEl.className = 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 text-xs';
   const cardDefs = [
-    {
-      key: 'ALL',
-      title: 'Total Reco Entries',
-      val: fmt(allReco.length, 0),
-      sub: `${matchedRows.length} Reconciled • ${missingRows.length + extraRows.length} Variances`,
-      tone: 'border-slate-200 bg-slate-50/70 text-slate-900'
-    },
-    {
-      key: 'MISSING',
-      title: 'Missing in In/Out (Manual)',
-      val: fmt(missingRows.length, 0),
-      sub: `Shortfall Qty: ${fmt(missingQtySum, 2)} (Present in Summary)`,
-      tone: 'border-rose-200 bg-rose-50/80 text-rose-900'
-    },
-    {
-      key: 'EXTRA',
-      title: 'Extra in In/Out (Manual)',
-      val: fmt(extraRows.length, 0),
-      sub: `Excess Qty: +${fmt(extraQtySum, 2)} (Not in Summary)`,
-      tone: 'border-amber-200 bg-amber-50/80 text-amber-950'
-    },
-    {
-      key: 'RECONCILED',
-      title: 'Matched / Reconciled',
-      val: fmt(matchedRows.length, 0),
-      sub: 'Manual Qty equals Summary Qty',
-      tone: 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
-    },
-    {
-      key: 'NO_SHEET',
-      title: 'Adjustment / Opening (No Sheet)',
-      val: fmt(noSheetRows.length, 0),
-      sub: `Manual Qty: ${fmt(noSheetQtySum, 2)} (No Summary Sheet)`,
-      tone: 'border-indigo-200 bg-indigo-50/80 text-indigo-900'
-    }
+    { key: 'ALL', title: 'Total Reco Entries', val: fmt(allReco.length, 0), sub: `${matchedRows.length} Reconciled • ${missingRows.length + extraRows.length} Variances`, tone: 'border-slate-200 bg-slate-50/70 text-slate-900' },
+    { key: 'MISSING', title: 'Missing in In/Out (Manual)', val: fmt(missingRows.length, 0), sub: `Shortfall Qty: ${fmt(missingQtySum, 2)} (Present in Summary)`, tone: 'border-rose-200 bg-rose-50/80 text-rose-900' },
+    { key: 'EXTRA', title: 'Extra in In/Out (Manual)', val: fmt(extraRows.length, 0), sub: `Excess Qty: +${fmt(extraQtySum, 2)} (Not in Summary)`, tone: 'border-amber-200 bg-amber-50/80 text-amber-950' },
+    { key: 'RECONCILED', title: 'Matched / Reconciled', val: fmt(matchedRows.length, 0), sub: 'Manual Qty equals Summary Qty', tone: 'border-emerald-200 bg-emerald-50/80 text-emerald-900' },
+    { key: 'NO_SHEET', title: 'Adjustment / Opening (No Sheet)', val: fmt(noSheetRows.length, 0), sub: `Manual Qty: ${fmt(noSheetQtySum, 2)} (No Summary Sheet)`, tone: 'border-indigo-200 bg-indigo-50/80 text-indigo-900' }
   ];
 
   cardsEl.innerHTML = cardDefs.map(c => {
@@ -2988,7 +3000,6 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
     if (activeRecoStatusFilter === 'EXTRA' && !(r.status === 'EXTRA_IN_MANUAL' || r.status === 'PARTIAL_EXTRA')) return false;
     if (activeRecoStatusFilter === 'RECONCILED' && r.status !== 'RECONCILED') return false;
     if (activeRecoStatusFilter === 'NO_SHEET' && r.status !== 'NO_SUMMARY_SHEET') return false;
-
     if (recoSearch) {
       const hay = `${r.sku} ${r.itemName} ${r.direction} ${r.remarkKey} ${r.summarySheets} ${r.status} ${r.observation}`.toLowerCase();
       if (!hay.includes(recoSearch)) return false;
@@ -2996,10 +3007,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
     return true;
   });
 
-  currentRecoRows = [...filtered].sort((a, b) =>
-    compareValues(a[recoSortState.key], b[recoSortState.key], recoSortState.dir)
-  );
-
+  currentRecoRows = [...filtered].sort((a, b) => compareValues(a[recoSortState.key], b[recoSortState.key], recoSortState.dir));
   updateRecoSortIndicators();
   const tbody = document.getElementById('recoTbody');
 
@@ -3009,10 +3017,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
   }
 
   tbody.innerHTML = currentRecoRows.slice(0, 250).map(r => {
-    const dirCls = r.direction === 'IN'
-      ? 'bg-emerald-100 text-emerald-800'
-      : 'bg-rose-100 text-rose-800';
-
+    const dirCls = r.direction === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
     let statusBadge = '';
     if (r.status === 'MISSING_IN_MANUAL' || r.status === 'PARTIAL_MISSING') {
       statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap">${r.status === 'MISSING_IN_MANUAL' ? 'Missing in Manual' : 'Partial Missing'}</span>`;
@@ -3028,9 +3033,7 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
       ? 'text-indigo-800 font-semibold'
       : Math.abs(r.diffQty) <= 0.005
         ? 'text-emerald-700 font-semibold'
-        : r.diffQty < 0
-          ? 'text-rose-700 font-bold'
-          : 'text-amber-800 font-bold';
+        : r.diffQty < 0 ? 'text-rose-700 font-bold' : 'text-amber-800 font-bold';
 
     return `
       <tr data-recosku="${esc(r.sku)}" class="reco-row hover:bg-blue-50/50 transition cursor-pointer">
@@ -3057,22 +3060,32 @@ function renderStockRecoSection(filteredStockRows, fromDate, toDate) {
   });
 }
 
-// =================== MASTER RECOMPUTE & RENDER ===================
-function recomputeAndRender() {
+// =================== MASTER RENDER PIPELINE ===================
+function renderDashboard() {
   if (!baseStockItems.length) return;
-  const fromDate = document.getElementById('filterDateFrom').value;
-  const toDate = document.getElementById('filterDateTo').value;
+  const renderStart = performance.now();
+  try {
+    const fromDate = document.getElementById('filterDateFrom').value;
+    const toDate = document.getElementById('filterDateTo').value;
 
-  computedStockRows = computeStockForDates(baseStockItems, movementRows, fromDate, toDate);
-  currentTableRows = getFilteredRows(computedStockRows);
+    computedStockRows = computeStockForDates(baseStockItems, movementRows, fromDate, toDate);
+    currentTableRows = getFilteredRows(computedStockRows);
 
-  renderCrossFilterBar();
-  renderKPIs(currentTableRows, fromDate, toDate);
-  renderCharts(currentTableRows, fromDate, toDate);
-  renderTable();
-  renderRemarksSection(currentTableRows, fromDate, toDate);
-  renderDailySummarySection(currentTableRows, fromDate, toDate);
-  renderStockRecoSection(currentTableRows, fromDate, toDate);
+    renderCrossFilterBar();
+    renderKPIs(currentTableRows, fromDate, toDate);
+    renderCharts(currentTableRows, fromDate, toDate);
+    renderTable();
+    renderRemarksSection(currentTableRows, fromDate, toDate);
+    renderDailySummarySection(currentTableRows, fromDate, toDate);
+    renderStockRecoSection(currentTableRows, fromDate, toDate);
+
+    lastRenderTimeMs = performance.now() - renderStart;
+    updateTimingDisplay(lastLoadTimeMs, lastRenderTimeMs);
+  } catch (err) {
+    lastRenderTimeMs = performance.now() - renderStart;
+    updateTimingDisplay(lastLoadTimeMs, lastRenderTimeMs);
+    showBanner(`Dashboard render error: ${err.message}`, 'error');
+  }
 }
 
 // =================== EVENT BINDINGS ===================
@@ -3082,13 +3095,8 @@ document.getElementById('exportPdfBtn').addEventListener('click', () => window.p
 document.getElementById('closeBannerBtn').addEventListener('click', hideBanner);
 document.getElementById('clearCrossFilterBtn').addEventListener('click', () => clearAllCrossFilters(true));
 
-document.getElementById('kpiCardClosingStock').addEventListener('click', () => {
-  clearAllCrossFilters(true);
-});
-
-document.getElementById('kpiCardPeriodNet').addEventListener('click', () => {
-  clearAllCrossFilters(true);
-});
+document.getElementById('kpiCardClosingStock').addEventListener('click', () => clearAllCrossFilters(true));
+document.getElementById('kpiCardPeriodNet').addEventListener('click', () => clearAllCrossFilters(true));
 
 const topRemarksEl = document.getElementById('filterRemarksSelect');
 if (topRemarksEl) {
@@ -3096,7 +3104,7 @@ if (topRemarksEl) {
     const val = e.target.value;
     setSelectedRemarksArray(val ? [val] : []);
     currentPage = 1;
-    recomputeAndRender();
+    renderDashboard();
   });
 }
 
@@ -3105,43 +3113,34 @@ if (clearRemarksBtn) {
   clearRemarksBtn.addEventListener('click', () => {
     setSelectedRemarksArray([]);
     currentPage = 1;
-    recomputeAndRender();
+    renderDashboard();
   });
 }
 
 document.getElementById('fileInput').addEventListener('change', (e) => {
-  if (e.target.files && e.target.files[0]) {
-    handleLocalFile(e.target.files[0]);
-  }
+  if (e.target.files && e.target.files[0]) handleLocalFile(e.target.files[0]);
   e.target.value = '';
 });
 
-bindDualDateInput('filterDateFrom', () => {
-  currentPage = 1;
-  recomputeAndRender();
-});
+bindDualDateInput('filterDateFrom', () => { currentPage = 1; renderDashboard(); });
+bindDualDateInput('filterDateTo', () => { currentPage = 1; renderDashboard(); });
 
-bindDualDateInput('filterDateTo', () => {
+document.getElementById('tableSearchInput').addEventListener('input', debounce(() => {
   currentPage = 1;
-  recomputeAndRender();
-});
+  renderDashboard();
+}, 140));
 
-document.getElementById('tableSearchInput').addEventListener('input', () => {
-  currentPage = 1;
-  recomputeAndRender();
-});
-
-document.getElementById('dailySummarySearchInput').addEventListener('input', () => {
+document.getElementById('dailySummarySearchInput').addEventListener('input', debounce(() => {
   const fromDate = document.getElementById('filterDateFrom').value;
   const toDate = document.getElementById('filterDateTo').value;
   renderDailySummarySection(currentTableRows, fromDate, toDate);
-});
+}, 140));
 
-document.getElementById('recoSearchInput').addEventListener('input', () => {
+document.getElementById('recoSearchInput').addEventListener('input', debounce(() => {
   const fromDate = document.getElementById('filterDateFrom').value;
   const toDate = document.getElementById('filterDateTo').value;
   renderStockRecoSection(currentTableRows, fromDate, toDate);
-});
+}, 140));
 
 const dailyOnlyMatchedEl = document.getElementById('dailyOnlyMatchedImsCheckbox');
 if (dailyOnlyMatchedEl) {
@@ -3155,12 +3154,8 @@ if (dailyOnlyMatchedEl) {
 document.querySelectorAll('#bifurcatedThead th[data-sort]').forEach(th => {
   th.addEventListener('click', () => {
     const key = th.getAttribute('data-sort');
-    if (sortState.key === key) {
-      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      sortState.key = key;
-      sortState.dir = key === 'qty' ? 'desc' : 'asc';
-    }
+    sortState.dir = sortState.key === key ? (sortState.dir === 'asc' ? 'desc' : 'asc') : (key === 'qty' ? 'desc' : 'asc');
+    sortState.key = key;
     currentPage = 1;
     renderTable();
   });
@@ -3169,45 +3164,27 @@ document.querySelectorAll('#bifurcatedThead th[data-sort]').forEach(th => {
 document.querySelectorAll('#remarksThead th[data-rsort]').forEach(th => {
   th.addEventListener('click', () => {
     const key = th.getAttribute('data-rsort');
-    if (remarksSortState.key === key) {
-      remarksSortState.dir = remarksSortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      remarksSortState.key = key;
-      remarksSortState.dir = key === 'qty' ? 'desc' : 'asc';
-    }
-    const fromDate = document.getElementById('filterDateFrom').value;
-    const toDate = document.getElementById('filterDateTo').value;
-    renderRemarksSection(currentTableRows, fromDate, toDate);
+    remarksSortState.dir = remarksSortState.key === key ? (remarksSortState.dir === 'asc' ? 'desc' : 'asc') : (key === 'qty' ? 'desc' : 'asc');
+    remarksSortState.key = key;
+    renderRemarksSection(currentTableRows, document.getElementById('filterDateFrom').value, document.getElementById('filterDateTo').value);
   });
 });
 
 document.querySelectorAll('#dailySummaryThead th[data-dsort]').forEach(th => {
   th.addEventListener('click', () => {
     const key = th.getAttribute('data-dsort');
-    if (dailySortState.key === key) {
-      dailySortState.dir = dailySortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      dailySortState.key = key;
-      dailySortState.dir = key === 'qty' || key === 'pcs' ? 'desc' : 'asc';
-    }
-    const fromDate = document.getElementById('filterDateFrom').value;
-    const toDate = document.getElementById('filterDateTo').value;
-    renderDailySummarySection(currentTableRows, fromDate, toDate);
+    dailySortState.dir = dailySortState.key === key ? (dailySortState.dir === 'asc' ? 'desc' : 'asc') : (key === 'qty' || key === 'pcs' ? 'desc' : 'asc');
+    dailySortState.key = key;
+    renderDailySummarySection(currentTableRows, document.getElementById('filterDateFrom').value, document.getElementById('filterDateTo').value);
   });
 });
 
 document.querySelectorAll('#recoThead th[data-recosort]').forEach(th => {
   th.addEventListener('click', () => {
     const key = th.getAttribute('data-recosort');
-    if (recoSortState.key === key) {
-      recoSortState.dir = recoSortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      recoSortState.key = key;
-      recoSortState.dir = ['summaryQty', 'manualQty', 'diffQty', 'absDiff'].includes(key) ? 'desc' : 'asc';
-    }
-    const fromDate = document.getElementById('filterDateFrom').value;
-    const toDate = document.getElementById('filterDateTo').value;
-    renderStockRecoSection(currentTableRows, fromDate, toDate);
+    recoSortState.dir = recoSortState.key === key ? (recoSortState.dir === 'asc' ? 'desc' : 'asc') : (['summaryQty', 'manualQty', 'diffQty', 'absDiff'].includes(key) ? 'desc' : 'asc');
+    recoSortState.key = key;
+    renderStockRecoSection(currentTableRows, document.getElementById('filterDateFrom').value, document.getElementById('filterDateTo').value);
   });
 });
 
@@ -3222,18 +3199,7 @@ document.getElementById('downloadCsvBtn').addEventListener('click', () => {
   if (!currentTableRows.length) return;
   const headers = ['SKU', 'Item Name', 'Category', 'Grade', 'Thickness', 'Width', 'Length', 'Qty'];
   const lines = [headers.map(csvCell).join(',')];
-  currentTableRows.forEach(r => {
-    lines.push([
-      csvCell(r.sku),
-      csvCell(r.itemName),
-      csvCell(r.category),
-      csvCell(r.grade),
-      csvCell(r.thickness),
-      csvCell(r.width),
-      csvCell(r.length),
-      r.qty.toFixed(2)
-    ].join(','));
-  });
+  currentTableRows.forEach(r => lines.push([csvCell(r.sku), csvCell(r.itemName), csvCell(r.category), csvCell(r.grade), csvCell(r.thickness), csvCell(r.width), csvCell(r.length), r.qty.toFixed(2)].join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3248,16 +3214,7 @@ document.getElementById('exportRemarksCsvBtn').addEventListener('click', () => {
   if (!currentRemarksRows.length) return;
   const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Remarks', 'Quantity'];
   const lines = [headers.map(csvCell).join(',')];
-  currentRemarksRows.forEach(m => {
-    lines.push([
-      csvCell(fmtDateDMY(m.date)),
-      csvCell(m.sku),
-      csvCell(m.itemName),
-      csvCell(m.direction),
-      csvCell(m.remarkCanonical),
-      m.qty.toFixed(2)
-    ].join(','));
-  });
+  currentRemarksRows.forEach(m => lines.push([csvCell(fmtDateDMY(m.date)), csvCell(m.sku), csvCell(m.itemName), csvCell(m.direction), csvCell(m.remarkCanonical), m.qty.toFixed(2)].join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3271,20 +3228,7 @@ document.getElementById('exportDailySummaryCsvBtn').addEventListener('click', ()
   if (!currentDailySummaryRows.length) return;
   const headers = ['Date', 'Sheet', 'SKU', 'IMS Matched', 'Item Name', 'Party / IPL Ref', 'In/Out', 'PCS', 'Qty', 'Remarks'];
   const lines = [headers.map(csvCell).join(',')];
-  currentDailySummaryRows.forEach(r => {
-    lines.push([
-      csvCell(fmtDateDMY(r.date)),
-      csvCell(r.sheetName),
-      csvCell(r.sku),
-      csvCell(r.matchedInIms ? 'Yes' : 'No'),
-      csvCell(r.itemName),
-      csvCell(r.partyRef),
-      csvCell(r.direction),
-      r.pcs,
-      r.qty.toFixed(2),
-      csvCell(r.remarks)
-    ].join(','));
-  });
+  currentDailySummaryRows.forEach(r => lines.push([csvCell(fmtDateDMY(r.date)), csvCell(r.sheetName), csvCell(r.sku), csvCell(r.matchedInIms ? 'Yes' : 'No'), csvCell(r.itemName), csvCell(r.partyRef), csvCell(r.direction), r.pcs, r.qty.toFixed(2), csvCell(r.remarks)].join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3298,21 +3242,7 @@ document.getElementById('exportRecoCsvBtn').addEventListener('click', () => {
   if (!currentRecoRows.length) return;
   const headers = ['Date', 'SKU', 'Item Name', 'In/Out', 'Remark', 'Summary Sheet', 'Summary Qty', 'In/Out Manual Qty', 'Diff (Manual - Summary)', 'Reco Status', 'Observation'];
   const lines = [headers.map(csvCell).join(',')];
-  currentRecoRows.forEach(r => {
-    lines.push([
-      csvCell(fmtDateDMY(r.date)),
-      csvCell(r.sku),
-      csvCell(r.itemName),
-      csvCell(r.direction),
-      csvCell(r.remarkKey),
-      csvCell(r.summarySheets),
-      r.summaryQty.toFixed(2),
-      r.manualQty.toFixed(2),
-      r.diffQty.toFixed(2),
-      csvCell(r.status),
-      csvCell(r.observation)
-    ].join(','));
-  });
+  currentRecoRows.forEach(r => lines.push([csvCell(fmtDateDMY(r.date)), csvCell(r.sku), csvCell(r.itemName), csvCell(r.direction), csvCell(r.remarkKey), csvCell(r.summarySheets), r.summaryQty.toFixed(2), r.manualQty.toFixed(2), r.diffQty.toFixed(2), csvCell(r.status), csvCell(r.observation)].join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
